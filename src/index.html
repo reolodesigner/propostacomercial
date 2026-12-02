@@ -37,7 +37,7 @@ body.presentation .app-header,body.presentation .bottom-nav,body.presentation .p
 <body>
 <div class="app-header">
   <div class="brandmark"><span class="brand-dot"></span><span data-key="studio">REOLO</span><span class="meta">/ <span data-key="studioLine">CREATIVE & CULTURE</span></span></div>
-  <div class="head-right"><span class="meta" id="save-state">MODELO EDITÁVEL</span><button class="tool" id="new-btn">Nova proposta</button><button class="tool" id="share-btn">Copiar link</button><button class="tool" id="edit-btn">Editar</button><button class="tool" id="present-btn">Apresentar</button><button class="tool primary" id="pdf-btn">Exportar PDF ↗</button></div>
+  <div class="head-right"><span class="meta" id="save-state">MODELO EDITÁVEL</span><button class="tool" id="new-btn">Nova proposta</button><button class="tool" id="notion-btn">Enviar ao Notion ↗</button><button class="tool" id="share-btn">Copiar link</button><button class="tool" id="edit-btn">Editar</button><button class="tool" id="present-btn">Apresentar</button><button class="tool primary" id="pdf-btn">Exportar PDF ↗</button></div>
 </div>
 <div class="progress"><div class="progress-fill" id="progress-fill"></div></div>
 <div id="edit-banner">MODO DE EDIÇÃO ATIVO — clique em qualquer texto para alterar. As mudanças são salvas neste navegador automaticamente. <button class="tool" id="finish-edit" style="margin-left:8px;border-color:#24301a;color:#24301a;padding:5px 10px">Concluir edição</button></div>
@@ -148,6 +148,59 @@ function encodeData(){return btoa(unescape(encodeURIComponent(JSON.stringify(dat
 function decodeData(s){return JSON.parse(decodeURIComponent(escape(atob(s))))}
 function copyText(txt){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>toast('Link copiado')).catch(()=>prompt('Copie o link abaixo:',txt))}else prompt('Copie o link abaixo:',txt)}
 document.getElementById('share-btn').addEventListener('click',async()=>{try{const id=await ensureProposal();await persistToCloud();copyText(location.origin+location.pathname+'?id='+encodeURIComponent(id));}catch(e){toast('Não foi possível gerar o link agora');}});
+document.getElementById('notion-btn').addEventListener('click', async () => {
+ const button = document.getElementById('notion-btn');
+ if (data.notionPageUrl) {
+   window.open(data.notionPageUrl, '_blank', 'noopener');
+   return;
+ }
+ const original = button.textContent;
+ button.disabled = true;
+ button.textContent = 'Conectando…';
+ try {
+   const clientsResponse = await fetch('/api/notion?action=clients', { cache: 'no-store' });
+   const clientsPayload = await clientsResponse.json();
+   if (!clientsResponse.ok) throw new Error(clientsPayload.error || 'Não foi possível ler os clientes do Notion.');
+   const clients = clientsPayload.clients || [];
+   let clientId = '';
+   if (clients.length) {
+     const options = clients.map((client, index) => (index + 1) + '. ' + client.name + (client.email ? ' — ' + client.email : '')).join('\\n');
+     const answer = prompt('Escolha o cliente para vincular à proposta digitando o número. Deixe em branco para criar sem vínculo.\\n\\n' + options);
+     if (answer === null) return;
+     if (answer.trim()) {
+       const selected = Number(answer.trim());
+       if (!Number.isInteger(selected) || selected < 1 || selected > clients.length) throw new Error('Número de cliente inválido.');
+       clientId = clients[selected - 1].id;
+     }
+   } else {
+     const proceed = confirm('Não encontrei clientes acessíveis no Notion. Criar a proposta sem vincular um cliente?');
+     if (!proceed) return;
+   }
+   const proposalIdForNotion = await ensureProposal();
+   const response = await fetch('/api/notion?action=create-proposal', {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({
+       data,
+       clientId,
+       proposalId: proposalIdForNotion,
+       editorUrl: location.origin + location.pathname + '?id=' + encodeURIComponent(proposalIdForNotion)
+     })
+   });
+   const result = await response.json();
+   if (!response.ok) throw new Error(result.error || 'Falha ao criar proposta no Notion.');
+   data.notionPageId = result.id;
+   data.notionPageUrl = result.url;
+   save();
+   toast('Proposta registrada no Notion');
+   button.textContent = 'Abrir no Notion ↗';
+ } catch (error) {
+   alert(error.message || 'Não foi possível conectar ao Notion.');
+   button.textContent = original;
+ } finally {
+   button.disabled = false;
+ }
+});
 document.getElementById('new-btn').addEventListener('click',()=>{if(!confirm('Criar uma nova proposta em branco? A proposta atual continuará salva.'))return;data=clone(defaults);proposalId=null;localStorage.removeItem('reolo-proposal-v1');history.replaceState(null,'',location.pathname);current=0;renderAll();save();toast('Nova proposta criada');});
 const importInput=document.getElementById('import-file');const toolrow=document.querySelector('.head-right');const backup=document.createElement('button');backup.className='tool';backup.textContent='Baixar dados';backup.title='Exportar proposta editável em JSON';backup.style.display='none';toolrow.insertBefore(backup,document.getElementById('pdf-btn'));backup.addEventListener('click',()=>fileDownload('reolo-proposta-editavel.json',JSON.stringify(data,null,2)));
 const importBtn=document.createElement('button');importBtn.className='tool';importBtn.textContent='Importar dados';importBtn.style.display='none';toolrow.insertBefore(importBtn,document.getElementById('pdf-btn'));importBtn.addEventListener('click',()=>importInput.click());
