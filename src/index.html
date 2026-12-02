@@ -150,14 +150,43 @@ function copyText(txt){if(navigator.clipboard&&navigator.clipboard.writeText){na
 document.getElementById('share-btn').addEventListener('click',async()=>{try{const id=await ensureProposal();await persistToCloud();copyText(location.origin+location.pathname+'?id='+encodeURIComponent(id));}catch(e){toast('Não foi possível gerar o link agora');}});
 document.getElementById('notion-btn').addEventListener('click', async () => {
  const button = document.getElementById('notion-btn');
- if (data.notionPageUrl) {
-   window.open(data.notionPageUrl, '_blank', 'noopener');
-   return;
- }
  const original = button.textContent;
  button.disabled = true;
- button.textContent = 'Conectando…';
  try {
+   const proposalIdForNotion = await ensureProposal();
+   const editorUrl = location.origin + location.pathname + '?id=' + encodeURIComponent(proposalIdForNotion);
+   if (data.notionPageId && data.notionPageUrl) {
+     const ok = confirm('Atualizar a página existente no Notion com os dados atuais? Isso não cria outra proposta e não altera o status comercial.');
+     if (!ok) return;
+     button.textContent = 'Sincronizando…';
+     const response = await fetch('/api/notion?action=sync-proposal', {
+       method: 'POST',
+       headers: { 'Content-Type': 'application/json' },
+       body: JSON.stringify({
+         data,
+         notionPageId: data.notionPageId,
+         proposalId: proposalIdForNotion,
+         editorUrl
+       })
+     });
+     const result = await response.json();
+     if (!response.ok) throw new Error(result.error || 'Falha ao sincronizar com o Notion.');
+     data.revisionHistory = Array.isArray(data.revisionHistory) ? data.revisionHistory : [];
+     data.revisionHistory.push({
+       date: new Date().toISOString(),
+       client: String(data.client || ''),
+       projectType: String(data.projectType || ''),
+       investmentPrice: String(data.investmentPrice || ''),
+       note: 'Sincronização manual com o Notion'
+     });
+     data.notionPageUrl = result.url || data.notionPageUrl;
+     save();
+     await persistToCloud();
+     toast('Notion atualizado · revisão registrada');
+     button.textContent = 'Sincronizar com Notion ↗';
+     return;
+   }
+   button.textContent = 'Conectando…';
    const clientsResponse = await fetch('/api/notion?action=clients', { cache: 'no-store' });
    const clientsPayload = await clientsResponse.json();
    if (!clientsResponse.ok) throw new Error(clientsPayload.error || 'Não foi possível ler os clientes do Notion.');
@@ -176,7 +205,6 @@ document.getElementById('notion-btn').addEventListener('click', async () => {
      const proceed = confirm('Não encontrei clientes acessíveis no Notion. Criar a proposta sem vincular um cliente?');
      if (!proceed) return;
    }
-   const proposalIdForNotion = await ensureProposal();
    const response = await fetch('/api/notion?action=create-proposal', {
      method: 'POST',
      headers: { 'Content-Type': 'application/json' },
@@ -184,7 +212,7 @@ document.getElementById('notion-btn').addEventListener('click', async () => {
        data,
        clientId,
        proposalId: proposalIdForNotion,
-       editorUrl: location.origin + location.pathname + '?id=' + encodeURIComponent(proposalIdForNotion)
+       editorUrl
      })
    });
    const result = await response.json();
@@ -192,8 +220,9 @@ document.getElementById('notion-btn').addEventListener('click', async () => {
    data.notionPageId = result.id;
    data.notionPageUrl = result.url;
    save();
+   await persistToCloud();
    toast('Proposta registrada no Notion');
-   button.textContent = 'Abrir no Notion ↗';
+   button.textContent = 'Sincronizar com Notion ↗';
  } catch (error) {
    alert(error.message || 'Não foi possível conectar ao Notion.');
    button.textContent = original;
@@ -213,7 +242,7 @@ let loadedFromLink=false;
   if(proposalId){const remote=await loadFromCloud(proposalId);data=Object.assign(clone(defaults),remote||{});loadedFromLink=true;}
   else{const m=location.hash.match(/proposal=([^&]+)/);if(m){data=Object.assign(clone(defaults),decodeData(decodeURIComponent(m[1])));loadedFromLink=true;}else{const saved=localStorage.getItem('reolo-proposal-v1');if(saved)data=Object.assign(clone(defaults),JSON.parse(saved));}}
  }catch(e){const saved=localStorage.getItem('reolo-proposal-v1');if(saved){try{data=Object.assign(clone(defaults),JSON.parse(saved));}catch(_){data=clone(defaults)}}else{data=clone(defaults)}document.getElementById('save-state').textContent='MODO LOCAL · BANCO INDISPONÍVEL';}
- renderAll();if(loadedFromLink)toast('Proposta carregada');save();
+ renderAll();if(data.notionPageId)document.getElementById('notion-btn').textContent='Sincronizar com Notion ↗';if(loadedFromLink)toast('Proposta carregada');save();
 })();
 })();
 </script>
