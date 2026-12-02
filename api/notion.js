@@ -70,34 +70,41 @@ export default async function handler(req, res) {
       return res.status(200).json({ clients, has_more: !!result.has_more });
     }
 
-    if (req.method === 'POST' && req.query.action === 'create-proposal') {
+    if ((req.method === 'POST' || req.method === 'PATCH') && (req.query.action === 'create-proposal' || req.query.action === 'sync-proposal')) {
       const body = req.body || {};
       const data = body.data;
       if (!data || typeof data !== 'object') return res.status(400).json({ error: 'Dados da proposta inválidos' });
+      const isSync = req.query.action === 'sync-proposal';
+      const pageId = String(body.notionPageId || '');
+      if (isSync && !/^[0-9a-f-]{36}$/i.test(pageId)) return res.status(400).json({ error: 'ID da página do Notion inválido.' });
       const properties = {
         Proposta: { title: [{ text: { content: (String(data.client || 'Cliente') + ' — ' + String(data.projectType || 'Proposta')).slice(0, 1800) } }] },
-        'Status da proposta': { status: { name: 'Rascunho' } },
         Serviço: { select: { name: serviceFromData(data) } },
         'ID no editor': { rich_text: [{ text: { content: String(body.proposalId || '').slice(0, 1800) } }] },
-        'Link do editor': { url: typeof body.editorUrl === 'string' && body.editorUrl.startsWith('https://') ? body.editorUrl : null },
-        Observações: { rich_text: [{ text: { content: 'Criada pelo Editor de Propostas REOLO.' } }] }
+        'Link do editor': { url: typeof body.editorUrl === 'string' && body.editorUrl.startsWith('https://') ? body.editorUrl : null }
       };
       const amount = amountFromData(data);
       if (amount !== undefined) properties['Valor proposto'] = { number: amount };
-      if (typeof body.clientId === 'string' && /^[0-9a-f-]{36}$/i.test(body.clientId)) {
-        properties.Cliente = { relation: [{ id: body.clientId }] };
+      if (!isSync) {
+        properties['Status da proposta'] = { status: { name: 'Rascunho' } };
+        properties.Observações = { rich_text: [{ text: { content: 'Criada pelo Editor de Propostas REOLO.' } }] };
+        if (typeof body.clientId === 'string' && /^[0-9a-f-]{36}$/i.test(body.clientId)) {
+          properties.Cliente = { relation: [{ id: body.clientId }] };
+        }
       }
-      const page = await notion('/pages', {
-        method: 'POST',
-        body: JSON.stringify({
-          parent: { type: 'data_source_id', data_source_id: PROPOSALS_DATA_SOURCE_ID },
-          properties
-        })
-      });
-      return res.status(201).json({ id: page.id, url: page.url, title: titleFromPage(page) });
+      const page = isSync
+        ? await notion('/pages/' + pageId, { method: 'PATCH', body: JSON.stringify({ properties }) })
+        : await notion('/pages', {
+            method: 'POST',
+            body: JSON.stringify({
+              parent: { type: 'data_source_id', data_source_id: PROPOSALS_DATA_SOURCE_ID },
+              properties
+            })
+          });
+      return res.status(isSync ? 200 : 201).json({ id: page.id, url: page.url, title: titleFromPage(page), synced: isSync });
     }
 
-    res.setHeader('Allow', 'GET, POST');
+    res.setHeader('Allow', 'GET, POST, PATCH');
     return res.status(405).json({ error: 'Método não permitido' });
   } catch (error) {
     const status = error.status && error.status >= 400 && error.status < 500 ? error.status : 500;
