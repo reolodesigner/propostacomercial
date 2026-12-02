@@ -37,7 +37,7 @@ body.presentation .app-header,body.presentation .bottom-nav,body.presentation .p
 <body>
 <div class="app-header">
   <div class="brandmark"><span class="brand-dot"></span><span data-key="studio">REOLO</span><span class="meta">/ <span data-key="studioLine">CREATIVE & CULTURE</span></span></div>
-  <div class="head-right"><span class="meta" id="save-state">MODELO EDITÁVEL</span><button class="tool" id="share-btn">Copiar link</button><button class="tool" id="edit-btn">Editar</button><button class="tool" id="present-btn">Apresentar</button><button class="tool primary" id="pdf-btn">Exportar PDF ↗</button></div>
+  <div class="head-right"><span class="meta" id="save-state">MODELO EDITÁVEL</span><button class="tool" id="new-btn">Nova proposta</button><button class="tool" id="share-btn">Copiar link</button><button class="tool" id="edit-btn">Editar</button><button class="tool" id="present-btn">Apresentar</button><button class="tool primary" id="pdf-btn">Exportar PDF ↗</button></div>
 </div>
 <div class="progress"><div class="progress-fill" id="progress-fill"></div></div>
 <div id="edit-banner">MODO DE EDIÇÃO ATIVO — clique em qualquer texto para alterar. As mudanças são salvas neste navegador automaticamente. <button class="tool" id="finish-edit" style="margin-left:8px;border-color:#24301a;color:#24301a;padding:5px 10px">Concluir edição</button></div>
@@ -80,6 +80,8 @@ const defaults={
 };
 let data=JSON.parse(JSON.stringify(defaults));
 let current=0,editing=false,presentation=false;
+let proposalId=new URLSearchParams(location.search).get("id");
+let cloudSaveTimer=null,creatingProposal=null;
 function clone(x){return JSON.parse(JSON.stringify(x))}
 function getPath(obj,path){return path.split('.').reduce((o,k)=>o==null?undefined:o[k],obj)}
 function setPath(obj,path,value){const parts=path.split('.');let o=obj;for(let i=0;i<parts.length-1;i++){if(o[parts[i]]==null)return;o=o[parts[i]]}o[parts[parts.length-1]]=value}
@@ -106,7 +108,32 @@ function renderSlide(i){
 function renderAll(){document.getElementById('slides').innerHTML=Array.from({length:14},(_,i)=>renderSlide(i)).join('');showSlide(Math.min(current,13));syncEditable()}
 function showSlide(n){current=Math.max(0,Math.min(13,n));document.querySelectorAll('.slide').forEach((s,i)=>s.classList.toggle('active',i===current));document.querySelectorAll('.jump').forEach(b=>b.classList.toggle('active',parseInt(b.dataset.go,10)===current || (current>=5&&current<=6&&b.dataset.go==='5') || (current===7&&b.dataset.go==='7') || (current===8&&b.dataset.go==='8') || (current>=10&&b.dataset.go==='13')));document.getElementById('nav-counter').textContent=String(current+1).padStart(2,'0')+' / 14';document.getElementById('progress-fill').style.width=((current+1)/14*100)+'%';}
 function syncEditable(){document.querySelectorAll('[data-key]').forEach(el=>{el.contentEditable=editing?'true':'false';el.spellcheck=editing;el.setAttribute('aria-label',editing?'Clique para editar: '+el.innerText:'')});document.body.classList.toggle('editing',editing);document.getElementById('edit-btn').classList.toggle('active',editing);document.getElementById('edit-btn').textContent=editing?'Concluir edição':'Editar';}
-function save(){try{localStorage.setItem('reolo-proposal-v1',JSON.stringify(data));document.getElementById('save-state').textContent='SALVO NESTE NAVEGADOR';}catch(e){document.getElementById('save-state').textContent='SALVAMENTO INDISPONÍVEL';}}
+function save(){
+ try{localStorage.setItem('reolo-proposal-v1',JSON.stringify(data));document.getElementById('save-state').textContent='SALVO LOCALMENTE';}catch(e){document.getElementById('save-state').textContent='SALVAMENTO LOCAL INDISPONÍVEL';}
+ clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(persistToCloud,650);
+}
+async function ensureProposal(){
+ if(proposalId)return proposalId;
+ if(creatingProposal)return creatingProposal;
+ creatingProposal=fetch('/api/proposals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data})})
+  .then(async r=>{if(!r.ok)throw new Error('Não foi possível criar a proposta no banco');const result=await r.json();proposalId=result.id;history.replaceState(null,'',location.pathname+'?id='+encodeURIComponent(proposalId));return proposalId;})
+  .finally(()=>{creatingProposal=null;});
+ return creatingProposal;
+}
+async function persistToCloud(){
+ try{
+  const id=await ensureProposal();
+  const r=await fetch('/api/proposals?id='+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({data})});
+  if(!r.ok)throw new Error('Falha ao salvar no banco');
+  document.getElementById('save-state').textContent='SALVO NO NEON';
+ }catch(err){document.getElementById('save-state').textContent='SALVO LOCAL · SINCRONIZAÇÃO PENDENTE';}
+}
+async function loadFromCloud(id){
+ const r=await fetch('/api/proposals?id='+encodeURIComponent(id));
+ if(!r.ok)throw new Error('Proposta não encontrada no banco');
+ const result=await r.json();return result.data;
+}
+
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.classList.remove('show'),2100)}
 document.addEventListener('input',function(ev){const el=ev.target.closest('[data-key]');if(!el||!editing)return;const value=el.innerText.replace(/\u00a0/g,' ').trim();setPath(data,el.dataset.key,value);document.querySelectorAll('[data-key]').forEach(other=>{if(other!==el&&other.dataset.key===el.dataset.key)other.innerText=value});save()});
 document.addEventListener('focusout',function(ev){const el=ev.target.closest('[data-key]');if(el&&editing){setPath(data,el.dataset.key,el.innerText.replace(/\u00a0/g,' ').trim());save()}});
@@ -120,15 +147,21 @@ function fileDownload(name,text,type){const blob=new Blob([text],{type:type||'ap
 function encodeData(){return btoa(unescape(encodeURIComponent(JSON.stringify(data))))}
 function decodeData(s){return JSON.parse(decodeURIComponent(escape(atob(s))))}
 function copyText(txt){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>toast('Link copiado')).catch(()=>prompt('Copie o link abaixo:',txt))}else prompt('Copie o link abaixo:',txt)}
-document.getElementById('share-btn').addEventListener('click',()=>{const url=location.origin+location.pathname+'#proposal='+encodeURIComponent(encodeData());copyText(url)});
+document.getElementById('share-btn').addEventListener('click',async()=>{try{const id=await ensureProposal();await persistToCloud();copyText(location.origin+location.pathname+'?id='+encodeURIComponent(id));}catch(e){toast('Não foi possível gerar o link agora');}});
+document.getElementById('new-btn').addEventListener('click',()=>{if(!confirm('Criar uma nova proposta em branco? A proposta atual continuará salva.'))return;data=clone(defaults);proposalId=null;localStorage.removeItem('reolo-proposal-v1');history.replaceState(null,'',location.pathname);current=0;renderAll();save();toast('Nova proposta criada');});
 const importInput=document.getElementById('import-file');const toolrow=document.querySelector('.head-right');const backup=document.createElement('button');backup.className='tool';backup.textContent='Baixar dados';backup.title='Exportar proposta editável em JSON';backup.style.display='none';toolrow.insertBefore(backup,document.getElementById('pdf-btn'));backup.addEventListener('click',()=>fileDownload('reolo-proposta-editavel.json',JSON.stringify(data,null,2)));
 const importBtn=document.createElement('button');importBtn.className='tool';importBtn.textContent='Importar dados';importBtn.style.display='none';toolrow.insertBefore(importBtn,document.getElementById('pdf-btn'));importBtn.addEventListener('click',()=>importInput.click());
 importInput.addEventListener('change',async()=>{const f=importInput.files&&importInput.files[0];if(!f)return;try{const parsed=JSON.parse(await f.text());if(!parsed||typeof parsed!=='object')throw new Error('invalid');data=Object.assign(clone(defaults),parsed);save();renderAll();toast('Proposta importada')}catch(e){alert('Não foi possível importar este arquivo JSON.')}importInput.value=''});
 document.getElementById('edit-btn').addEventListener('click',()=>{backup.style.display=editing?'inline-flex':'none';importBtn.style.display=editing?'inline-flex':'none'});
 document.getElementById('finish-edit').addEventListener('click',()=>{backup.style.display='none';importBtn.style.display='none'});
 let loadedFromLink=false;
-try{const m=location.hash.match(/proposal=([^&]+)/);if(m){data=Object.assign(clone(defaults),decodeData(decodeURIComponent(m[1])));loadedFromLink=true;save()}else{const saved=localStorage.getItem('reolo-proposal-v1');if(saved)data=Object.assign(clone(defaults),JSON.parse(saved))}}catch(e){data=clone(defaults)}
-renderAll();if(loadedFromLink)toast('Proposta carregada pelo link');save();
+(async function init(){
+ try{
+  if(proposalId){const remote=await loadFromCloud(proposalId);data=Object.assign(clone(defaults),remote||{});loadedFromLink=true;}
+  else{const m=location.hash.match(/proposal=([^&]+)/);if(m){data=Object.assign(clone(defaults),decodeData(decodeURIComponent(m[1])));loadedFromLink=true;}else{const saved=localStorage.getItem('reolo-proposal-v1');if(saved)data=Object.assign(clone(defaults),JSON.parse(saved));}}
+ }catch(e){const saved=localStorage.getItem('reolo-proposal-v1');if(saved){try{data=Object.assign(clone(defaults),JSON.parse(saved));}catch(_){data=clone(defaults)}}else{data=clone(defaults)}document.getElementById('save-state').textContent='MODO LOCAL · BANCO INDISPONÍVEL';}
+ renderAll();if(loadedFromLink)toast('Proposta carregada');save();
+})();
 })();
 </script>
 </body></html>
