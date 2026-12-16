@@ -13,6 +13,7 @@ type GoogleStatus = {
 };
 type SheetPreview = { rows?: string[][]; rowCountPreview?: number; range?: string; note?: string; error?: string };
 type GmailPreviewItem = { id: string; threadId: string; from: string; subject: string; date: string; snippet: string; url: string };
+type GoogleDiagnostic = { account: string; allOk: boolean; checks: Array<{ name: string; ok: boolean; detail: string }>; testedAt: string };
 
 const CALLBACK_URL = "https://mente-do-reolo-app.vercel.app/api/integrations/google/callback";
 
@@ -33,6 +34,8 @@ export function IntegrationsPanel() {
   const [gmailItems, setGmailItems] = useState<GmailPreviewItem[]>([]);
   const [gmailLoaded, setGmailLoaded] = useState(false);
   const [gmailBusy, setGmailBusy] = useState(false);
+  const [diagnostic, setDiagnostic] = useState<GoogleDiagnostic | null>(null);
+  const [diagnosticBusy, setDiagnosticBusy] = useState(false);
   const [sheetBusy, setSheetBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -191,6 +194,26 @@ export function IntegrationsPanel() {
     }
   }
 
+  async function runGoogleDiagnostics() {
+    setGoogleError("");
+    setGoogleMessage("");
+    setDiagnosticBusy(true);
+    try {
+      const headers = await authHeaders();
+      const response = await fetch("/api/integrations/google/diagnostics", { headers, cache: "no-store" });
+      const result = await response.json() as GoogleDiagnostic & { error?: string };
+      if (!response.ok) throw new Error(result.error || "Não consegui testar as conexões.");
+      setDiagnostic(result);
+      setGoogleMessage(result.allOk
+        ? "Tudo certo: Gmail, Agenda e Planilhas responderam ao teste."
+        : "Encontrei um ponto que precisa de ajuste. Veja o resultado de cada serviço abaixo.");
+    } catch (error) {
+      setGoogleError(error instanceof Error ? error.message : "Não consegui testar as conexões.");
+    } finally {
+      setDiagnosticBusy(false);
+    }
+  }
+
   async function copyCallback() {
     try {
       await navigator.clipboard.writeText(CALLBACK_URL);
@@ -259,6 +282,24 @@ export function IntegrationsPanel() {
                 <CalendarDays size={14} /> {googleBusy ? "Sincronizando…" : "Sincronizar Agenda"}
               </button>
             </div>
+            <button className="primary integration-button diagnostics-button" type="button" onClick={() => void runGoogleDiagnostics()} disabled={diagnosticBusy}>
+              <ShieldCheck size={14} /> {diagnosticBusy ? "Testando Gmail, Agenda e Planilhas…" : "Testar as 3 conexões"}
+            </button>
+            {diagnostic && (
+              <div className="diagnostic-results">
+                <div className="sheet-preview-title">
+                  <strong>Resultado do teste</strong>
+                  <span>{new Date(diagnostic.testedAt).toLocaleString("pt-BR")}</span>
+                </div>
+                {diagnostic.checks.map((check) => (
+                  <div className="diagnostic-row" key={check.name}>
+                    {check.ok ? <CheckCircle2 size={17} /> : <AlertCircle size={17} />}
+                    <div><strong>{check.name}</strong><p>{check.detail}</p></div>
+                    <span className={check.ok ? "diagnostic-ok" : "diagnostic-fail"}>{check.ok ? "OK" : "Falhou"}</span>
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="gmail-preview">
               {gmailLoaded && gmailItems.length === 0 && <p className="integration-help">Não encontrei mensagens na busca inicial de 14 dias. Você pode tentar uma busca diferente depois.</p>}
               {gmailItems.length > 0 && (
