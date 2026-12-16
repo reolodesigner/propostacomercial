@@ -125,6 +125,13 @@ const demoProjects: ProjectRow[] = [
   { id: "demo-project-2", title: "Apresentação comercial", client: "Reolo Studio · exemplo", status: "Em espera", due_date: isoOffset(4) },
 ];
 const weekdays = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
+const moodOptions = [
+  { value: 1, label: "Muito mal", emoji: "😞" },
+  { value: 2, label: "Mal", emoji: "🙁" },
+  { value: 3, label: "Neutro", emoji: "😐" },
+  { value: 4, label: "Bem", emoji: "🙂" },
+  { value: 5, label: "Ótimo", emoji: "😄" },
+] as const;
 
 export default function Page() {
   const demoMode = !isSupabaseConfigured;
@@ -141,7 +148,7 @@ export default function Page() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [isError, setIsError] = useState(false);
-  const [stress, setStress] = useState(3);
+  const [mood, setMood] = useState(3);
   const [tasks, setTasks] = useState<Task[]>(demoMode ? demoTasks : []);
   const [habits, setHabits] = useState<Habit[]>(demoMode ? demoHabits : []);
   const [events, setEvents] = useState<EventRow[]>(demoMode ? demoEvents : []);
@@ -174,7 +181,7 @@ export default function Page() {
         if (Array.isArray(saved.journal)) setJournal(saved.journal);
         if (Array.isArray(saved.studies)) setStudies(saved.studies);
         if (Array.isArray(saved.projects)) setProjects(saved.projects);
-        if (typeof saved.stress === "number") setStress(saved.stress);
+        if (typeof saved.moodLevel === "number") setMood(Math.min(5, Math.max(1, saved.moodLevel)));\n        else if (typeof saved.stress === "number") setMood(6 - Math.min(5, Math.max(1, saved.stress)));
       }
     } catch {
       // Se os dados locais estiverem inválidos, a central continua abrindo normalmente.
@@ -186,12 +193,12 @@ export default function Page() {
     if (!demoMode || !localSaveReady) return;
     try {
       window.localStorage.setItem("mente-do-reolo-local-v1", JSON.stringify({
-        tasks, habits, events, finances, goals, journal, studies, projects, stress,
+        tasks, habits, events, finances, goals, journal, studies, projects, moodLevel: mood,
       }));
     } catch {
       // A central continua utilizável mesmo se o navegador bloquear o armazenamento.
     }
-  }, [demoMode, localSaveReady, tasks, habits, events, finances, goals, journal, studies, projects, stress]);
+  }, [demoMode, localSaveReady, tasks, habits, events, finances, goals, journal, studies, projects, mood]);
 
   const classified = useMemo(() => classifyEntry(composeDraft), [composeDraft]);
   const openTasks = tasks.filter((task) => !task.done);
@@ -298,7 +305,13 @@ export default function Page() {
         setProjects(projectRes.data ?? []);
         setJournal(journalRes.data ?? []);
         setStudies(studyRes.data ?? []);
-        if (!checkinRes.error && checkinRes.data?.stress_level) setStress(checkinRes.data.stress_level);
+        if (!checkinRes.error && checkinRes.data) {
+          const storedMoodLabel = String(checkinRes.data.mood ?? "").toLocaleLowerCase("pt-BR");
+          const storedMood = moodOptions.find((option) => option.label.toLocaleLowerCase("pt-BR") === storedMoodLabel);
+          if (typeof checkinRes.data.mood_level === "number") setMood(checkinRes.data.mood_level);
+          else if (storedMood) setMood(storedMood.value);
+          else if (typeof checkinRes.data.stress_level === "number") setMood(6 - checkinRes.data.stress_level);
+        }
       } catch (error) {
         if (alive) pushToast(error instanceof Error ? error.message : "Não consegui carregar seus dados. Confira o schema do Supabase.", true);
       } finally {
@@ -370,11 +383,17 @@ export default function Page() {
     setHabits((current) => current.map((item) => item.id === habit.id ? { ...item, done: !item.done } : item));
   }
 
-  async function updateStress(level: number) {
-    setStress(level);
+  async function updateMood(level: number) {
+    const safeLevel = Math.min(5, Math.max(1, Math.round(level)));
+    setMood(safeLevel);
     if (!demoMode && supabase && user) {
-      const { error } = await supabase.from("daily_checkins").upsert({ user_id: user.id, check_date: todayISO(), stress_level: level }, { onConflict: "user_id,check_date" });
-      if (error) pushToast("Não consegui salvar o check-in: " + error.message, true);
+      const { error } = await supabase.from("daily_checkins").upsert({
+        user_id: user.id,
+        check_date: todayISO(),
+        mood_level: safeLevel,
+        mood: moodOptions[safeLevel - 1].label,
+      }, { onConflict: "user_id,check_date" });
+      if (error) pushToast("Não consegui salvar o Mood: " + error.message, true);
     }
   }
 
@@ -567,11 +586,44 @@ export default function Page() {
               <div className="quick-chips"><button onClick={()=>openComposer("Tarefa: ")}>Tarefa</button><button onClick={()=>openComposer("Evento: ")}>Evento</button><button onClick={()=>openComposer("Gasto: ")}>Gasto</button><button onClick={()=>openComposer("Ideia: ")}>Ideia</button></div>
             </article>
 
-            <article className="stress-card">
-              <div className="stress-head"><strong>Estresse</strong><span>{shortDate(new Date())}</span></div>
-              <div className="stress-bar"><span className="stress-face" style={{left:((stress-1)/4*100)+"%"}}>{["","😌","🙂","😐","😟","😫"][stress]}</span><input aria-label="Nível de estresse" type="range" min={1} max={5} value={stress} onChange={(event)=>void updateStress(Number(event.target.value))}/></div>
-              <div className="stress-grid">{Array.from({length:15},(_,index)=><button key={index} className={`stress-dot ${index===new Date().getDate()%15? "today":""}`} onClick={()=>void updateStress(index%5+1)}>{index===new Date().getDate()%15?String(new Date().getDate()):index%5===0?"😌":""}</button>)}</div>
-              <div className="stress-foot"><button onClick={()=>pushToast(demoMode?"Check-in de exemplo; não foi sincronizado.":"Check-in de hoje é salvo no Supabase.")}><span/> VER TUDO</button><span>15 dias</span></div>
+            <article className="mood-card">
+              <div className="mood-head">
+                <div><strong>Mood</strong><p>Como você está hoje?</p></div>
+                <span>{shortDate(new Date())}</span>
+              </div>
+              <div className="mood-current" aria-live="polite">
+                <span className="mood-current-emoji" aria-hidden="true">{moodOptions[mood - 1].emoji}</span>
+                <div><strong>{moodOptions[mood - 1].label}</strong><small>{mood}/5 · {mood <= 2 ? "Vá com calma hoje" : mood === 3 ? "Um dia de cada vez" : "Que bom!"}</small></div>
+              </div>
+              <div className="mood-slider-wrap">
+                <input
+                  className="mood-range"
+                  aria-label="Seu humor hoje"
+                  aria-valuetext={moodOptions[mood - 1].label}
+                  type="range"
+                  min={1}
+                  max={5}
+                  step={1}
+                  value={mood}
+                  onChange={(event) => void updateMood(Number(event.target.value))}
+                />
+                <div className="mood-scale-labels"><span>Pra baixo</span><span>Pra cima</span></div>
+              </div>
+              <div className="mood-options" role="group" aria-label="Escolher humor">
+                {moodOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={`mood-option ${mood === option.value ? "selected" : ""}`}
+                    aria-pressed={mood === option.value}
+                    onClick={() => void updateMood(option.value)}
+                    title={option.label}
+                  >
+                    <span aria-hidden="true">{option.emoji}</span><small>{option.label}</small>
+                  </button>
+                ))}
+              </div>
+              <div className="mood-foot"><span className="mood-save-dot" />{demoMode ? "Salvo neste navegador" : "Salva automaticamente no seu check-in"}<span className="mood-foot-date">Hoje</span></div>
             </article>
           </section>
 
