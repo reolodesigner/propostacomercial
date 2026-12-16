@@ -181,7 +181,8 @@ export default function Page() {
         if (Array.isArray(saved.journal)) setJournal(saved.journal);
         if (Array.isArray(saved.studies)) setStudies(saved.studies);
         if (Array.isArray(saved.projects)) setProjects(saved.projects);
-        if (typeof saved.moodLevel === "number") setMood(Math.min(5, Math.max(1, saved.moodLevel)));\n        else if (typeof saved.stress === "number") setMood(6 - Math.min(5, Math.max(1, saved.stress)));
+        if (typeof saved.moodLevel === "number") setMood(Math.min(5, Math.max(1, saved.moodLevel)));
+        else if (typeof saved.stress === "number") setMood(6 - Math.min(5, Math.max(1, saved.stress)));
       }
     } catch {
       // Se os dados locais estiverem inválidos, a central continua abrindo normalmente.
