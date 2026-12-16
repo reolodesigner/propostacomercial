@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { AlertCircle, CheckCircle2, Copy, ExternalLink, Mail, CalendarDays, Sheet, MessageCircle, Link2, Unplug, UserRound, ShieldCheck } from "lucide-react";
+import { AlertCircle, CheckCircle2, Copy, ExternalLink, Mail, CalendarDays, Sheet, MessageCircle, Unplug, UserRound, ShieldCheck } from "lucide-react";
 
 type GoogleStatus = {
   connected: boolean;
@@ -12,6 +12,7 @@ type GoogleStatus = {
   spreadsheetRange?: string;
 };
 type SheetPreview = { rows?: string[][]; rowCountPreview?: number; range?: string; note?: string; error?: string };
+type GmailPreviewItem = { id: string; threadId: string; from: string; subject: string; date: string; snippet: string; url: string };
 
 const CALLBACK_URL = "https://mente-do-reolo-app.vercel.app/api/integrations/google/callback";
 
@@ -29,6 +30,9 @@ export function IntegrationsPanel() {
   const [sheetUrl, setSheetUrl] = useState("");
   const [sheetRange, setSheetRange] = useState("Lançamentos!A1:Z10");
   const [sheetPreview, setSheetPreview] = useState<SheetPreview | null>(null);
+  const [gmailItems, setGmailItems] = useState<GmailPreviewItem[]>([]);
+  const [gmailLoaded, setGmailLoaded] = useState(false);
+  const [gmailBusy, setGmailBusy] = useState(false);
   const [sheetBusy, setSheetBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -147,6 +151,46 @@ export function IntegrationsPanel() {
     }
   }
 
+  async function searchImportantMail() {
+    setGoogleError("");
+    setGoogleMessage("");
+    setGmailBusy(true);
+    try {
+      const headers = await authHeaders();
+      const query = "in:inbox newer_than:14d -category:promotions -category:social -category:forums";
+      const response = await fetch("/api/integrations/google/gmail?query=" + encodeURIComponent(query), { headers, cache: "no-store" });
+      const result = await response.json() as { messages?: GmailPreviewItem[]; error?: string };
+      if (!response.ok) throw new Error(result.error || "Não consegui consultar o Gmail.");
+      setGmailItems(result.messages || []);
+      setGmailLoaded(true);
+      setGoogleMessage((result.messages || []).length + " e-mails encontrados. Só mostrei uma prévia; não alterei nem enviei mensagens.");
+    } catch (error) {
+      setGoogleError(error instanceof Error ? error.message : "Não consegui consultar o Gmail.");
+    } finally {
+      setGmailBusy(false);
+    }
+  }
+
+  async function syncCalendar() {
+    setGoogleError("");
+    setGoogleMessage("");
+    setGoogleBusy(true);
+    try {
+      const headers = await authHeaders();
+      const response = await fetch("/api/integrations/google/calendar", { method: "POST", headers });
+      const result = await response.json() as { synced?: number; message?: string; error?: string };
+      if (!response.ok) throw new Error(result.error || "Não consegui sincronizar a Agenda.");
+      const url = new URL(window.location.href);
+      url.searchParams.set("integration", "calendar_synced");
+      url.searchParams.set("count", String(result.synced || 0));
+      window.location.assign(url.pathname + url.search);
+    } catch (error) {
+      setGoogleError(error instanceof Error ? error.message : "Não consegui sincronizar a Agenda.");
+    } finally {
+      setGoogleBusy(false);
+    }
+  }
+
   async function copyCallback() {
     try {
       await navigator.clipboard.writeText(CALLBACK_URL);
@@ -206,6 +250,28 @@ export function IntegrationsPanel() {
               <span><Mail size={14} /> Gmail · leitura</span>
               <span><CalendarDays size={14} /> Agenda · leitura</span>
               <span><Sheet size={14} /> Planilhas · leitura</span>
+            </div>
+            <div className="integration-sync-actions">
+              <button className="secondary integration-button" type="button" onClick={() => void searchImportantMail()} disabled={gmailBusy}>
+                <Mail size={14} /> {gmailBusy ? "Buscando e-mails…" : "Buscar e-mails importantes"}
+              </button>
+              <button className="secondary integration-button" type="button" onClick={() => void syncCalendar()} disabled={googleBusy}>
+                <CalendarDays size={14} /> {googleBusy ? "Sincronizando…" : "Sincronizar Agenda"}
+              </button>
+            </div>
+            <div className="gmail-preview">
+              {gmailLoaded && gmailItems.length === 0 && <p className="integration-help">Não encontrei mensagens na busca inicial de 14 dias. Você pode tentar uma busca diferente depois.</p>}
+              {gmailItems.length > 0 && (
+                <div className="gmail-list">
+                  {gmailItems.map((item) => (
+                    <a className="gmail-row" key={item.id} href={item.url} target="_blank" rel="noreferrer">
+                      <div className="gmail-row-top"><strong>{item.subject}</strong><span>{item.date ? new Date(item.date).toLocaleDateString("pt-BR") : ""}</span></div>
+                      <small>{item.from}</small>
+                      <p>{item.snippet}</p>
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
             <form className="integration-form sheet-form" onSubmit={saveAndPreview}>
               <label className="integration-field">
