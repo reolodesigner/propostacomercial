@@ -32,25 +32,34 @@ const nav = [
   { label: "Entretenimento", icon: Film }, { label: "Ajustes", icon: Settings },
 ];
 
+const saoPauloParts = (value: Date) => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(value);
+  const number = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+  return { year: number("year"), month: number("month"), day: number("day") };
+};
 const todayISO = () => {
-  const now = new Date();
-  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  const { year, month, day } = saoPauloParts(new Date());
+  return [year, String(month).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
 };
 const isoOffset = (days: number) => {
-  const date = new Date(); date.setDate(date.getDate() + days);
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+  const { year, month, day } = saoPauloParts(new Date());
+  const date = new Date(Date.UTC(year, month - 1, day + days));
+  return [date.getUTCFullYear(), String(date.getUTCMonth() + 1).padStart(2, "0"), String(date.getUTCDate()).padStart(2, "0")].join("-");
 };
-const dateTimeOffset = (days: number, hour: number) => {
-  const date = new Date(); date.setDate(date.getDate() + days); date.setHours(hour, 0, 0, 0); return date.toISOString();
-};
+const dateTimeOffset = (days: number, hour: number) => new Date(`${isoOffset(days)}T${String(hour).padStart(2, "0")}:00:00-03:00`).toISOString();
 const money = (value: number | string) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(Number(value) || 0);
 const moneyShort = (value: number | string) => "R$ " + (Number(value) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
 const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
-const todayLabel = () => new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
-const greeting = () => new Date().getHours() < 12 ? "Bom dia" : new Date().getHours() < 18 ? "Boa tarde" : "Boa noite";
-const longDate = (value: string | Date) => new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric" }).format(new Date(value));
-const shortDate = (value: string | Date) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(value)).replace(".", "");
-const timeLabel = (value: string | Date) => new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+const todayLabel = () => new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date());
+const greeting = () => {
+  const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "2-digit", hour12: false, timeZone: "America/Sao_Paulo" }).format(new Date()));
+  return hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
+};
+const longDate = (value: string | Date) => new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date(value));
+const shortDate = (value: string | Date) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" }).format(new Date(value)).replace(".", "");
+const timeLabel = (value: string | Date) => new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(value));
 const whenLabel = (value?: string | null) => {
   if (!value) return "Sem prazo";
   const date = new Date(value);
@@ -143,7 +152,7 @@ export default function Page() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showComposer, setShowComposer] = useState(false);
   const [composeDraft, setComposeDraft] = useState("");
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(() => new Date(`${todayISO()}T12:00:00-03:00`));
   const [booksIndex, setBooksIndex] = useState(0);
   const [bookTab, setBookTab] = useState<"Livro" | "Série" | "Filme">("Livro");
   const [showAllTasks, setShowAllTasks] = useState(false);
@@ -164,10 +173,12 @@ export default function Page() {
   const expenseColors = ["#e66c58", "#3978d8", "#e2c45d", "#b8b8b8", "#57aa95", "#9a68cb"];
   const maxCategory = Math.max(1, ...categories.map(([, value]) => value));
   const week = useMemo(() => {
-    const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - start.getDay());
-    return Array.from({ length: 7 }, (_, index) => { const date = new Date(start); date.setDate(start.getDate() + index); return date; });
+    const [year, month, day] = todayISO().split("-").map(Number);
+    const start = new Date(Date.UTC(year, month - 1, day, 15));
+    start.setUTCDate(start.getUTCDate() - start.getUTCDay());
+    return Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() + index, 15)));
   }, []);
-  const monthName = new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(new Date());
+  const monthName = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "America/Sao_Paulo" }).format(new Date());
   const books = demoMode
     ? [
         { title: "Pachinko", author: "Min Jin Lee", progress: 38, pages: "200/528", genre: "Ficção" },
@@ -490,7 +501,7 @@ export default function Page() {
         {active==="Início" ? <>
           <section className="top-grid">
             <article className="card greet-card">
-              <div className="greet-head"><h1>{titleCase(new Intl.DateTimeFormat("pt-BR",{weekday:"short"}).format(new Date()).replace(".","").slice(0,3))}<span>•</span></h1><div className="date-box"><span>{todayLabel()}</span></div></div>
+              <div className="greet-head"><h1>{titleCase(new Intl.DateTimeFormat("pt-BR",{weekday:"short",timeZone:"America/Sao_Paulo"}).format(new Date()).replace(".","").slice(0,3))}<span>•</span></h1><div className="date-box"><span>{todayLabel()}</span></div></div>
               <p className="greet-text">{greeting()}, <strong>Reolo</strong>. Você tem<br/><strong>{dayEvents.length} {dayEvents.length===1?"compromisso":"compromissos"}, {taskCount} tarefas e {habitCount} hábitos</strong><br/>hoje. {taskCount>4?"Tem coisa pra resolver, mas bora por partes.":"Seu dia ainda tem espaço pra respirar."}</p>
               <div className="meta-line"><span><Footprints size={13}/> 4,6k passos <small>exemplo</small></span><span><Moon size={13}/> 7,5 horas <small>exemplo</small></span><button onClick={()=>setActive("Ajustes")} aria-label="Ajustes do resumo"><SlidersHorizontal size={13}/></button></div>
             </article>
@@ -547,7 +558,7 @@ export default function Page() {
 
             <article className="card calendar-card">
               <div className="calendar-arrows"><button onClick={()=>{const prev=new Date(selectedDate);prev.setDate(prev.getDate()-7);setSelectedDate(prev);}} aria-label="Semana anterior"><ChevronLeft size={15}/></button><button onClick={()=>{const next=new Date(selectedDate);next.setDate(next.getDate()+7);setSelectedDate(next);}} aria-label="Próxima semana"><ChevronRight size={15}/></button></div>
-              <div className="week-days">{week.map((date,index)=><button key={date.toISOString()} className={date.toDateString()===selectedDate.toDateString()?"selected":""} onClick={()=>setSelectedDate(date)}><small>{new Intl.DateTimeFormat("pt-BR",{month:"short"}).format(date).replace(".","").toUpperCase()}</small><strong>{date.getDate()}</strong><span>{weekdays[date.getDay()]}</span><i className={events.some((event)=>new Date(event.starts_at).toDateString()===date.toDateString())?"event":""}/></button>)}</div>
+              <div className="week-days">{week.map((date,index)=><button key={date.toISOString()} className={date.toDateString()===selectedDate.toDateString()?"selected":""} onClick={()=>setSelectedDate(date)}><small>{new Intl.DateTimeFormat("pt-BR",{month:"short",timeZone:"America/Sao_Paulo"}).format(date).replace(".","").toUpperCase()}</small><strong>{date.getDate()}</strong><span>{weekdays[date.getDay()]}</span><i className={events.some((event)=>new Date(event.starts_at).toDateString()===date.toDateString())?"event":""}/></button>)}</div>
               <div className="calendar-today"><div><strong>{selectedDate.toDateString()===new Date().toDateString()?"Hoje":longDate(selectedDate).split(" de ")[0]}</strong><span>{selectedEvents.length} compromissos</span></div><button className="add-block" onClick={()=>openComposer("Evento: ")}>+ Bloco</button><button className="agenda-link" onClick={()=>setActive("Agenda")}>Agenda <ArrowRight size={12}/></button></div>
               <div className="calendar-events">{selectedEvents.slice(0,2).map((event)=><div key={event.id}><Clock3 size={12}/><span>{timeLabel(event.starts_at)} · {cleanTitle(event.title)}</span></div>)}{selectedEvents.length===0&&<p className="muted-small">Sem compromisso neste dia.</p>}</div>
             </article>
