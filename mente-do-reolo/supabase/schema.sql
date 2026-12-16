@@ -121,6 +121,7 @@ create table if not exists public.daily_checkins (
   check_date date not null default current_date,
   stress_level integer not null default 3 check (stress_level between 1 and 5),
   mood text,
+  mood_level integer check (mood_level between 1 and 5),
   notes text,
   created_at timestamptz not null default now(),
   unique (user_id, check_date)
