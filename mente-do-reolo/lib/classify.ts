@@ -75,7 +75,7 @@ const rules: Array<{ kind: EntryKind; label: string; patterns: RegExp[]; reason:
     label: "Tarefas",
     patterns: [
       /^\s*(tarefa|to do|pendência|pendencia|lembrar de)\s*[:—-]/i,
-      /\b(preciso|tenho que|não posso esquecer|nao posso esquecer|fazer|revisar|responder|enviar|mandar|entregar|finalizar|organizar|conferir|pagar|marcar|separar|preparar|resolver|ligar para|cobrar o cliente)\b/i,
+      /\b(preciso|tenho que|não posso esquecer|nao posso esquecer|fazer|revisar|responder|enviar|mandar|entregar|finalizar|organizar|conferir|pagar|marcar|separar|preparar|resolver|ligar para|ligar|cobrar o cliente|comprar|criar|editar|atualizar|imprimir|baixar|planejar|confirmar|aprovar|desenhar|prototipar|montar|terminar|cancelar|pedir|buscar|instalar|configurar|arrumar)\b/i,
     ],
     reason: "Parece uma ação concreta para concluir.",
   },
