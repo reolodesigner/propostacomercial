@@ -258,8 +258,10 @@ export default function Page() {
     else if (status === "google_cancelled") { setNotice("A conexão com o Google foi cancelada."); setIsError(true); }
     else if (status === "google_session_expired") { setNotice("Sua sessão expirou durante a conexão. Entre novamente e tente conectar."); setIsError(true); }
     else if (status === "google_setup_needed") { setNotice("Ainda falta configurar a autorização do Google Cloud."); setIsError(true); }
+    else if (status === "calendar_synced") { const count = Number(url.searchParams.get("count") || "0"); setNotice(count + " compromissos do Google Agenda sincronizados com a Mente do Reolo."); setIsError(false); }
     else { setNotice("Não consegui concluir a conexão com o Google. Confira a configuração e tente novamente."); setIsError(true); }
     url.searchParams.delete("integration");
+    url.searchParams.delete("count");
     window.history.replaceState({}, "", url.pathname + url.search + url.hash);
   }, []);
 
