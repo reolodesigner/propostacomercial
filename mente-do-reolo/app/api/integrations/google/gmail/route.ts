@@ -7,6 +7,7 @@ type GmailMessage = {
   threadId: string;
   snippet?: string;
   internalDate?: string;
+  labelIds?: string[];
   payload?: { headers?: Array<{ name: string; value: string }> };
 };
 
@@ -51,6 +52,8 @@ export async function GET(request: NextRequest) {
         subject: getHeader("Subject") || "(sem assunto)",
         date: getHeader("Date") || (message.internalDate ? new Date(Number(message.internalDate)).toISOString() : ""),
         snippet: message.snippet || "",
+        unread: (message.labelIds || []).includes("UNREAD"),
+        important: (message.labelIds || []).includes("IMPORTANT"),
         url: "https://mail.google.com/mail/u/0/#all/" + encodeURIComponent(message.threadId),
       };
     }));
