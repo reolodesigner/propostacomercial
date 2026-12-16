@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
   Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, CalendarDays,
-  Check, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, Film,
+  Check, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, FileSpreadsheet, Film, Mail, RefreshCw,
   Footprints, GraduationCap, Heart, House, Leaf, ListTodo, LockKeyhole, LogOut,
   Moon, NotebookPen, Plus, Search, Settings, SlidersHorizontal, Sparkles,
   Target, Utensils, Wallet, WalletCards, X, Zap, BriefcaseBusiness, AlertCircle,
@@ -21,6 +21,11 @@ type GoalRow = { id: string | number; title: string; area: string; progress: num
 type JournalRow = { id: string | number; title: string; body: string; mood?: string | null; entry_date: string; kind?: string };
 type StudyRow = { id: string | number; title: string; kind: string; status: string; progress: number; notes?: string | null };
 type ProjectRow = { id: string | number; title: string; client?: string | null; status: string; due_date?: string | null; notes?: string | null };
+type HomeGmailMessage = { id: string; threadId: string; from: string; subject: string; date: string; snippet: string; url: string; unread?: boolean; important?: boolean };
+type HomeGmailData = { count?: number; totalEstimate?: number; messages?: HomeGmailMessage[]; error?: string };
+type HomeSheetData = { rows?: string[][]; range?: string; rowCountPreview?: number; error?: string };
+type HomeCalendarEvent = { id: string | number; title: string; starts_at: string; ends_at?: string | null; location?: string; url?: string; category?: string };
+type SheetFinanceSummary = { balance: number | null; revenue: number | null; withdrawals: number | null; monthlyLimit: number | null };
 type IconType = typeof House;
 
 const nav = [
@@ -161,6 +166,62 @@ const getDailyInspiration = () => {
   return dailyInspirations[((dayNumber % dailyInspirations.length) + dailyInspirations.length) % dailyInspirations.length];
 };
 
+const parseBRL = (value: string): number | null => {
+  const match = value.match(/R\$\s*(-?\d[\d.]*(?:,\d{1,2})?)/i);
+  if (!match) return null;
+  const number = Number(match[1].replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(number) ? number : null;
+};
+
+const findSheetMoney = (rows: string[][], labelPattern: RegExp): number | null => {
+  for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+    const row = rows[rowIndex] || [];
+    for (let colIndex = 0; colIndex < row.length; colIndex++) {
+      const cell = String(row[colIndex] || "");
+      if (!labelPattern.test(cell)) continue;
+      const ownValue = parseBRL(cell);
+      if (ownValue !== null) return ownValue;
+      for (let offset = 1; offset <= 3; offset++) {
+        const belowValue = parseBRL(String(rows[rowIndex + offset]?.[colIndex] || ""));
+        if (belowValue !== null) return belowValue;
+      }
+      for (let nextCol = colIndex + 1; nextCol < row.length; nextCol++) {
+        const adjacentValue = parseBRL(String(row[nextCol] || ""));
+        if (adjacentValue !== null) return adjacentValue;
+      }
+    }
+  }
+  return null;
+};
+
+const summarizeSheetFinance = (rows: string[][]): SheetFinanceSummary => ({
+  balance: findSheetMoney(rows, /saldo atual\s*(?:PJ)?|saldo PJ|caixa atual/i),
+  revenue: findSheetMoney(rows, /faturamento.*m[eê]s|receita bruta/i),
+  withdrawals: findSheetMoney(rows, /retiradas?\s*CPF|retirada.*pessoal|pr[oó]-labore/i),
+  monthlyLimit: findSheetMoney(rows, /teto mensal or[cç]ado|limite mensal.*retirada/i),
+});
+
+const moneyPrecise = (value: number) => new Intl.NumberFormat("pt-BR", {
+  style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2,
+}).format(value);
+
+const homeEventDateLabel = (value: string) => {
+  const date = new Date(value);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(date);
+  const today = todayISO();
+  const tomorrow = isoOffset(1);
+  const time = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit",
+  }).format(date);
+  if (parts === today) return "Hoje, " + time;
+  if (parts === tomorrow) return "Amanhã, " + time;
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
+  }).format(date).replace(".", "");
+};
+
 export default function Page() {
   const demoMode = !isSupabaseConfigured;
   const [active, setActive] = useState("Início");
@@ -185,6 +246,14 @@ export default function Page() {
   const [journal, setJournal] = useState<JournalRow[]>(demoMode ? demoJournal : []);
   const [studies, setStudies] = useState<StudyRow[]>(demoMode ? demoStudies : []);
   const [projects, setProjects] = useState<ProjectRow[]>(demoMode ? demoProjects : []);
+  const [homeGmail, setHomeGmail] = useState<HomeGmailData | null>(null);
+  const [homeGmailError, setHomeGmailError] = useState("");
+  const [homeSheet, setHomeSheet] = useState<HomeSheetData | null>(null);
+  const [homeSheetError, setHomeSheetError] = useState("");
+  const [homeAgenda, setHomeAgenda] = useState<HomeCalendarEvent[] | null>(null);
+  const [homeAgendaError, setHomeAgendaError] = useState("");
+  const [homeGoogleLoading, setHomeGoogleLoading] = useState(false);
+  const [homeDashboardReload, setHomeDashboardReload] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [showComposer, setShowComposer] = useState(false);
   const [composeDraft, setComposeDraft] = useState("");
@@ -350,6 +419,54 @@ export default function Page() {
     void load();
     return () => { alive = false; };
   }, [userId]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !userId) {
+      setHomeGmail(null); setHomeGmailError("");
+      setHomeSheet(null); setHomeSheetError("");
+      setHomeAgenda(null); setHomeAgendaError("");
+      setHomeGoogleLoading(false);
+      return;
+    }
+    let alive = true;
+    const loadConnectedDashboard = async () => {
+      setHomeGoogleLoading(true);
+      setHomeGmailError(""); setHomeSheetError(""); setHomeAgendaError("");
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (error || !token) throw new Error("Sua sessão expirou. Entre novamente para carregar os dados conectados.");
+        const headers = { Authorization: "Bearer " + token };
+        const gmailQuery = "in:inbox newer_than:1d -category:promotions -category:social -category:forums";
+        const [gmailResponse, sheetResponse, agendaResponse] = await Promise.all([
+          fetch("/api/integrations/google/gmail?query=" + encodeURIComponent(gmailQuery), { headers, cache: "no-store" }),
+          fetch("/api/integrations/google/sheet", { headers, cache: "no-store" }),
+          fetch("/api/integrations/google/calendar", { headers, cache: "no-store" }),
+        ]);
+        const [gmailData, sheetData, agendaData] = await Promise.all([
+          gmailResponse.json().catch(() => ({})) as Promise<HomeGmailData>,
+          sheetResponse.json().catch(() => ({})) as Promise<HomeSheetData>,
+          agendaResponse.json().catch(() => ({})) as Promise<{ events?: HomeCalendarEvent[]; error?: string }>,
+        ]);
+        if (!alive) return;
+        setHomeGmail(gmailResponse.ok ? gmailData : null);
+        setHomeGmailError(gmailResponse.ok ? "" : (gmailData.error || "Não consegui consultar o Gmail."));
+        setHomeSheet(sheetResponse.ok ? sheetData : null);
+        setHomeSheetError(sheetResponse.ok ? "" : (sheetData.error || "Não consegui ler a planilha."));
+        setHomeAgenda(agendaResponse.ok ? (agendaData.events || []) : null);
+        setHomeAgendaError(agendaResponse.ok ? "" : (agendaData.error || "Não consegui consultar a Agenda."));
+      } catch (error) {
+        if (alive) {
+          const message = error instanceof Error ? error.message : "Não consegui carregar as integrações.";
+          setHomeGmailError(message); setHomeSheetError(message); setHomeAgendaError(message);
+        }
+      } finally {
+        if (alive) setHomeGoogleLoading(false);
+      }
+    };
+    void loadConnectedDashboard();
+    return () => { alive = false; };
+  }, [userId, homeDashboardReload]);
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -583,6 +700,35 @@ export default function Page() {
   const expenseLegend = categories.slice(0,4);
   const bookFallbackTitle = book?.title ?? "Nenhuma leitura por enquanto";
   const monthBudget = demoMode ? 5450 : null;
+  const sheetFinance = useMemo(() => homeSheet?.rows ? summarizeSheetFinance(homeSheet.rows) : null, [homeSheet]);
+  const agendaSource: HomeCalendarEvent[] = homeAgenda ?? mainEvents;
+  const nowForAgenda = Date.now();
+  const nextWeekEnd = nowForAgenda + 7 * 24 * 60 * 60 * 1000;
+  const upcomingHomeEvents = agendaSource
+    .filter((event) => {
+      const time = new Date(event.starts_at).getTime();
+      return Number.isFinite(time) && time >= nowForAgenda && time <= nextWeekEnd;
+    })
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+    .slice(0, 4);
+  const sheetFinanceMetrics = sheetFinance ? [
+    { key: "balance", label: "Saldo PJ", value: sheetFinance.balance },
+    { key: "revenue", label: "Faturamento do mês", value: sheetFinance.revenue },
+    { key: "withdrawals", label: "Retirado para CPF", value: sheetFinance.withdrawals },
+    { key: "monthlyLimit", label: "Teto de retirada", value: sheetFinance.monthlyLimit },
+  ].filter((item): item is { key: string; label: string; value: number } => item.value !== null) : [];
+  const sheetFinanceAdvice = (() => {
+    if (!sheetFinance) return "Assim que eu conseguir ler os indicadores da sua planilha, monto uma sugestão baseada nos números reais — sem chutar valores.";
+    const { balance, revenue, withdrawals, monthlyLimit } = sheetFinance;
+    if (withdrawals !== null && monthlyLimit !== null) {
+      const remaining = monthlyLimit - withdrawals;
+      if (remaining < 0) return "As retiradas para o CPF passaram " + moneyPrecise(Math.abs(remaining)) + " do teto definido na planilha. Vale segurar novas retiradas e revisar as contas pessoais até fechar o mês.";
+      return "Você registrou " + moneyPrecise(withdrawals) + " em retiradas para o CPF, de um teto de " + moneyPrecise(monthlyLimit) + ". Restam " + moneyPrecise(remaining) + " dentro do limite planejado. Como designer freelancer/MEI, preserve o caixa PJ para o DAS, ferramentas e custos dos projetos antes de fazer outra retirada.";
+    }
+    if (revenue !== null) return "A planilha aponta " + moneyPrecise(revenue) + " de faturamento no mês. Como esse valor é bruto, separe primeiro DAS, ferramentas de trabalho e custos dos projetos; só depois defina quanto realmente pode virar pró-labore.";
+    if (balance !== null) return "O saldo da conta PJ aparece como " + moneyPrecise(balance) + ". Saldo em conta não é a mesma coisa que lucro livre: deixe reservado o dinheiro das próximas contas do MEI e dos custos do estúdio.";
+    return "Ainda não encontrei saldo, faturamento ou retirada no intervalo atual. A planilha está conectada, mas confira se os indicadores aparecem na aba e no intervalo salvos em Ajustes.";
+  })();
 
   return (
     <div className="app-shell">
@@ -668,6 +814,67 @@ export default function Page() {
                 ))}
               </div>
               <div className="mood-foot"><span className="mood-save-dot" />{demoMode ? "Salvo neste navegador" : "Salva automaticamente no seu check-in"}<span className="mood-foot-date">Hoje</span></div>
+            </article>
+          </section>
+
+          <section className="home-highlights-grid" aria-label="Resumo conectado do dia">
+            <article className="card home-panel home-mail-panel">
+              <div className="home-panel-head">
+                <div className="home-panel-title"><span className="home-panel-icon mail-icon"><Mail size={17}/></span><div><strong>Caixa de entrada</strong><small>Últimas 24 horas</small></div></div>
+                <button className="home-panel-refresh" onClick={()=>setHomeDashboardReload((value)=>value+1)} aria-label="Atualizar e-mails, finanças e agenda" title="Atualizar resumo"><RefreshCw size={13}/></button>
+              </div>
+              {homeGoogleLoading&&!homeGmail&&!homeGmailError&&<p className="home-panel-muted">Buscando os e-mails mais recentes…</p>}
+              {!homeGmail&&homeGmailError&&<div className="home-panel-empty"><p>{/conecte|conexão|connect|409/i.test(homeGmailError)?"Conecte sua conta Google em Ajustes para ver o resumo real da caixa de entrada.":homeGmailError}</p><button onClick={()=>setActive("Ajustes")}>Ver conexão do Gmail <ArrowRight size={12}/></button></div>}
+              {!homeGmail&&!homeGmailError&&!homeGoogleLoading&&<div className="home-panel-empty"><p>Entre na central conectada ao Google para carregar os e-mails do dia.</p><button onClick={()=>setActive("Ajustes")}>Configurar Gmail <ArrowRight size={12}/></button></div>}
+              {homeGmail&&<>
+                <div className="home-mail-count"><strong>{homeGmail.totalEstimate ?? homeGmail.count ?? homeGmail.messages?.length ?? 0}</strong><span>mensagens encontradas nessa busca</span></div>
+                {(homeGmail.messages||[]).slice(0,3).map((message)=>(
+                  <a className="home-mail-item" href={message.url} target="_blank" rel="noreferrer" key={message.id}>
+                    <span className="home-mail-dot">{message.unread?"●":message.important?"!":"·"}</span>
+                    <span className="home-mail-copy"><strong>{message.subject||"(sem assunto)"}</strong><small>{message.from}</small><p>{message.snippet||"Sem prévia disponível."}</p></span>
+                    <span className="home-mail-time">{message.date?new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit"}).format(new Date(message.date)):""}</span>
+                  </a>
+                ))}
+                {(homeGmail.messages||[]).length===0&&<p className="home-panel-muted">Nenhuma mensagem na busca das últimas 24 horas. Promos e redes sociais ficaram de fora.</p>}
+                <div className="home-panel-foot"><span>Leitura do Gmail · somente consulta</span><button onClick={()=>setActive("Ajustes")}>Integração <ArrowRight size={12}/></button></div>
+              </>}
+            </article>
+
+            <article className="card home-panel home-finance-panel">
+              <div className="home-panel-head">
+                <div className="home-panel-title"><span className="home-panel-icon finance-icon"><FileSpreadsheet size={17}/></span><div><strong>Seu financeiro</strong><small>Direto da planilha MEI &amp; pessoal</small></div></div>
+                <button className="home-panel-refresh" onClick={()=>setHomeDashboardReload((value)=>value+1)} aria-label="Atualizar resumo financeiro" title="Atualizar resumo"><RefreshCw size={13}/></button>
+              </div>
+              {homeGoogleLoading&&!homeSheet&&!homeSheetError&&<p className="home-panel-muted">Lendo os indicadores da planilha…</p>}
+              {!homeSheet&&homeSheetError&&<div className="home-panel-empty"><p>{/conecte|conexão|connect|409/i.test(homeSheetError)?"Conecte o Google e salve a planilha financeira em Ajustes para ver seus números aqui.":homeSheetError}</p><button onClick={()=>setActive("Ajustes")}>Abrir ajustes financeiros <ArrowRight size={12}/></button></div>}
+              {!homeSheet&&!homeSheetError&&!homeGoogleLoading&&<div className="home-panel-empty"><p>Ainda não há uma planilha financeira conectada nesta sessão.</p><button onClick={()=>setActive("Ajustes")}>Conectar planilha <ArrowRight size={12}/></button></div>}
+              {homeSheet&&<>
+                <div className="home-sheet-sync"><span className="home-live-dot"/>Leitura direta do Google Sheets <span>· {homeSheet.range||"intervalo salvo"}</span></div>
+                <div className="home-finance-metrics">
+                  {sheetFinanceMetrics.map((metric)=><div className="home-finance-metric" key={metric.key}><span>{metric.label}</span><strong>{moneyPrecise(metric.value)}</strong></div>)}
+                </div>
+                {sheetFinanceMetrics.length===0&&<p className="home-panel-muted">Consegui abrir a planilha, mas não encontrei valores em reais nos indicadores. Confira a prévia em Ajustes.</p>}
+                <div className="home-finance-advice"><span><Sparkles size={13}/> Uma sugestão pra você</span><p>{sheetFinanceAdvice}</p></div>
+                <div className="home-panel-foot"><span>Somente leitura · nada foi alterado</span><button onClick={()=>setActive("Ajustes")}>Ver planilha <ArrowRight size={12}/></button></div>
+              </>}
+            </article>
+
+            <article className="card home-panel home-agenda-panel">
+              <div className="home-panel-head">
+                <div className="home-panel-title"><span className="home-panel-icon agenda-icon"><CalendarDays size={17}/></span><div><strong>Próximos compromissos</strong><small>O que vem pela frente · 7 dias</small></div></div>
+                <button className="home-panel-refresh" onClick={()=>setHomeDashboardReload((value)=>value+1)} aria-label="Atualizar agenda" title="Atualizar resumo"><RefreshCw size={13}/></button>
+              </div>
+              {homeGoogleLoading&&homeAgenda===null&&!homeAgendaError&&<p className="home-panel-muted">Conferindo os próximos dias…</p>}
+              {homeAgendaError&&homeAgenda===null&&<p className="home-panel-note">{homeAgendaError} Vou mostrar os compromissos que já estão salvos na central.</p>}
+              {upcomingHomeEvents.length>0&&<div className="home-agenda-list">
+                {upcomingHomeEvents.map((event,index)=><div className="home-agenda-item" key={String(event.id)}>
+                  <span className={"home-agenda-index "+(index===0?"next":"")}>{index===0?"→":String(index+1).padStart(2,"0")}</span>
+                  <div className="home-agenda-copy"><strong>{event.title}</strong><small><Clock3 size={11}/>{homeEventDateLabel(event.starts_at)}</small>{(event.location||event.category)&&<small className="home-agenda-location">{event.location||event.category}</small>}</div>
+                  {event.url&&<a className="home-agenda-open" href={event.url} target="_blank" rel="noreferrer" aria-label={"Abrir "+event.title}><ArrowUpRight size={13}/></a>}
+                </div>)}
+              </div>}
+              {upcomingHomeEvents.length===0&&!homeGoogleLoading&&<div className="home-panel-empty"><p>Não encontrei compromissos nos próximos 7 dias. Bom espaço para planejar com calma.</p><button onClick={()=>setActive("Agenda")}>Abrir agenda <ArrowRight size={12}/></button></div>}
+              {upcomingHomeEvents.length>0&&<div className="home-panel-foot"><span>{homeAgenda?"Google Agenda atualizado ao abrir":"Compromissos já salvos na central"}</span><button onClick={()=>setActive("Agenda")}>Abrir agenda <ArrowRight size={12}/></button></div>}
             </article>
           </section>
 
