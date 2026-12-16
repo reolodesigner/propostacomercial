@@ -123,6 +123,7 @@ export type StoredGoogleTokens = {
 
 export async function freshGoogleAccessToken(
   client: ReturnType<typeof createUserClient>,
+  userId: string,
   stored: StoredGoogleTokens
 ): Promise<StoredGoogleTokens> {
   if (stored.access_token && stored.expires_at > Date.now() + 60_000) return stored;
@@ -138,7 +139,9 @@ export async function freshGoogleAccessToken(
     }),
     cache: "no-store",
   });
-  const renewed = await response.json();
+  const renewed = await response.json() as {
+    access_token?: string; expires_in?: number; token_type?: string; scope?: string;
+  };
   if (!response.ok || !renewed.access_token) {
     throw new Error("Não consegui renovar o acesso ao Google. Conecte a conta novamente.");
   }
@@ -149,14 +152,12 @@ export async function freshGoogleAccessToken(
     token_type: renewed.token_type || stored.token_type,
     scope: renewed.scope || stored.scope,
   };
-  const { data: authData } = await client.auth.getUser();
-  if (!authData.user) throw new Error("Sua sessão expirou. Entre novamente.");
-  const { data: row } = await client.from("google_connections").select("encrypted_tokens").eq("user_id", authData.user.id).maybeSingle();
+  const { data: row } = await client.from("google_connections").select("encrypted_tokens").eq("user_id", userId).maybeSingle();
   if (!row) throw new Error("Conecte sua conta Google novamente.");
   const { error } = await client.from("google_connections").update({
     encrypted_tokens: encryptGoogleTokens(next),
     updated_at: new Date().toISOString(),
-  }).eq("user_id", authData.user.id);
+  }).eq("user_id", userId);
   if (error) throw new Error("Não consegui atualizar a conexão do Google.");
   return next;
 }
