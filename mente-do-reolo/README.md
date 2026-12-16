@@ -32,3 +32,20 @@ Sem as duas variáveis Supabase, a interface fica em modo demonstração local. 
 - O banco tem RLS nas tabelas pessoais e políticas para o dono acessar apenas os próprios registros.
 - A chave `service_role` nunca deve ser exposta ao browser, ao GitHub ou em `NEXT_PUBLIC_*`.
 - Não coloque senhas, tokens ou dados pessoais no repositório.
+## Status da implantação
+
+- A Vercel está ligada ao repositório GitHub e faz deploy a cada alteração na branch `main`.
+- Até configurar as variáveis do Supabase, o app mostra dados de demonstração e as alterações feitas nessa visualização não são sincronizadas nem devem ser tratadas como dados reais.
+- O classificador atual é baseado em regras (palavras-chave e reconhecimento simples de valor/data/horário); ainda não usa um modelo de IA externo.
+- O app não usa nem contém chave `service_role`. A chave publicável/anon do Supabase fica no frontend e só é segura com as políticas RLS do schema ativadas.
+
+## Ativação do backend
+
+1. Crie o projeto no Supabase Dashboard e guarde a Project URL.
+2. Execute `supabase/schema.sql` completo no SQL Editor.
+3. Copie a chave **Publishable** (ou anon legado) do projeto.
+4. Na Vercel, em **mente-do-reolo-app → Settings → Environment Variables**, defina `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` em Preview e Production.
+5. Faça um redeploy, abra o app e crie o primeiro login. Quando a conta estiver confirmada, desative novos cadastros em **Authentication → Settings → Signups** para manter só seu acesso.
+6. Faça um teste de ponta a ponta: crie uma tarefa pela captura rápida, recarregue o app e confirme que ela continua lá. Teste também um evento com data/horário e um gasto com valor.
+
+Se alguma consulta falhar com “relation does not exist”, rode o schema SQL novamente no projeto Supabase correto. Não execute o app em produção antes de conferir que o login está ativo e as políticas RLS aparecem habilitadas para todas as tabelas.
