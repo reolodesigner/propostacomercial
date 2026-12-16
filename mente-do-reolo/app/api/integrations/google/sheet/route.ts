@@ -1,4 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
+
+function normalizeA1Range(input: string) {
+  const value = input.trim();
+  if (!value) return "";
+
+  const cellRange = /^\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?$/i;
+  const quoteSheet = (sheet: string) => "'" + sheet.replace(/'/g, "''") + "'";
+  const bang = value.lastIndexOf("!");
+
+  if (bang >= 0) {
+    const rawSheet = value.slice(0, bang).trim().replace(/^'(.*)'$/, "$1").replace(/''/g, "'");
+    const cells = value.slice(bang + 1).trim();
+    if (!rawSheet || !cellRange.test(cells)) throw new Error("Use o formato 'Nome da aba'!B2:G2 no campo de intervalo.");
+    return quoteSheet(rawSheet) + "!" + cells;
+  }
+
+  if (cellRange.test(value)) return value;
+
+  // Corrige o formato que costuma acontecer ao colar o nome da aba junto com o intervalo,
+  // por exemplo: "📱 Minha planilhaB2:G2".
+  const joined = value.match(/^(.*)(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)$/i);
+  if (joined && joined[1].trim() && cellRange.test(joined[2])) {
+    return quoteSheet(joined[1].trim()) + "!" + joined[2];
+  }
+
+  return value;
+}
+
 import {
   authenticatedUser,
   bearerToken,
@@ -21,7 +49,7 @@ export async function GET(request: NextRequest) {
   try {
     const stored = decryptGoogleTokens<StoredGoogleTokens>(row.encrypted_tokens);
     const tokens = await freshGoogleAccessToken(client, user.id, stored);
-    const range = row.spreadsheet_range || "Lançamentos!A1:Z10";
+    const range = normalizeA1Range(row.spreadsheet_range || "'Lançamentos'!A1:Z10");
     const url = "https://sheets.googleapis.com/v4/spreadsheets/" + encodeURIComponent(row.spreadsheet_id) +
       "/values/" + encodeURIComponent(range) + "?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE";
     const apiResponse = await fetch(url, {
@@ -30,7 +58,8 @@ export async function GET(request: NextRequest) {
     });
     const result = await apiResponse.json() as { values?: string[][]; error?: { message?: string } };
     if (!apiResponse.ok) {
-      return NextResponse.json({ error: "O Google não conseguiu ler essa área da planilha. Confira o link e o nome da aba." }, { status: 400 });
+      const detail = (result.error?.message || "").slice(0, 240);
+      return NextResponse.json({ error: "O Google não conseguiu ler esse intervalo. " + (detail || "Confira o link e o nome da aba.") }, { status: 400 });
     }
     await client.from("google_connections").update({ last_sheet_sync_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("user_id", user.id);
     return NextResponse.json({
@@ -51,9 +80,10 @@ export async function PATCH(request: NextRequest) {
   if (!user || !client) return NextResponse.json({ error: "Entre novamente na sua central." }, { status: 401 });
   const body = await request.json().catch(() => ({})) as { spreadsheetUrl?: string; spreadsheetId?: string; range?: string };
   const spreadsheetId = spreadsheetIdFromInput(body.spreadsheetUrl || body.spreadsheetId || "");
-  const range = (body.range || "Lançamentos!A1:Z10").trim();
+  let range = (body.range || "'Lançamentos'!A1:Z10").trim();
   if (!spreadsheetId) return NextResponse.json({ error: "Cole o link completo de uma planilha Google válida." }, { status: 400 });
   if (!range || range.length > 180 || /[\r\n]/.test(range)) return NextResponse.json({ error: "Confira o nome da aba e o intervalo." }, { status: 400 });
+  try { range = normalizeA1Range(range); } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Confira o nome da aba e o intervalo." }, { status: 400 }); }
 
   const { data: row, error: selectError } = await client.from("google_connections").select("user_id").eq("user_id", user.id).maybeSingle();
   if (selectError || !row) return NextResponse.json({ error: "Conecte primeiro sua conta Google." }, { status: 409 });
