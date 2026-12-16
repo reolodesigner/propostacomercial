@@ -85,20 +85,35 @@ button { cursor: pointer; }
 .quick-chips button { min-height: 36px; border: 1px solid #e7eaed; border-radius: 14px; background: #fff; color: #30343a; font-size: 10px; font-weight: 600; }
 .quick-chips button:hover { border-color: #c9d9ed; background: #fbfdff; }
 
-.stress-card { min-height: 244px; padding: 19px 19px 14px; border-radius: var(--radius-xl); background: radial-gradient(ellipse at 75% 100%, rgba(51,84,38,0.36), transparent 47%), linear-gradient(155deg, #191b20, #0f1115 72%); color: #f5f6f7; border: 1px solid #23262b; }
-.stress-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
-.stress-head strong { font-size: 13px; font-weight: 700; }
-.stress-head span { font-size: 10px; color: #8f959c; }
-.stress-bar { position: relative; height: 26px; display: flex; align-items: center; margin-bottom: 9px; border-radius: 999px; background: linear-gradient(90deg, #23f074 0%, #c4ed28 40%, #ffb11a 68%, #f22d5b 100%); }
-.stress-bar input { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; background: transparent; cursor: pointer; opacity: 0.04; }
-.stress-face { position: absolute; top: 3px; z-index: 1; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: #f3eb66; color: #1a2a19; font-size: 13px; box-shadow: 0 0 0 2px rgba(255,255,255,0.22); transform: translateX(-50%); }
-.stress-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0 3px; margin-top: 5px; }
-.stress-dot { width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 1px solid #262930; border-radius: 50%; background: #202329; color: #e7ebee; font-size: 10px; }
-.stress-dot.today { border-color: #aab1b8; background: transparent; color: #fff; }
-.stress-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 13px; }
-.stress-foot button { display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: #777e86; font-size: 9px; letter-spacing: .06em; }
-.stress-foot button::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #65706a; display: inline-block; }
-.stress-foot span { font-size: 9px; color: #727983; }
+.mood-card { min-height: 268px; padding: 19px 19px 14px; border-radius: var(--radius-xl); background: radial-gradient(ellipse at 78% 105%, rgba(38,130,91,0.25), transparent 48%), linear-gradient(155deg, #191b20, #0f1115 72%); color: #f5f6f7; border: 1px solid #23262b; }
+.mood-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+.mood-head strong { display: block; font-size: 14px; font-weight: 750; letter-spacing: -0.02em; }
+.mood-head p { margin: 3px 0 0; color: #969da6; font-size: 10px; }
+.mood-head > span { padding-top: 2px; font-size: 10px; color: #8f959c; }
+.mood-current { display: flex; align-items: center; gap: 11px; padding: 11px 12px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; background: rgba(255,255,255,0.045); }
+.mood-current-emoji { width: 39px; height: 39px; flex: 0 0 39px; display: grid; place-items: center; border-radius: 12px; background: rgba(255,255,255,0.08); font-size: 26px; }
+.mood-current > div { display: flex; flex-direction: column; gap: 3px; }
+.mood-current strong { font-size: 13px; font-weight: 750; }
+.mood-current small { color: #969da6; font-size: 10px; }
+.mood-slider-wrap { padding: 0 2px; }
+.mood-range { display: block; width: 100%; height: 27px; margin: 0; padding: 0; appearance: none; -webkit-appearance: none; background: transparent; cursor: grab; touch-action: pan-y; }
+.mood-range:active { cursor: grabbing; }
+.mood-range:focus-visible { outline: 2px solid #c5eedb; outline-offset: 3px; border-radius: 999px; }
+.mood-range::-webkit-slider-runnable-track { height: 9px; border-radius: 999px; background: linear-gradient(90deg, #f07d79 0%, #efb96b 42%, #b8d98a 68%, #4bc29a 100%); box-shadow: inset 0 1px 2px rgba(0,0,0,0.2); }
+.mood-range::-moz-range-track { height: 9px; border-radius: 999px; background: linear-gradient(90deg, #f07d79 0%, #efb96b 42%, #b8d98a 68%, #4bc29a 100%); box-shadow: inset 0 1px 2px rgba(0,0,0,0.2); }
+.mood-range::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -6.5px; appearance: none; -webkit-appearance: none; border: 4px solid #fff; border-radius: 50%; background: #222b2a; box-shadow: 0 0 0 3px rgba(117,224,176,0.34), 0 2px 8px rgba(0,0,0,0.3); }
+.mood-range::-moz-range-thumb { width: 14px; height: 14px; border: 4px solid #fff; border-radius: 50%; background: #222b2a; box-shadow: 0 0 0 3px rgba(117,224,176,0.34), 0 2px 8px rgba(0,0,0,0.3); }
+.mood-scale-labels { display: flex; justify-content: space-between; margin-top: 1px; color: #818892; font-size: 9px; }
+.mood-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.mood-option { display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 7px 2px 6px; border: 1px solid #2c3037; border-radius: 11px; background: #202329; color: #e3e7eb; cursor: pointer; transition: border-color .15s ease, background .15s ease, transform .15s ease; }
+.mood-option:hover { border-color: #56645e; transform: translateY(-1px); }
+.mood-option > span { font-size: 18px; line-height: 1.1; }
+.mood-option small { overflow: hidden; max-width: 100%; color: #969da6; font-size: 8px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.mood-option.selected { border-color: #a6e6c3; background: #e3f8ec; color: #183328; box-shadow: 0 0 0 1px rgba(166,230,195,0.12); }
+.mood-option.selected small { color: #365c49; font-weight: 750; }
+.mood-foot { display: flex; align-items: center; gap: 6px; margin-top: 13px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.07); color: #969da6; font-size: 9px; }
+.mood-save-dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: #69d6a0; box-shadow: 0 0 0 3px rgba(105,214,160,0.1); }
+.mood-foot-date { margin-left: auto; color: #727983; font-size: 9px; }
 
 .expense-card { min-height: 218px; padding: 17px 18px 15px; }
 .compact { margin-bottom: 10px; }
@@ -254,11 +269,11 @@ button { cursor: pointer; }
   .greet-head h1 { font-size: 36px; }
   .greet-text { font-size: 17px; margin-top: 21px; }
   .top-stack { gap: 9px; }
-  .habits-card, .stress-card, .expense-card, .tasks-card, .reading-card, .goal-card, .calendar-card, .lower-grid .info-card { padding: 15px; }
+  .habits-card, .mood-card, .expense-card, .tasks-card, .reading-card, .goal-card, .calendar-card, .lower-grid .info-card { padding: 15px; }
   .habits-grid { gap: 10px; }
   .habit-ring-core, .add-circle { width: 54px; height: 54px; }
-  .stress-card { min-height: 240px; }
-  .stress-grid { grid-template-columns: repeat(5, 1fr); max-width: 270px; margin: 12px auto 0; gap: 9px; }
+  .mood-card { min-height: 240px; }
+  .mood-options { grid-template-columns: repeat(5, 1fr); max-width: 270px; margin: 12px auto 0; gap: 9px; }
   .tasks-card { grid-template-columns: 90px minmax(0, 1fr); gap: 8px; }
   .task-count { font-size: 34px; }
   .reading-card { min-height: 170px; }
