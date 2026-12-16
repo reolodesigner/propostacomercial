@@ -156,6 +156,41 @@ export default function Page() {
   const [booksIndex, setBooksIndex] = useState(0);
   const [bookTab, setBookTab] = useState<"Livro" | "Série" | "Filme">("Livro");
   const [showAllTasks, setShowAllTasks] = useState(false);
+  const [localSaveReady, setLocalSaveReady] = useState(false);
+
+  // Enquanto o banco não é conectado, mantém os dados deste navegador entre visitas.
+  useEffect(() => {
+    if (!demoMode) return;
+    try {
+      const raw = window.localStorage.getItem("mente-do-reolo-local-v1");
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved.tasks)) setTasks(saved.tasks);
+        if (Array.isArray(saved.habits)) setHabits(saved.habits);
+        if (Array.isArray(saved.events)) setEvents(saved.events);
+        if (Array.isArray(saved.finances)) setFinances(saved.finances);
+        if (Array.isArray(saved.goals)) setGoals(saved.goals);
+        if (Array.isArray(saved.journal)) setJournal(saved.journal);
+        if (Array.isArray(saved.studies)) setStudies(saved.studies);
+        if (Array.isArray(saved.projects)) setProjects(saved.projects);
+        if (typeof saved.stress === "number") setStress(saved.stress);
+      }
+    } catch {
+      // Se os dados locais estiverem inválidos, a central continua abrindo normalmente.
+    }
+    setLocalSaveReady(true);
+  }, [demoMode]);
+
+  useEffect(() => {
+    if (!demoMode || !localSaveReady) return;
+    try {
+      window.localStorage.setItem("mente-do-reolo-local-v1", JSON.stringify({
+        tasks, habits, events, finances, goals, journal, studies, projects, stress,
+      }));
+    } catch {
+      // A central continua utilizável mesmo se o navegador bloquear o armazenamento.
+    }
+  }, [demoMode, localSaveReady, tasks, habits, events, finances, goals, journal, studies, projects, stress]);
 
   const classified = useMemo(() => classifyEntry(composeDraft), [composeDraft]);
   const openTasks = tasks.filter((task) => !task.done);
@@ -495,7 +530,7 @@ export default function Page() {
 
       <main className="dashboard">
         {notice&&<div className={`toast-bar ${isError?"toast-error":""}`} role="status"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
-        {demoMode&&<div className="demo-banner"><span className="demo-pill">DEMO</span><div><strong>Essa central ainda está em modo de demonstração.</strong><p>Os exemplos são fictícios e não são sincronizados. Neste modo, alterações são só para teste e podem sumir ao recarregar.</p></div><button onClick={()=>setActive("Ajustes")}>Conectar banco <ArrowRight size={13}/></button></div>}
+        {demoMode&&<div className="demo-banner"><span className="demo-pill">LOCAL</span><div><strong>Pronto pra usar neste navegador.</strong><p>Suas alterações ficam salvas aqui mesmo. Para acessar os mesmos dados no celular e em outros dispositivos, conecte a sincronização.</p></div><button onClick={()=>setActive("Ajustes")}>Ativar sincronização <ArrowRight size={13}/></button></div>}
         {!demoMode&&loadingData&&<div className="sync-line"><span/> Sincronizando seus dados…</div>}
 
         {active==="Início" ? <>
