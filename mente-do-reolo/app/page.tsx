@@ -303,7 +303,7 @@ export default function Page() {
         setUser(data.user);
         setAuthMessage("Entrou. Carregando seus dados...");
       } else {
-        const { data, error } = await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword });
+        const { data, error } = await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword, options: { emailRedirectTo: window.location.origin } });
         if (error) throw error;
         if (data.session) {
           setUser(data.user);
