@@ -62,3 +62,18 @@
   .callback-copy { align-items: flex-start; flex-direction: column; }
   .callback-copy button { width: 100%; justify-content: center; }
 }
+
+.integration-sync-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 8px; }
+.gmail-preview { margin-top: 7px; }
+.gmail-list { display: grid; gap: 7px; }
+.gmail-row { display: block; padding: 12px; border: 1px solid #e7ebef; border-radius: 12px; background: #fff; text-decoration: none; transition: border-color .15s, background .15s; }
+.gmail-row:hover { border-color: #b9d2ec; background: #fbfdff; }
+.gmail-row-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.gmail-row-top strong { min-width: 0; font-size: 11px; color: #2f363d; overflow-wrap: anywhere; }
+.gmail-row-top span { flex: 0 0 auto; font-size: 9px; color: #88919a; }
+.gmail-row > small { display: block; margin-top: 5px; color: #60717f; font-size: 10px; overflow-wrap: anywhere; }
+.gmail-row p { margin: 6px 0 0; color: #7b858e; font-size: 10px; line-height: 1.55; }
+@media (max-width: 760px) {
+  .integration-sync-actions { display: grid; grid-template-columns: minmax(0,1fr); }
+  .gmail-row-top { align-items: flex-start; flex-direction: column; gap: 3px; }
+}
