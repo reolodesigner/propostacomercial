@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticatedUser, bearerToken, decryptGoogleTokens, freshGoogleAccessToken, StoredGoogleTokens } from "@/lib/google-integration";
 
-type GmailList = { messages?: Array<{ id: string; threadId: string }> };
+type GmailList = { messages?: Array<{ id: string; threadId: string }>; resultSizeEstimate?: number };
 type GmailMessage = {
   id: string;
   threadId: string;
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
         url: "https://mail.google.com/mail/u/0/#all/" + encodeURIComponent(message.threadId),
       };
     }));
-    return NextResponse.json({ query, count: items.filter(Boolean).length, messages: items.filter(Boolean) });
+    return NextResponse.json({ query, count: items.filter(Boolean).length, totalEstimate: listData.resultSizeEstimate ?? items.filter(Boolean).length, messages: items.filter(Boolean) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Não consegui consultar o Gmail.";
     return NextResponse.json({ error: message }, { status: 400 });
