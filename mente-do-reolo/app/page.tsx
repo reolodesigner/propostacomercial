@@ -205,22 +205,23 @@ export default function Page() {
   const userId = user?.id;
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !userId) { setLoadingData(false); return; }
+    const client = supabase;
     let alive = true;
     const load = async () => {
       setLoadingData(true);
       try {
         const monthStart = todayISO().slice(0, 7) + "-01";
         const [taskRes, eventRes, habitRes, logRes, goalRes, financeRes, projectRes, journalRes, studyRes, checkinRes] = await Promise.all([
-          supabase.from("tasks").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
-          supabase.from("events").select("*").eq("user_id", userId).order("starts_at", { ascending: true }).limit(100),
-          supabase.from("habits").select("*").eq("user_id", userId).eq("active", true).order("created_at", { ascending: true }).limit(30),
-          supabase.from("habit_logs").select("*").eq("user_id", userId).eq("log_date", todayISO()),
-          supabase.from("goals").select("*").eq("user_id", userId).eq("active", true).order("updated_at", { ascending: false }).limit(30),
-          supabase.from("finances").select("*").eq("user_id", userId).gte("occurred_on", monthStart).order("occurred_on", { ascending: false }).limit(100),
-          supabase.from("projects").select("*").eq("user_id", userId).order("updated_at", { ascending: false }).limit(50),
-          supabase.from("journal_entries").select("*").eq("user_id", userId).order("entry_date", { ascending: false }).limit(50),
-          supabase.from("study_items").select("*").eq("user_id", userId).order("updated_at", { ascending: false }).limit(50),
-          supabase.from("daily_checkins").select("*").eq("user_id", userId).eq("check_date", todayISO()).maybeSingle(),
+          client.from("tasks").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
+          client.from("events").select("*").eq("user_id", userId).order("starts_at", { ascending: true }).limit(100),
+          client.from("habits").select("*").eq("user_id", userId).eq("active", true).order("created_at", { ascending: true }).limit(30),
+          client.from("habit_logs").select("*").eq("user_id", userId).eq("log_date", todayISO()),
+          client.from("goals").select("*").eq("user_id", userId).eq("active", true).order("updated_at", { ascending: false }).limit(30),
+          client.from("finances").select("*").eq("user_id", userId).gte("occurred_on", monthStart).order("occurred_on", { ascending: false }).limit(100),
+          client.from("projects").select("*").eq("user_id", userId).order("updated_at", { ascending: false }).limit(50),
+          client.from("journal_entries").select("*").eq("user_id", userId).order("entry_date", { ascending: false }).limit(50),
+          client.from("study_items").select("*").eq("user_id", userId).order("updated_at", { ascending: false }).limit(50),
+          client.from("daily_checkins").select("*").eq("user_id", userId).eq("check_date", todayISO()).maybeSingle(),
         ]);
         if (!alive) return;
         const failed = [taskRes, eventRes, habitRes, logRes, goalRes, financeRes, projectRes, journalRes, studyRes].find((result) => result.error);
@@ -316,7 +317,7 @@ export default function Page() {
 
   async function routeCapture() {
     const raw = composeDraft.trim();
-    if (!raw) { pushToast("Escreve alguma coisa primeiro.", true); return; }
+    if (!raw || !cleanCaptureTitle(raw)) { pushToast("Escreve a tarefa, ideia ou compromisso depois do rótulo.", true); return; }
     const parsed = classifyEntry(raw);
     if (parsed.kind === "inespecifico") { pushToast(parsed.reason, true); return; }
     const title = cleanCaptureTitle(raw) || raw;
@@ -483,7 +484,7 @@ export default function Page() {
 
       <main className="dashboard">
         {notice&&<div className={`toast-bar ${isError?"toast-error":""}`} role="status"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
-        {demoMode&&<div className="demo-banner"><span className="demo-pill">DEMO</span><div><strong>Essa central ainda está em modo de demonstração.</strong><p>Os exemplos são fictícios e ficam no navegador; não estão sincronizados com a nuvem.</p></div><button onClick={()=>setActive("Ajustes")}>Conectar banco <ArrowRight size={13}/></button></div>}
+        {demoMode&&<div className="demo-banner"><span className="demo-pill">DEMO</span><div><strong>Essa central ainda está em modo de demonstração.</strong><p>Os exemplos são fictícios e não são sincronizados. Neste modo, alterações são só para teste e podem sumir ao recarregar.</p></div><button onClick={()=>setActive("Ajustes")}>Conectar banco <ArrowRight size={13}/></button></div>}
         {!demoMode&&loadingData&&<div className="sync-line"><span/> Sincronizando seus dados…</div>}
 
         {active==="Início" ? <>
