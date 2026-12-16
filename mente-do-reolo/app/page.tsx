@@ -5,7 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import {
   Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, CalendarDays,
   Check, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, Film,
-  GraduationCap, Heart, House, Leaf, ListTodo, LockKeyhole, LogOut,
+  Footprints, GraduationCap, Heart, House, Leaf, ListTodo, LockKeyhole, LogOut,
   Moon, NotebookPen, Plus, Search, Settings, SlidersHorizontal, Sparkles,
   Target, Utensils, Wallet, WalletCards, X, Zap, BriefcaseBusiness, AlertCircle,
 } from "lucide-react";
