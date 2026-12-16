@@ -304,17 +304,18 @@ export function IntegrationsPanel() {
             {setupNeeded && (
               <div className="google-setup">
                 <h4>Falta liberar a conexão do Google uma única vez</h4>
-                <p>O fluxo já está preparado no app. Para o Google permitir o acesso, é necessário criar as credenciais da aplicação e cadastrar o endereço de retorno abaixo.</p>
+                <p>O fluxo já está preparado no app. Como esta é uma central pessoal, use o modo Personal do Google Auth Platform. Entre no Google Cloud com o Gmail pessoal que você quer conectar antes de criar o projeto.</p>
                 <ol>
-                  <li>Abra o <a href="https://console.cloud.google.com/" target="_blank" rel="noreferrer">Google Cloud Console <ExternalLink size={12} /></a> e crie um projeto para a Mente do Reolo.</li>
-                  <li>Ative as APIs <strong>Gmail</strong>, <strong>Google Calendar</strong> e <strong>Google Sheets</strong>.</li>
-                  <li>Na área de autorização OAuth, configure o app como externo e adicione seu Gmail pessoal como usuário de teste.</li>
-                  <li>Crie uma credencial OAuth do tipo <strong>Aplicativo da Web</strong> e cadastre este endereço como URI de redirecionamento autorizado:</li>
+                  <li>Abra o <a href="https://console.cloud.google.com/auth/overview/personal" target="_blank" rel="noreferrer">Google Auth Platform — Personal mode <ExternalLink size={12} /></a> com o Gmail pessoal que vai conectar.</li>
+                  <li>Crie um projeto Personal mode chamado <strong>Mente do Reolo</strong> e escolha o tipo <strong>Web application / Aplicativo da Web</strong>.</li>
+                  <li>Cadastre o endereço abaixo como <strong>Authorized redirect URI / URI de redirecionamento autorizado</strong>.</li>
+                  <li>Continue, aceite os termos e copie o <strong>Client ID</strong> e o <strong>Client secret</strong>. Personal mode é uma escolha permanente para esse projeto e só permite autorizações do Gmail que o criou.</li>
+                  <li>Depois, na Biblioteca de APIs, ative <strong>Gmail API</strong>, <strong>Google Calendar API</strong> e <strong>Google Sheets API</strong>, caso ainda não estejam ativadas.</li>
                 </ol>
                 <div className="callback-copy"><code>{CALLBACK_URL}</code><button type="button" className="secondary" onClick={() => void copyCallback()} aria-label="Copiar endereço de retorno"><Copy size={14} /> {copied ? "Copiado" : "Copiar"}</button></div>
                 <p>Depois, em <a href="https://vercel.com/" target="_blank" rel="noreferrer">Vercel</a> → projeto <strong>mente-do-reolo-app</strong> → Settings → Environment Variables, crie <code>GOOGLE_OAUTH_CLIENT_ID</code> e <code>GOOGLE_OAUTH_CLIENT_SECRET</code> com os valores gerados pelo Google. Marque Production, Preview e Development e publique um novo deploy.</p>
                 <p className="integration-help"><ShieldCheck size={14} /> Não cole o segredo aqui no chat. Ele fica só nas configurações privadas da Vercel.</p>
-                <p className="integration-help">Durante a fase de testes, o Google pode mostrar um aviso de app não verificado e exigir que você autorize a conta de teste. O Gmail tem regras de acesso mais restritas que Agenda e Planilhas.</p>
+                <p className="integration-help">Este caminho é para uso pessoal. Se quiser dividir a central com outras contas Google no futuro, será necessário configurar um projeto separado em modo External. O Gmail pede autorização de leitura; a central não envia mensagens.</p>
               </div>
             )}
           </>
