@@ -196,3 +196,25 @@ create policy "checkins own rows" on public.daily_checkins for all to authentica
 
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.entries, public.tasks, public.events, public.habits, public.habit_logs, public.goals, public.finances, public.projects, public.journal_entries, public.study_items, public.daily_checkins to authenticated;
+
+
+-- Integrações pessoais com o Google. Os tokens ficam cifrados no servidor.
+create table if not exists public.google_connections (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  google_email text not null,
+  encrypted_tokens text not null,
+  scopes text[] not null default '{}'::text[],
+  spreadsheet_id text,
+  spreadsheet_range text not null default 'Lançamentos!A1:Z10',
+  last_sheet_sync_at timestamptz,
+  last_calendar_sync_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.google_connections enable row level security;
+drop policy if exists "Users manage their own Google connection" on public.google_connections;
+create policy "Users manage their own Google connection"
+  on public.google_connections for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update, delete on public.google_connections to authenticated;
