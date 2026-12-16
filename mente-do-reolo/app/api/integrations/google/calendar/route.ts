@@ -26,6 +26,55 @@ function normalizeDate(value?: { dateTime?: string; date?: string }) {
   return null;
 }
 
+export async function GET(request: NextRequest) {
+  const { user, client } = await authenticatedUser(bearerToken(request));
+  if (!user || !client) return NextResponse.json({ error: "Entre novamente na sua central." }, { status: 401 });
+  const { data: row, error } = await client.from("google_connections")
+    .select("encrypted_tokens").eq("user_id", user.id).maybeSingle();
+  if (error || !row) return NextResponse.json({ error: "Conecte primeiro sua conta Google." }, { status: 409 });
+
+  try {
+    const stored = decryptGoogleTokens<StoredGoogleTokens>(row.encrypted_tokens);
+    const tokens = await freshGoogleAccessToken(client, user.id, stored);
+    const timeMin = new Date().toISOString();
+    const timeMax = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+    const url = new URL("https://www.googleapis.com/calendar/v3/calendars/primary/events");
+    url.searchParams.set("timeMin", timeMin);
+    url.searchParams.set("timeMax", timeMax);
+    url.searchParams.set("singleEvents", "true");
+    url.searchParams.set("orderBy", "startTime");
+    url.searchParams.set("maxResults", "50");
+    url.searchParams.set("fields", "items(id,status,summary,location,htmlLink,start(date,dateTime),end(date,dateTime))");
+    const response = await fetch(url, {
+      headers: { Authorization: "Bearer " + tokens.access_token },
+      cache: "no-store",
+    });
+    const result = await response.json() as CalendarList & { error?: { message?: string } };
+    if (!response.ok) {
+      return NextResponse.json({ error: result.error?.message || "O Google não deixou consultar a Agenda." }, { status: 400 });
+    }
+    const events = (result.items || [])
+      .filter((event) => event.id && event.status !== "cancelled")
+      .map((event) => {
+        const startsAt = normalizeDate(event.start);
+        if (!startsAt) return null;
+        return {
+          id: event.id as string,
+          title: (event.summary || "(evento sem título)").slice(0, 240),
+          starts_at: startsAt,
+          ends_at: normalizeDate(event.end),
+          location: event.location || "",
+          url: event.htmlLink || "",
+        };
+      })
+      .filter((event): event is NonNullable<typeof event> => Boolean(event));
+    return NextResponse.json({ events, count: events.length, through: timeMax });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Não consegui consultar a Agenda.";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
+
 export async function POST(request: NextRequest) {
   const { user, client } = await authenticatedUser(bearerToken(request));
   if (!user || !client) return NextResponse.json({ error: "Entre novamente na sua central." }, { status: 401 });
