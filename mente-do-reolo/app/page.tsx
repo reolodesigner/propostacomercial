@@ -700,7 +700,7 @@ export default function Page() {
   const expenseLegend = categories.slice(0,4);
   const bookFallbackTitle = book?.title ?? "Nenhuma leitura por enquanto";
   const monthBudget = demoMode ? 5450 : null;
-  const sheetFinance = useMemo(() => homeSheet?.rows ? summarizeSheetFinance(homeSheet.rows) : null, [homeSheet]);
+  const sheetFinance = homeSheet?.rows ? summarizeSheetFinance(homeSheet.rows) : null;
   const agendaSource: HomeCalendarEvent[] = homeAgenda ?? mainEvents;
   const nowForAgenda = Date.now();
   const nextWeekEnd = nowForAgenda + 7 * 24 * 60 * 60 * 1000;
