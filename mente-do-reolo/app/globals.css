@@ -1,0 +1,32 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  color-scheme: light;
+  --bg: #f2f4f5;
+  --card: #ffffff;
+  --card-soft: #f8f9fa;
+  --text: #17191e;
+  --muted: #7a8086;
+  --line: #e4e8eb;
+  --line-strong: #d6dadd;
+  --blue: #1684eb;
+  --violet: #9a68cb;
+  --coral: #c85d80;
+  --teal: #35a9bb;
+  --yellow: #e2c45d;
+  --orange: #e66c58;
+  --green: #55bda4;
+  --shadow: 0 2px 5px rgba(35, 45, 55, 0.02);
+  --radius-xl: 28px;
+  --radius-lg: 24px;
+  --radius-md: 18px;
+  --radius-sm: 12px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+body { min-height: 100vh; }
+a { color: inherit; text-decoration: none; }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+::selection { background: #ffe2d8; }
