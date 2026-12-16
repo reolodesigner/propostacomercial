@@ -218,3 +218,8 @@ create policy "Users manage their own Google connection"
   on public.google_connections for all to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 grant select, insert, update, delete on public.google_connections to authenticated;
+
+
+-- Keep imported Google Calendar events idempotent during repeated syncs.
+alter table public.events add column if not exists google_event_id text;
+create unique index if not exists events_user_google_event_unique on public.events (user_id, google_event_id);
