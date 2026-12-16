@@ -5,7 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import {
   Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, CalendarDays,
   Check, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, Film,
-  Footprints, GraduationCap, Heart, House, Leaf, ListTodo, LockKeyhole, LogOut,
+  GraduationCap, Heart, House, Leaf, ListTodo, LockKeyhole, LogOut,
   Moon, NotebookPen, Plus, Search, Settings, SlidersHorizontal, Sparkles,
   Target, Utensils, Wallet, WalletCards, X, Zap, BriefcaseBusiness, AlertCircle,
 } from "lucide-react";
@@ -132,6 +132,34 @@ const moodOptions = [
   { value: 4, label: "Bem", emoji: "🙂" },
   { value: 5, label: "Ótimo", emoji: "😄" },
 ] as const;
+
+const dailyInspirations = [
+  { kind: "Música", text: "Andar com fé eu vou.", source: "Gilberto Gil · Andar com Fé" },
+  { kind: "Livro", text: "O essencial é invisível aos olhos.", source: "O Pequeno Príncipe · Antoine de Saint-Exupéry" },
+  { kind: "Filme", text: "Faça ou não faça. Não existe tentar.", source: "Star Wars: O Império Contra-Ataca" },
+  { kind: "Pensador", text: "A jornada de mil milhas começa com um passo.", source: "Lao-Tsé" },
+  { kind: "Personalidade", text: "Faça o melhor que puder até saber mais. Depois, quando souber mais, faça melhor.", source: "Maya Angelou" },
+  { kind: "Música", text: "Quem acredita sempre alcança.", source: "Mais Uma Vez · Renato Russo e Flávio Venturini" },
+  { kind: "Livro", text: "Tudo vale a pena quando a alma não é pequena.", source: "Mensagem · Fernando Pessoa" },
+  { kind: "Filme", text: "Carpe diem. Aproveite o dia.", source: "Sociedade dos Poetas Mortos" },
+  { kind: "Pensador", text: "Não ousamos porque as coisas são difíceis; elas são difíceis porque não ousamos.", source: "Sêneca" },
+  { kind: "Personalidade", text: "Apesar de tudo, ainda acredito na bondade humana.", source: "Anne Frank · Diário" },
+  { kind: "Música", text: "É melhor ser alegre que ser triste.", source: "Samba da Bênção · Vinicius de Moraes e Baden Powell" },
+  { kind: "Livro", text: "Só se vê bem com o coração.", source: "O Pequeno Príncipe · Antoine de Saint-Exupéry" },
+  { kind: "Filme", text: "Continue a nadar.", source: "Procurando Nemo" },
+  { kind: "Pensador", text: "Concentre energia no que depende de você; solte o resto.", source: "Ideia estoica associada a Epicteto · paráfrase" },
+  { kind: "Personalidade", text: "O que não me mata me fortalece.", source: "Friedrich Nietzsche" },
+  { kind: "Música", text: "Mas é claro que o sol vai voltar amanhã.", source: "Mais Uma Vez · Renato Russo e Flávio Venturini" },
+  { kind: "Livro", text: "Tu te tornas responsável para sempre por aquilo que cativas.", source: "O Pequeno Príncipe · Antoine de Saint-Exupéry" },
+  { kind: "Filme", text: "Ao infinito e além!", source: "Toy Story" },
+  { kind: "Pensador", text: "A virtude cresce quando é praticada.", source: "Reflexão inspirada na ética de Aristóteles" },
+] as const;
+
+const getDailyInspiration = () => {
+  const [year, month, day] = todayISO().split("-").map(Number);
+  const dayNumber = Math.floor(Date.UTC(year, month - 1, day) / 86400000);
+  return dailyInspirations[((dayNumber % dailyInspirations.length) + dailyInspirations.length) % dailyInspirations.length];
+};
 
 export default function Page() {
   const demoMode = !isSupabaseConfigured;
@@ -574,8 +602,23 @@ export default function Page() {
           <section className="top-grid">
             <article className="card greet-card">
               <div className="greet-head"><h1>{titleCase(new Intl.DateTimeFormat("pt-BR",{weekday:"short",timeZone:"America/Sao_Paulo"}).format(new Date()).replace(".","").slice(0,3))}<span>•</span></h1><div className="date-box"><span>{todayLabel()}</span></div></div>
-              <p className="greet-text">{greeting()}, <strong>Reolo</strong>. Você tem<br/><strong>{dayEvents.length} {dayEvents.length===1?"compromisso":"compromissos"}, {taskCount} tarefas e {habitCount} hábitos</strong><br/>hoje. {taskCount>4?"Tem coisa pra resolver, mas bora por partes.":"Seu dia ainda tem espaço pra respirar."}</p>
-              <div className="meta-line"><span><Footprints size={13}/> 4,6k passos <small>exemplo</small></span><span><Moon size={13}/> 7,5 horas <small>exemplo</small></span><button onClick={()=>setActive("Ajustes")} aria-label="Ajustes do resumo"><SlidersHorizontal size={13}/></button></div>
+              <div className="greet-intro">
+                <p className="greet-text">{greeting()}, <strong>Reolo.</strong></p>
+                <p className="greet-subtext">Seu dia começa com</p>
+              </div>
+              <div className="greet-stats" aria-label="Resumo de hoje">
+                <div className="greet-stat"><strong>{dayEvents.length}</strong><span>{dayEvents.length===1?"Compromisso":"Compromissos"}</span></div>
+                <div className="greet-stat"><strong>{taskCount}</strong><span>{taskCount===1?"Tarefa":"Tarefas"}</span></div>
+                <div className="greet-stat"><strong>{habitCount}</strong><span>{habitCount===1?"Hábito":"Hábitos"}</span></div>
+              </div>
+              {(() => { const inspiration = getDailyInspiration(); return <div className="greet-inspiration">
+                <span className="greet-inspiration-icon"><Sparkles size={16}/></span>
+                <div className="greet-inspiration-copy">
+                  <span className="greet-inspiration-label">{inspiration.kind} para hoje</span>
+                  <p>{inspiration.text}</p>
+                  <small>{inspiration.source}</small>
+                </div>
+              </div>; })()}
             </article>
 
             <article className="card habits-card">
