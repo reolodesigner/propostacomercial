@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authenticatedUser, bearerToken } from "@/lib/google-integration";
+import { authenticatedUser, bearerToken, googleConfigReady } from "@/lib/google-integration";
 
 export async function GET(request: NextRequest) {
   const { user, client } = await authenticatedUser(bearerToken(request));
@@ -10,9 +10,10 @@ export async function GET(request: NextRequest) {
     .eq("user_id", user.id)
     .maybeSingle();
   if (error) return NextResponse.json({ error: "Não consegui consultar a conexão." }, { status: 500 });
-  if (!data) return NextResponse.json({ connected: false });
+  if (!data) return NextResponse.json({ connected: false, setupReady: googleConfigReady() });
   return NextResponse.json({
     connected: true,
+    setupReady: googleConfigReady(),
     email: data.google_email,
     scopes: data.scopes || [],
     spreadsheetId: data.spreadsheet_id || "",
