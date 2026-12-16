@@ -1,0 +1,273 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { AlertCircle, CheckCircle2, Copy, ExternalLink, Mail, CalendarDays, Sheet, MessageCircle, Link2, Unplug, UserRound, ShieldCheck } from "lucide-react";
+
+type GoogleStatus = {
+  connected: boolean;
+  setupReady?: boolean;
+  email?: string;
+  spreadsheetId?: string;
+  spreadsheetRange?: string;
+};
+type SheetPreview = { rows?: string[][]; rowCountPreview?: number; range?: string; note?: string; error?: string };
+
+const CALLBACK_URL = "https://mente-do-reolo-app.vercel.app/api/integrations/google/callback";
+
+export function IntegrationsPanel() {
+  const [accountEmail, setAccountEmail] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailMessage, setEmailMessage] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [google, setGoogle] = useState<GoogleStatus>({ connected: false, setupReady: false });
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [setupNeeded, setSetupNeeded] = useState(false);
+  const [googleMessage, setGoogleMessage] = useState("");
+  const [googleError, setGoogleError] = useState("");
+  const [sheetUrl, setSheetUrl] = useState("");
+  const [sheetRange, setSheetRange] = useState("Lançamentos!A1:Z10");
+  const [sheetPreview, setSheetPreview] = useState<SheetPreview | null>(null);
+  const [sheetBusy, setSheetBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  async function authHeaders() {
+    if (!supabase) throw new Error("A central ainda não está conectada ao banco.");
+    const { data, error } = await supabase.auth.getSession();
+    if (error || !data.session?.access_token) throw new Error("Sua sessão expirou. Entre novamente na central.");
+    return { Authorization: "Bearer " + data.session.access_token, "Content-Type": "application/json" };
+  }
+
+  async function loadStatus() {
+    if (!supabase || !isSupabaseConfigured) return;
+    try {
+      const { data } = await supabase.auth.getUser();
+      setAccountEmail(data.user?.email || "");
+      const headers = await authHeaders();
+      const response = await fetch("/api/integrations/google/status", { headers, cache: "no-store" });
+      const result = await response.json() as GoogleStatus & { error?: string };
+      if (!response.ok) throw new Error(result.error || "Não consegui consultar a conexão.");
+      setGoogle(result);
+      setSetupNeeded(result.setupReady === false);
+      if (result.spreadsheetId) setSheetUrl("https://docs.google.com/spreadsheets/d/" + result.spreadsheetId + "/edit");
+      if (result.spreadsheetRange) setSheetRange(result.spreadsheetRange);
+    } catch (error) {
+      setGoogleError(error instanceof Error ? error.message : "Não consegui carregar as conexões.");
+    }
+  }
+
+  useEffect(() => { void loadStatus(); }, []);
+
+  async function changeEmail(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setEmailError("");
+    setEmailMessage("");
+    if (!supabase) return setEmailError("A central ainda não está conectada.");
+    const normalized = newEmail.trim().toLowerCase();
+    if (!normalized || normalized === accountEmail.toLowerCase()) return setEmailError("Digite o Gmail pessoal que você quer usar.");
+    setEmailBusy(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ email: normalized });
+      if (error) throw error;
+      setEmailMessage("Pedido enviado. Confira sua caixa de entrada e confirme a alteração do e-mail. Você não precisa criar outra central.");
+      setNewEmail("");
+    } catch (error) {
+      setEmailError(error instanceof Error ? error.message : "Não consegui iniciar a troca de e-mail.");
+    } finally {
+      setEmailBusy(false);
+    }
+  }
+
+  async function connectGoogle() {
+    setGoogleError("");
+    setGoogleMessage("");
+    setGoogleBusy(true);
+    try {
+      const headers = await authHeaders();
+      const response = await fetch("/api/integrations/google/start", { method: "POST", headers });
+      const result = await response.json() as { url?: string; error?: string; needsSetup?: boolean };
+      if (!response.ok || !result.url) {
+        if (result.needsSetup) setSetupNeeded(true);
+        throw new Error(result.error || "Não consegui abrir a autorização do Google.");
+      }
+      window.location.assign(result.url);
+    } catch (error) {
+      setGoogleError(error instanceof Error ? error.message : "Não consegui iniciar a conexão.");
+    } finally {
+      setGoogleBusy(false);
+    }
+  }
+
+  async function disconnectGoogle() {
+    setGoogleError("");
+    setGoogleMessage("");
+    setGoogleBusy(true);
+    try {
+      const headers = await authHeaders();
+      const response = await fetch("/api/integrations/google/disconnect", { method: "POST", headers });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Não consegui desconectar.");
+      setGoogle({ connected: false, setupReady: true });
+      setSheetPreview(null);
+      setSheetUrl("");
+      setGoogleMessage("Conta Google desconectada. Os dados já importados na central não foram apagados.");
+    } catch (error) {
+      setGoogleError(error instanceof Error ? error.message : "Não consegui desconectar o Google.");
+    } finally {
+      setGoogleBusy(false);
+    }
+  }
+
+  async function saveAndPreview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setGoogleError("");
+    setGoogleMessage("");
+    setSheetPreview(null);
+    setSheetBusy(true);
+    try {
+      const headers = await authHeaders();
+      const saveResponse = await fetch("/api/integrations/google/sheet", {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ spreadsheetUrl: sheetUrl, range: sheetRange }),
+      });
+      const saved = await saveResponse.json() as { error?: string };
+      if (!saveResponse.ok) throw new Error(saved.error || "Não consegui salvar essa planilha.");
+      const response = await fetch("/api/integrations/google/sheet", { headers, cache: "no-store" });
+      const preview = await response.json() as SheetPreview;
+      if (!response.ok) throw new Error(preview.error || "Não consegui ler essa planilha.");
+      setSheetPreview(preview);
+      setGoogleMessage("Planilha encontrada. Por enquanto, só conferi uma prévia; nenhum valor foi importado ou alterado.");
+      setGoogle((current) => ({ ...current, spreadsheetId: sheetUrl, spreadsheetRange: sheetRange }));
+    } catch (error) {
+      setGoogleError(error instanceof Error ? error.message : "Não consegui testar a planilha.");
+    } finally {
+      setSheetBusy(false);
+    }
+  }
+
+  async function copyCallback() {
+    try {
+      await navigator.clipboard.writeText(CALLBACK_URL);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+      setGoogleError("Não consegui copiar automaticamente. Selecione e copie o endereço exibido.");
+    }
+  }
+
+  return (
+    <div className="integrations-panel">
+      <div className="integration-intro">
+        <span className="eyebrow">AJUSTES DA CENTRAL</span>
+        <h2>Conectar suas ferramentas</h2>
+        <p>Escolhe as contas que a Mente do Reolo vai consultar. As conexões começam em modo de leitura, sem enviar e-mails ou alterar seus compromissos automaticamente.</p>
+      </div>
+
+      <section className="integration-card">
+        <div className="integration-heading">
+          <span className="integration-icon"><UserRound size={19} /></span>
+          <div className="integration-heading-copy">
+            <h3>Conta da Mente do Reolo</h3>
+            <p>O e-mail usado para entrar e guardar seus dados pessoais.</p>
+          </div>
+          <span className="integration-status"><CheckCircle2 size={13} /> Ativa</span>
+        </div>
+        <div className="integration-current"><span>Conta atual</span><strong>{accountEmail || "Não consegui identificar o e-mail da sessão"}</strong></div>
+        <form className="integration-form" onSubmit={changeEmail}>
+          <label className="integration-field">
+            <span>Trocar para meu Gmail pessoal</span>
+            <input type="email" autoComplete="email" value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder="seu.gmail@gmail.com" required />
+          </label>
+          <button className="primary integration-button" type="submit" disabled={emailBusy}>{emailBusy ? "Enviando pedido…" : "Usar este e-mail na central"}</button>
+        </form>
+        <p className="integration-help">Você receberá uma confirmação por e-mail. Não é necessário criar outra conta nem perder os registros salvos.</p>
+        {emailMessage && <div className="integration-message"><CheckCircle2 size={15} />{emailMessage}</div>}
+        {emailError && <div className="integration-error"><AlertCircle size={15} />{emailError}</div>}
+      </section>
+
+      <section className="integration-card">
+        <div className="integration-heading">
+          <span className="integration-icon google-icon"><Mail size={19} /></span>
+          <div className="integration-heading-copy">
+            <h3>Google: Gmail, Agenda e Planilhas</h3>
+            <p>Autorize uma conta Google — escolha seu Gmail pessoal na próxima tela.</p>
+          </div>
+          <span className={google.connected ? "integration-status" : "integration-status status-muted"}>
+            {google.connected ? <><CheckCircle2 size={13} /> Conectado</> : "Pendente"}
+          </span>
+        </div>
+        {google.connected ? (
+          <>
+            <div className="integration-current"><span>Conta Google conectada</span><strong>{google.email}</strong></div>
+            <div className="integration-services">
+              <span><Mail size={14} /> Gmail · leitura</span>
+              <span><CalendarDays size={14} /> Agenda · leitura</span>
+              <span><Sheet size={14} /> Planilhas · leitura</span>
+            </div>
+            <form className="integration-form sheet-form" onSubmit={saveAndPreview}>
+              <label className="integration-field">
+                <span>Link da sua planilha financeira</span>
+                <input type="url" value={sheetUrl} onChange={(event) => setSheetUrl(event.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." required />
+              </label>
+              <label className="integration-field">
+                <span>Nome da aba e intervalo para conferir</span>
+                <input value={sheetRange} onChange={(event) => setSheetRange(event.target.value)} placeholder="Lançamentos!A1:Z10" required />
+              </label>
+              <button className="primary integration-button" type="submit" disabled={sheetBusy}>{sheetBusy ? "Conferindo planilha…" : "Salvar e testar a planilha"}</button>
+            </form>
+            {sheetPreview?.rows && (
+              <div className="sheet-preview">
+                <div className="sheet-preview-title"><strong>Prévia da planilha</strong><span>{sheetPreview.rowCountPreview || 0} linhas exibidas</span></div>
+                <div className="sheet-preview-scroll">
+                  <table><tbody>{sheetPreview.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table>
+                </div>
+                <p>{sheetPreview.note}</p>
+              </div>
+            )}
+            <button className="secondary integration-button disconnect-button" type="button" onClick={() => void disconnectGoogle()} disabled={googleBusy}><Unplug size={14} /> Desconectar conta Google</button>
+          </>
+        ) : (
+          <>
+            <p className="integration-help">A primeira conexão pede autorização na própria tela do Google. Nenhuma senha é compartilhada com a central.</p>
+            <button className="primary integration-button" type="button" onClick={() => void connectGoogle()} disabled={googleBusy}>
+              {googleBusy ? "Preparando conexão…" : "Conectar meu Gmail pessoal"} <ExternalLink size={14} />
+            </button>
+            {setupNeeded && (
+              <div className="google-setup">
+                <h4>Falta liberar a conexão do Google uma única vez</h4>
+                <p>O fluxo já está preparado no app. Para o Google permitir o acesso, é necessário criar as credenciais da aplicação e cadastrar o endereço de retorno abaixo.</p>
+                <ol>
+                  <li>Abra o <a href="https://console.cloud.google.com/" target="_blank" rel="noreferrer">Google Cloud Console <ExternalLink size={12} /></a> e crie um projeto para a Mente do Reolo.</li>
+                  <li>Ative as APIs <strong>Gmail</strong>, <strong>Google Calendar</strong> e <strong>Google Sheets</strong>.</li>
+                  <li>Na área de autorização OAuth, configure o app como externo e adicione seu Gmail pessoal como usuário de teste.</li>
+                  <li>Crie uma credencial OAuth do tipo <strong>Aplicativo da Web</strong> e cadastre este endereço como URI de redirecionamento autorizado:</li>
+                </ol>
+                <div className="callback-copy"><code>{CALLBACK_URL}</code><button type="button" className="secondary" onClick={() => void copyCallback()} aria-label="Copiar endereço de retorno"><Copy size={14} /> {copied ? "Copiado" : "Copiar"}</button></div>
+                <p>Depois, em <a href="https://vercel.com/" target="_blank" rel="noreferrer">Vercel</a> → projeto <strong>mente-do-reolo-app</strong> → Settings → Environment Variables, crie <code>GOOGLE_OAUTH_CLIENT_ID</code> e <code>GOOGLE_OAUTH_CLIENT_SECRET</code> com os valores gerados pelo Google. Marque Production, Preview e Development e publique um novo deploy.</p>
+                <p className="integration-help"><ShieldCheck size={14} /> Não cole o segredo aqui no chat. Ele fica só nas configurações privadas da Vercel.</p>
+                <p className="integration-help">Durante a fase de testes, o Google pode mostrar um aviso de app não verificado e exigir que você autorize a conta de teste. O Gmail tem regras de acesso mais restritas que Agenda e Planilhas.</p>
+              </div>
+            )}
+          </>
+        )}
+        {googleMessage && <div className="integration-message"><CheckCircle2 size={15} />{googleMessage}</div>}
+        {googleError && <div className="integration-error"><AlertCircle size={15} />{googleError}</div>}
+      </section>
+
+      <section className="integration-card integration-card-muted">
+        <div className="integration-heading">
+          <span className="integration-icon whatsapp-icon"><MessageCircle size={19} /></span>
+          <div className="integration-heading-copy">
+            <h3>Assistente do WhatsApp</h3>
+            <p>Aguardando identificar o bot que você já usa.</p>
+          </div>
+          <span className="integration-status status-muted">Próxima etapa</span>
+        </div>
+        <p className="integration-help">Depois de saber qual é o serviço, vamos escolher o caminho de integração. A meta é mandar mensagens como “paguei R$ 80 no mercado” e transformar isso num registro, sem precisar abrir a central.</p>
+      </section>
+    </div>
+  );
+}
