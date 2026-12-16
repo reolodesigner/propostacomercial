@@ -1,0 +1,67 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  authenticatedUser,
+  bearerToken,
+  decryptGoogleTokens,
+  encryptGoogleTokens,
+  freshGoogleAccessToken,
+  spreadsheetIdFromInput,
+  StoredGoogleTokens,
+} from "@/lib/google-integration";
+
+export async function GET(request: NextRequest) {
+  const { user, client } = await authenticatedUser(bearerToken(request));
+  if (!user || !client) return NextResponse.json({ error: "Entre novamente na sua central." }, { status: 401 });
+  const { data: row, error } = await client.from("google_connections")
+    .select("encrypted_tokens, spreadsheet_id, spreadsheet_range")
+    .eq("user_id", user.id).maybeSingle();
+  if (error || !row) return NextResponse.json({ error: "Conecte primeiro sua conta Google." }, { status: 409 });
+  if (!row.spreadsheet_id) return NextResponse.json({ error: "Adicione o link da sua planilha financeira.", needsSpreadsheet: true }, { status: 400 });
+
+  try {
+    const stored = decryptGoogleTokens<StoredGoogleTokens>(row.encrypted_tokens);
+    const tokens = await freshGoogleAccessToken(client, user.id, stored);
+    const range = row.spreadsheet_range || "Lançamentos!A1:Z10";
+    const url = "https://sheets.googleapis.com/v4/spreadsheets/" + encodeURIComponent(row.spreadsheet_id) +
+      "/values/" + encodeURIComponent(range) + "?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE";
+    const apiResponse = await fetch(url, {
+      headers: { Authorization: "Bearer " + tokens.access_token },
+      cache: "no-store",
+    });
+    const result = await apiResponse.json() as { values?: string[][]; error?: { message?: string } };
+    if (!apiResponse.ok) {
+      return NextResponse.json({ error: "O Google não conseguiu ler essa área da planilha. Confira o link e o nome da aba." }, { status: 400 });
+    }
+    await client.from("google_connections").update({ last_sheet_sync_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("user_id", user.id);
+    return NextResponse.json({
+      title: "Prévia da planilha",
+      range,
+      rows: (result.values || []).slice(0, 10),
+      rowCountPreview: Math.min((result.values || []).length, 10),
+      note: "Ainda não importei nem alterei nenhum lançamento financeiro.",
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Não consegui ler a planilha.";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  const { user, client } = await authenticatedUser(bearerToken(request));
+  if (!user || !client) return NextResponse.json({ error: "Entre novamente na sua central." }, { status: 401 });
+  const body = await request.json().catch(() => ({})) as { spreadsheetUrl?: string; spreadsheetId?: string; range?: string };
+  const spreadsheetId = spreadsheetIdFromInput(body.spreadsheetUrl || body.spreadsheetId || "");
+  const range = (body.range || "Lançamentos!A1:Z10").trim();
+  if (!spreadsheetId) return NextResponse.json({ error: "Cole o link completo de uma planilha Google válida." }, { status: 400 });
+  if (!range || range.length > 180 || /[\r\n]/.test(range)) return NextResponse.json({ error: "Confira o nome da aba e o intervalo." }, { status: 400 });
+
+  const { data: row, error: selectError } = await client.from("google_connections").select("user_id").eq("user_id", user.id).maybeSingle();
+  if (selectError || !row) return NextResponse.json({ error: "Conecte primeiro sua conta Google." }, { status: 409 });
+  const { error } = await client.from("google_connections").update({
+    spreadsheet_id: spreadsheetId,
+    spreadsheet_range: range,
+    updated_at: new Date().toISOString(),
+  }).eq("user_id", user.id);
+  if (error) return NextResponse.json({ error: "Não consegui salvar a planilha escolhida." }, { status: 500 });
+  return NextResponse.json({ saved: true, spreadsheetId, range });
+}
