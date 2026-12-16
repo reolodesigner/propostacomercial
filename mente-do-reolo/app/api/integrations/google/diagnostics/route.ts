@@ -101,7 +101,7 @@ export async function GET(request: NextRequest) {
   try {
     if (!row.spreadsheet_id) throw new Error("Nenhuma planilha foi escolhida ainda.");
     const metadataUrl = new URL("https://sheets.googleapis.com/v4/spreadsheets/" + encodeURIComponent(row.spreadsheet_id));
-    metadataUrl.searchParams.set("fields", "spreadsheetId,properties.title,sheets.properties(title,sheetId)");
+    metadataUrl.searchParams.set("fields", "spreadsheetId,properties(title),sheets(properties(title,sheetId))");
     const metadata = await getGoogleJson<{
       properties?: { title?: string };
       sheets?: Array<{ properties?: { title?: string } }>;
