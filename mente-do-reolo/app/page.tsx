@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { classifyEntry, cleanCaptureTitle, parseAmount, parseDateTime } from "@/lib/classify";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { IntegrationsPanel } from "./integrations-panel";
 
 type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string };
 type Habit = { id: string | number; title: string; done: boolean; icon: string };
@@ -246,6 +247,20 @@ export default function Page() {
       setUser(session?.user ?? null);
     });
     return () => { alive = false; subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const status = url.searchParams.get("integration");
+    if (!status) return;
+    setActive("Ajustes");
+    if (status === "google_connected") { setNotice("Google conectado. Agora escolha sua planilha financeira em Ajustes."); setIsError(false); }
+    else if (status === "google_cancelled") { setNotice("A conexão com o Google foi cancelada."); setIsError(true); }
+    else if (status === "google_session_expired") { setNotice("Sua sessão expirou durante a conexão. Entre novamente e tente conectar."); setIsError(true); }
+    else if (status === "google_setup_needed") { setNotice("Ainda falta configurar a autorização do Google Cloud."); setIsError(true); }
+    else { setNotice("Não consegui concluir a conexão com o Google. Confira a configuração e tente novamente."); setIsError(true); }
+    url.searchParams.delete("integration");
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
   }, []);
 
   const userId = user?.id;
@@ -491,7 +506,7 @@ export default function Page() {
     }
     if (active === "Nutrição") return <div className="module-empty"><Utensils size={24}/><h3>Comer bem sem complicar.</h3><p>Registra ideia de refeição, lista de mercado ou rotina alimentar pelo assistente. A área pode evoluir depois para planejamento semanal.</p><button className="primary" onClick={()=>openComposer("Ideia: refeição ou lista de mercado")}>Anotar ideia</button></div>;
     if (active === "Entretenimento") return <>{journal.filter((entry)=>/livro|filme|série|serie|música|musica|rolê|role|assistir|ver depois/i.test(entry.body+" "+entry.title)).map((entry)=><article key={entry.id} className="journal-module"><small>{shortDate(entry.entry_date)}</small><h3>{cleanTitle(entry.title)}</h3><p>{entry.body}</p></article>)}<div className="module-empty"><Film size={24}/><h3>Guardar pra depois.</h3><p>Filme, livro, música, rolê ou referência: joga aqui e a gente organiza.</p><button className="primary" onClick={()=>openComposer("Ideia: ") }>Guardar algo</button></div></>;
-    return <div className="module-empty"><Settings size={24}/><h3>Seu espaço, do seu jeito.</h3><p>Modo: {demoMode?"demonstração local":"Supabase conectado"}.</p><p>{user?.email ? "Conta conectada: "+user.email : "Sem login; os registros desta prévia ficam somente nesta sessão."}</p>{demoMode&&<p>Para ativar sincronização real: crie um projeto Supabase, rode supabase/schema.sql e adicione NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY nas variáveis da Vercel.</p>}{!demoMode&&<button className="secondary" onClick={()=>void signOut()}><LogOut size={14}/> Sair da conta</button>}</div>;
+    return <IntegrationsPanel />;
   };
 
   if (isSupabaseConfigured && !authReady) {
