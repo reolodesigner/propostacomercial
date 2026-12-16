@@ -1,0 +1,98 @@
+import { NextRequest, NextResponse } from "next/server";
+import { authenticatedUser, bearerToken, decryptGoogleTokens, freshGoogleAccessToken, StoredGoogleTokens } from "@/lib/google-integration";
+
+type GoogleCalendarEvent = {
+  id?: string;
+  status?: string;
+  summary?: string;
+  description?: string;
+  location?: string;
+  htmlLink?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+};
+type CalendarList = { items?: GoogleCalendarEvent[] };
+
+function normalizeDate(value?: { dateTime?: string; date?: string }) {
+  if (!value) return null;
+  if (value.dateTime) {
+    const date = new Date(value.dateTime);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  }
+  if (value.date) {
+    const date = new Date(value.date + "T00:00:00-03:00");
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  }
+  return null;
+}
+
+export async function POST(request: NextRequest) {
+  const { user, client } = await authenticatedUser(bearerToken(request));
+  if (!user || !client) return NextResponse.json({ error: "Entre novamente na sua central." }, { status: 401 });
+  const { data: row, error } = await client.from("google_connections")
+    .select("encrypted_tokens").eq("user_id", user.id).maybeSingle();
+  if (error || !row) return NextResponse.json({ error: "Conecte primeiro sua conta Google." }, { status: 409 });
+
+  try {
+    const stored = decryptGoogleTokens<StoredGoogleTokens>(row.encrypted_tokens);
+    const tokens = await freshGoogleAccessToken(client, user.id, stored);
+    const timeMin = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const timeMax = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
+    const url = new URL("https://www.googleapis.com/calendar/v3/calendars/primary/events");
+    url.searchParams.set("timeMin", timeMin);
+    url.searchParams.set("timeMax", timeMax);
+    url.searchParams.set("singleEvents", "true");
+    url.searchParams.set("orderBy", "startTime");
+    url.searchParams.set("maxResults", "250");
+    url.searchParams.set("fields", "items(id,status,summary,description,location,htmlLink,start(date,dateTime),end(date,dateTime))");
+    const response = await fetch(url, {
+      headers: { Authorization: "Bearer " + tokens.access_token },
+      cache: "no-store",
+    });
+    const result = await response.json() as CalendarList;
+    if (!response.ok) {
+      return NextResponse.json({ error: "O Google não deixou consultar a Agenda. Confira a autorização da conta." }, { status: 400 });
+    }
+
+    const events = (result.items || [])
+      .filter((event) => event.id && event.status !== "cancelled")
+      .map((event) => {
+        const startsAt = normalizeDate(event.start);
+        if (!startsAt) return null;
+        const noteParts = ["Sincronizado do Google Agenda."];
+        if (event.location) noteParts.push("Local: " + event.location);
+        if (event.description) noteParts.push(event.description.slice(0, 4500));
+        if (event.htmlLink) noteParts.push("Link: " + event.htmlLink);
+        return {
+          user_id: user.id,
+          google_event_id: event.id,
+          title: (event.summary || "(evento sem título)").slice(0, 240),
+          category: "Google Agenda",
+          starts_at: startsAt,
+          ends_at: normalizeDate(event.end),
+          notes: noteParts.join("\n\n").slice(0, 5000),
+        };
+      })
+      .filter((event): event is NonNullable<typeof event> => Boolean(event));
+
+    if (events.length) {
+      const { error: upsertError } = await client.from("events").upsert(events, { onConflict: "user_id,google_event_id" });
+      if (upsertError) return NextResponse.json({ error: "Não consegui salvar os compromissos sincronizados." }, { status: 500 });
+    }
+    await client.from("google_connections").update({
+      last_calendar_sync_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }).eq("user_id", user.id);
+
+    return NextResponse.json({
+      success: true,
+      synced: events.length,
+      from: timeMin,
+      through: timeMax,
+      message: events.length + " compromissos sincronizados. Nenhum evento do Google foi apagado.",
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Não consegui sincronizar a Agenda.";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
