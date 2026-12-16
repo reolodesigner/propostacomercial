@@ -1,451 +1,582 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import type { User } from "@supabase/supabase-js";
 import {
-  ArrowRight,
-  CalendarDays,
-  Check,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-  Footprints,
-  Heart,
-  House,
-  ListTodo,
-  Moon,
-  NotebookPen,
-  Plus,
-  Search,
-  Settings,
-  SlidersHorizontal,
-  Sparkles,
-  Target,
-  Wallet,
-  WalletCards,
-  Zap,
-  Droplets,
-  Dumbbell,
-  BookOpen,
-  GraduationCap,
-  BriefcaseBusiness,
-  Film,
-  Leaf,
-  Utensils,
-  X,
+  Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, CalendarDays,
+  Check, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, Film,
+  Footprints, GraduationCap, Heart, House, Leaf, ListTodo, LockKeyhole, LogOut,
+  Moon, NotebookPen, Plus, Search, Settings, SlidersHorizontal, Sparkles,
+  Target, Utensils, Wallet, WalletCards, X, Zap, BriefcaseBusiness, AlertCircle,
 } from "lucide-react";
-import { classifyEntry } from "@/lib/classify";
+import { classifyEntry, cleanCaptureTitle, parseAmount, parseDateTime } from "@/lib/classify";
+import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+
+type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string };
+type Habit = { id: string | number; title: string; done: boolean; icon: string };
+type EventRow = { id: string | number; title: string; category: string; starts_at: string; notes?: string | null };
+type FinanceRow = { id: string | number; title: string; kind: "entrada" | "saida"; category: string; amount: number | string; occurred_on: string; notes?: string | null };
+type GoalRow = { id: string | number; title: string; area: string; progress: number; next_action?: string | null; target_date?: string | null };
+type JournalRow = { id: string | number; title: string; body: string; mood?: string | null; entry_date: string; kind?: string };
+type StudyRow = { id: string | number; title: string; kind: string; status: string; progress: number; notes?: string | null };
+type ProjectRow = { id: string | number; title: string; client?: string | null; status: string; due_date?: string | null; notes?: string | null };
+type IconType = typeof House;
 
 const nav = [
-  { label: "Início", icon: House },
-  { label: "Agenda", icon: CalendarDays },
-  { label: "Metas", icon: Target },
-  { label: "Tarefas", icon: ListTodo },
-  { label: "Saúde", icon: Heart },
-  { label: "Fitness", icon: Dumbbell },
-  { label: "Nutrição", icon: Utensils },
-  { label: "Finanças", icon: WalletCards },
-  { label: "Casa", icon: House },
-  { label: "Diário", icon: NotebookPen },
-  { label: "Estudos", icon: GraduationCap },
-  { label: "Carreira", icon: BriefcaseBusiness },
-  { label: "Entretenimento", icon: Film },
-  { label: "Ajustes", icon: Settings },
+  { label: "Início", icon: House }, { label: "Agenda", icon: CalendarDays },
+  { label: "Metas", icon: Target }, { label: "Tarefas", icon: ListTodo },
+  { label: "Saúde", icon: Heart }, { label: "Fitness", icon: Dumbbell },
+  { label: "Nutrição", icon: Utensils }, { label: "Finanças", icon: WalletCards },
+  { label: "Casa", icon: House }, { label: "Diário", icon: NotebookPen },
+  { label: "Estudos", icon: GraduationCap }, { label: "Carreira", icon: BriefcaseBusiness },
+  { label: "Entretenimento", icon: Film }, { label: "Ajustes", icon: Settings },
 ];
 
-const habitSeed = [
-  { title: "Beber água", done: true, icon: Droplets },
-  { title: "Ler", done: true, icon: BookOpen },
-  { title: "Movimento", done: true, icon: Dumbbell },
-  { title: "Cuidar da mente", done: false, icon: Heart },
-  { title: "Planejar o dia", done: true, icon: Zap },
-  { title: "Treino curto", done: false, icon: Sparkles },
-  { title: "Biblia / reflexão", done: false, icon: NotebookPen },
+const todayISO = () => {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+};
+const isoOffset = (days: number) => {
+  const date = new Date(); date.setDate(date.getDate() + days);
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+};
+const dateTimeOffset = (days: number, hour: number) => {
+  const date = new Date(); date.setDate(date.getDate() + days); date.setHours(hour, 0, 0, 0); return date.toISOString();
+};
+const money = (value: number | string) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(Number(value) || 0);
+const moneyShort = (value: number | string) => "R$ " + (Number(value) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
+const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+const todayLabel = () => new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
+const greeting = () => new Date().getHours() < 12 ? "Bom dia" : new Date().getHours() < 18 ? "Boa tarde" : "Boa noite";
+const longDate = (value: string | Date) => new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric" }).format(new Date(value));
+const shortDate = (value: string | Date) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(value)).replace(".", "");
+const timeLabel = (value: string | Date) => new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+const whenLabel = (value?: string | null) => {
+  if (!value) return "Sem prazo";
+  const date = new Date(value);
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) return "Hoje" + (date.getHours() || date.getMinutes() ? ", " + timeLabel(date) : "");
+  const tomorrow = new Date(now); tomorrow.setDate(now.getDate() + 1);
+  if (date.toDateString() === tomorrow.toDateString()) return "Amanhã" + (date.getHours() || date.getMinutes() ? ", " + timeLabel(date) : "");
+  return shortDate(date);
+};
+const iconForHabit = (name: string): IconType => ({
+  droplets: Droplets, water: Droplets, book: BookOpen, "book-open": BookOpen,
+  activity: Activity, fitness: Dumbbell, heart: Heart, "calendar-check": CalendarDays,
+  sparkles: Sparkles, walk: Footprints, leaf: Leaf, coffee: Moon,
+}[name] as IconType) ?? Sparkles;
+const habitEmojis = ["💧", "📚", "🏃", "🧠", "📝", "🏋️", "🌿"];
+const habitColors = ["#a8d4c8", "#cfc8e9", "#b8dfe3", "#ecc3cf", "#e2c45d", "#e7b79b", "#68bca9"];
+const cleanTitle = (value: string) => value.replace(/^DEMO\s*·\s*/i, "").trim();
+
+const demoTasks: Task[] = [
+  { id: "demo-task-1", title: "Revisar as entregas da Casa Contra", tag: "Alta", when: "Hoje", done: false, category: "Reolo Studio" },
+  { id: "demo-task-2", title: "Separar referências para a próxima identidade visual", tag: "Média", when: "Amanhã", done: false, category: "Reolo Studio", due_at: dateTimeOffset(1, 14) },
+  { id: "demo-task-3", title: "Conferir o DAS e organizar comprovantes", tag: "Alta", when: "Sex", done: false, category: "Finanças", due_at: dateTimeOffset(2, 11) },
+  { id: "demo-task-4", title: "Preparar a dinâmica do encontro de adolescentes", tag: "Média", when: "Amanhã", done: false, category: "Pessoal", due_at: dateTimeOffset(1, 18) },
 ];
-
-const taskSeed = [
-  { id: 1, title: "Revisar esboço do estudo de caso editorial", tag: "Alta", when: "Hoje", done: false },
-  { id: 2, title: "Enviar artigo de revisão para orientadora", tag: "Alta", when: "Hoje", done: false },
-  { id: 3, title: "Separar receitas e lista de feira da semana", tag: "Média", when: "Hoje", done: false },
-  { id: 4, title: "Preparar plano de rodagem leve de 6 km", tag: "Média", when: "Hoje", done: false },
+const demoHabits: Habit[] = [
+  { id: "demo-habit-1", title: "Beber água", done: true, icon: "droplets" },
+  { id: "demo-habit-2", title: "Ler 20 minutos", done: true, icon: "book-open" },
+  { id: "demo-habit-3", title: "Movimentar o corpo", done: false, icon: "activity" },
+  { id: "demo-habit-4", title: "Cuidar da mente", done: false, icon: "heart" },
+  { id: "demo-habit-5", title: "Planejar o dia", done: true, icon: "calendar-check" },
+  { id: "demo-habit-6", title: "Treino curto", done: false, icon: "fitness" },
+  { id: "demo-habit-7", title: "Ler um trecho da Bíblia", done: false, icon: "book" },
 ];
-
-const expenseSeed = [
-  { label: "Contas fixas", value: 2139, color: "#e66c58" },
-  { label: "Mercado", value: 557, color: "#3978d8" },
-  { label: "Saúde", value: 240, color: "#e2c45d" },
-  { label: "Outros", value: 623, color: "#b8b8b8" },
+const demoEvents: EventRow[] = [
+  { id: "demo-event-1", title: "Bloco de criação — sem notificações", category: "Trabalho", starts_at: dateTimeOffset(0, 15) },
+  { id: "demo-event-2", title: "Conexão com adolescentes", category: "Ministério", starts_at: dateTimeOffset(1, 19) },
+  { id: "demo-event-3", title: "Revisão de projetos e próximos passos", category: "Trabalho", starts_at: dateTimeOffset(2, 10) },
+  { id: "demo-event-4", title: "Corrida leve no parque", category: "Saúde", starts_at: dateTimeOffset(4, 9) },
 ];
-
-const week = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
-
-function money(value: number) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(value);
-}
-
-function todayLabel() {
-  return new Intl.DateTimeFormat("pt-BR", { month: "long", day: "numeric", year: "numeric" }).format(new Date());
-}
-
-function greeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Bom dia";
-  if (hour < 18) return "Boa tarde";
-  return "Boa noite";
-}
-
-function classifyTag(kind: string) {
-  return kind === "Agenda" ? "agenda" : kind === "Tarefa" ? "tarefa" : kind === "Gasto" ? "finança" : kind === "Diário" ? "diário" : "ideia";
-}
+const demoFinances: FinanceRow[] = [
+  { id: "demo-finance-1", title: "Contas fixas — exemplo", kind: "saida", category: "Contas fixas", amount: 2139, occurred_on: todayISO() },
+  { id: "demo-finance-2", title: "Mercado — exemplo", kind: "saida", category: "Mercado", amount: 557, occurred_on: todayISO() },
+  { id: "demo-finance-3", title: "Saúde — exemplo", kind: "saida", category: "Saúde", amount: 240, occurred_on: todayISO() },
+  { id: "demo-finance-4", title: "Outros — exemplo", kind: "saida", category: "Outros", amount: 623, occurred_on: todayISO() },
+  { id: "demo-finance-5", title: "Entrada de cliente — exemplo", kind: "entrada", category: "Clientes", amount: 3200, occurred_on: todayISO() },
+];
+const demoGoals: GoalRow[] = [
+  { id: "demo-goal-1", title: "Ler 24 livros de literatura e ensaio", area: "Crescimento", progress: 50, next_action: "Escolher uma luminária de leitura.", target_date: isoOffset(11) },
+  { id: "demo-goal-2", title: "Deixar o portfólio redondo", area: "Trabalho", progress: 45, next_action: "Escolher os três projetos que melhor representam meu trabalho.", target_date: isoOffset(20) },
+];
+const demoJournal: JournalRow[] = [
+  { id: "demo-note-1", title: "Uma ideia para destravar a semana", body: "Organizar o que está aberto e escolher uma prioridade por vez. Exemplo de diário.", mood: "Focado", entry_date: todayISO(), kind: "diario" },
+  { id: "demo-note-2", title: "Referência para guardar", body: "Observar como contraste e espaçamento criam hierarquia sem encher a tela. Exemplo.", mood: "Criativo", entry_date: isoOffset(-1), kind: "diario" },
+];
+const demoStudies: StudyRow[] = [
+  { id: "demo-study-1", title: "Tipografia e hierarquia visual", kind: "Estudo", status: "Em andamento", progress: 65 },
+  { id: "demo-study-2", title: "Branding para marcas culturais", kind: "Curso", status: "Pendente", progress: 20 },
+  { id: "demo-study-3", title: "Criativamente", kind: "Leitura", status: "Em andamento", progress: 40 },
+];
+const demoProjects: ProjectRow[] = [
+  { id: "demo-project-1", title: "Pacote mensal de conteúdo", client: "Casa Contra · exemplo", status: "Em andamento", due_date: isoOffset(6) },
+  { id: "demo-project-2", title: "Apresentação comercial", client: "Reolo Studio · exemplo", status: "Em espera", due_date: isoOffset(4) },
+];
+const weekdays = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
 
 export default function Page() {
+  const demoMode = !isSupabaseConfigured;
   const [active, setActive] = useState("Início");
-  const [message, setMessage] = useState("");
-  const [toast, setToast] = useState("");
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authMessage, setAuthMessage] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [loadingData, setLoadingData] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [isError, setIsError] = useState(false);
   const [stress, setStress] = useState(3);
-  const [notes, setNotes] = useState<string[]>([]);
-  const [habits, setHabits] = useState(habitSeed);
-  const [tasks, setTasks] = useState(taskSeed);
-  const [query, setQuery] = useState("");
+  const [tasks, setTasks] = useState<Task[]>(demoMode ? demoTasks : []);
+  const [habits, setHabits] = useState<Habit[]>(demoMode ? demoHabits : []);
+  const [events, setEvents] = useState<EventRow[]>(demoMode ? demoEvents : []);
+  const [finances, setFinances] = useState<FinanceRow[]>(demoMode ? demoFinances : []);
+  const [goals, setGoals] = useState<GoalRow[]>(demoMode ? demoGoals : []);
+  const [journal, setJournal] = useState<JournalRow[]>(demoMode ? demoJournal : []);
+  const [studies, setStudies] = useState<StudyRow[]>(demoMode ? demoStudies : []);
+  const [projects, setProjects] = useState<ProjectRow[]>(demoMode ? demoProjects : []);
+  const [searchQuery, setSearchQuery] = useState("");
   const [showComposer, setShowComposer] = useState(false);
   const [composeDraft, setComposeDraft] = useState("");
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [booksIndex, setBooksIndex] = useState(0);
+  const [bookTab, setBookTab] = useState<"Livro" | "Série" | "Filme">("Livro");
+  const [showAllTasks, setShowAllTasks] = useState(false);
 
   const classified = useMemo(() => classifyEntry(composeDraft), [composeDraft]);
-  const openTasks = tasks.filter((t) => !t.done);
-  const completedTasks = tasks.filter((t) => t.done);
+  const openTasks = tasks.filter((task) => !task.done);
+  const completedTasks = tasks.filter((task) => task.done);
   const taskCount = openTasks.length;
-  const habitCount = habits.filter((h) => h.done).length;
-  const totalExpenses = expenseSeed.reduce((acc, item) => acc + item.value, 0);
-  const books = [
-    { title: "Pachinko", author: "Min Jin Lee", progress: 38, pages: "200/528", genre: "Ficção" },
-    { title: "Criativamente", author: "365 ações para confiança criativa", progress: 24, pages: "88/365", genre: "Repertório" },
-    { title: "Vivendo Compromisso", author: "Tony Zamba", progress: 70, pages: "105/150", genre: "Fé" },
-  ];
-  const book = books[booksIndex % books.length];
-  const dayIndex = new Date().getDate() % 7;
+  const habitCount = habits.filter((habit) => habit.done).length;
+  const expenses = finances.filter((item) => item.kind === "saida");
+  const income = finances.filter((item) => item.kind === "entrada").reduce((sum, item) => sum + Number(item.amount), 0);
+  const expenseTotal = expenses.reduce((sum, item) => sum + Number(item.amount), 0);
+  const categoryTotals = expenses.reduce<Record<string, number>>((totals, item) => {
+    totals[item.category] = (totals[item.category] ?? 0) + Number(item.amount);
+    return totals;
+  }, {});
+  const categories = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
+  const expenseColors = ["#e66c58", "#3978d8", "#e2c45d", "#b8b8b8", "#57aa95", "#9a68cb"];
+  const maxCategory = Math.max(1, ...categories.map(([, value]) => value));
+  const week = useMemo(() => {
+    const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - start.getDay());
+    return Array.from({ length: 7 }, (_, index) => { const date = new Date(start); date.setDate(start.getDate() + index); return date; });
+  }, []);
+  const monthName = new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(new Date());
+  const books = demoMode
+    ? [
+        { title: "Pachinko", author: "Min Jin Lee", progress: 38, pages: "200/528", genre: "Ficção" },
+        { title: "Criativamente", author: "365 ações para reconstruir a confiança criativa", progress: 24, pages: "88/365", genre: "Repertório" },
+        { title: "Vivendo Compromisso", author: "Tony Zamba", progress: 70, pages: "105/150", genre: "Fé" },
+      ]
+    : studies.map((study) => ({ title: study.title, author: study.kind, progress: study.progress, pages: study.status, genre: "Estudos" }));
+  const book = books.length ? books[((booksIndex % books.length) + books.length) % books.length] : null;
 
-  function pushToast(text: string) {
-    setToast(text);
-    window.setTimeout(() => setToast(""), 2600);
+  function pushToast(text: string, error = false) {
+    setNotice(text); setIsError(error);
+    window.setTimeout(() => setNotice(""), 4000);
+  }
+  function openComposer(prefill = "") {
+    setComposeDraft(prefill); setNotice(""); setAuthError(""); setShowComposer(true);
   }
 
-  function routeCapture() {
-    const kind = classified.kind;
-    if (kind === "inespecífico") {
-      pushToast("Ainda não ficou claro onde isso entra. Dá mais um detalhe e eu salvo certo.");
-      setMessage("Preciso de um detalhe a mais antes de registrar.");
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) { setAuthReady(true); return; }
+    let alive = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!alive) return;
+      if (error) setAuthError(error.message);
+      setUser(data.session?.user ?? null);
+      setAuthReady(true);
+    }).catch((error: unknown) => {
+      if (alive) { setAuthError(error instanceof Error ? error.message : "Não consegui verificar sua sessão."); setAuthReady(true); }
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => { alive = false; subscription.unsubscribe(); };
+  }, []);
+
+  const userId = user?.id;
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !userId) { setLoadingData(false); return; }
+    let alive = true;
+    const load = async () => {
+      setLoadingData(true);
+      try {
+        const monthStart = todayISO().slice(0, 7) + "-01";
+        const [taskRes, eventRes, habitRes, logRes, goalRes, financeRes, projectRes, journalRes, studyRes, checkinRes] = await Promise.all([
+          supabase.from("tasks").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
+          supabase.from("events").select("*").eq("user_id", userId).order("starts_at", { ascending: true }).limit(100),
+          supabase.from("habits").select("*").eq("user_id", userId).eq("active", true).order("created_at", { ascending: true }).limit(30),
+          supabase.from("habit_logs").select("*").eq("user_id", userId).eq("log_date", todayISO()),
+          supabase.from("goals").select("*").eq("user_id", userId).eq("active", true).order("updated_at", { ascending: false }).limit(30),
+          supabase.from("finances").select("*").eq("user_id", userId).gte("occurred_on", monthStart).order("occurred_on", { ascending: false }).limit(100),
+          supabase.from("projects").select("*").eq("user_id", userId).order("updated_at", { ascending: false }).limit(50),
+          supabase.from("journal_entries").select("*").eq("user_id", userId).order("entry_date", { ascending: false }).limit(50),
+          supabase.from("study_items").select("*").eq("user_id", userId).order("updated_at", { ascending: false }).limit(50),
+          supabase.from("daily_checkins").select("*").eq("user_id", userId).eq("check_date", todayISO()).maybeSingle(),
+        ]);
+        if (!alive) return;
+        const failed = [taskRes, eventRes, habitRes, logRes, goalRes, financeRes, projectRes, journalRes, studyRes].find((result) => result.error);
+        if (failed?.error) throw failed.error;
+        const doneHabitIds = new Set((logRes.data ?? []).filter((log: any) => log.completed).map((log: any) => log.habit_id));
+        setTasks((taskRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, tag: row.priority, when: whenLabel(row.due_at), done: row.completed, due_at: row.due_at, category: row.category })));
+        setEvents(eventRes.data ?? []);
+        setHabits((habitRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, icon: row.icon ?? "sparkles", done: doneHabitIds.has(row.id) })));
+        setGoals(goalRes.data ?? []);
+        setFinances(financeRes.data ?? []);
+        setProjects(projectRes.data ?? []);
+        setJournal(journalRes.data ?? []);
+        setStudies(studyRes.data ?? []);
+        if (!checkinRes.error && checkinRes.data?.stress_level) setStress(checkinRes.data.stress_level);
+      } catch (error) {
+        if (alive) pushToast(error instanceof Error ? error.message : "Não consegui carregar seus dados. Confira o schema do Supabase.", true);
+      } finally {
+        if (alive) setLoadingData(false);
+      }
+    };
+    void load();
+    return () => { alive = false; };
+  }, [userId]);
+
+  async function handleAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) { setAuthError("O Supabase ainda não está configurado."); return; }
+    setAuthBusy(true); setAuthError(""); setAuthMessage("");
+    try {
+      if (authMode === "login") {
+        const { data, error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
+        if (error) throw error;
+        setUser(data.user);
+        setAuthMessage("Entrou. Carregando seus dados...");
+      } else {
+        const { data, error } = await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword });
+        if (error) throw error;
+        if (data.session) {
+          setUser(data.user);
+          setAuthMessage("Conta criada. Bora organizar a casa.");
+        } else {
+          setAuthMessage("Conta criada! Confirme seu e-mail e depois entre por aqui.");
+          setAuthMode("login");
+        }
+      }
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Não consegui autenticar agora.");
+    } finally { setAuthBusy(false); }
+  }
+
+  async function signOut() {
+    if (supabase) await supabase.auth.signOut();
+    setUser(null); setActive("Início");
+  }
+
+  async function toggleTask(task: Task) {
+    if (demoMode) {
+      setTasks((current) => current.map((item) => item.id === task.id ? { ...item, done: !item.done, when: !item.done ? "Feita" : item.when } : item));
+      pushToast(task.done ? "Tarefa reaberta." : "Boa! Tarefa concluída.");
       return;
     }
-
-    const clean = composeDraft.trim();
-    if (!clean) return;
-
-    if (kind === "tarefa") {
-      setTasks((current) => [{ id: Date.now(), title: clean, tag: "Média", when: "Hoje", done: false }, ...current]);
-    }
-    if (kind === "agenda") {
-      setNotes((current) => [`Agenda: ${clean}`, ...current]);
-    }
-    if (kind === "financa") {
-      setNotes((current) => [`Finanças: ${clean}`, ...current]);
-    }
-    if (kind === "meta") {
-      setNotes((current) => [`Meta: ${clean}`, ...current]);
-    }
-    if (kind === "habito") {
-      setHabits((current) => [{ title: clean, done: false, icon: Sparkles }, ...current]);
-    }
-    if (kind === "diario") {
-      setNotes((current) => [`Diário: ${clean}`, ...current]);
-    }
-    if (kind === "estudo") {
-      setNotes((current) => [`Estudo: ${clean}`, ...current]);
-    }
-    if (kind === "projeto") {
-      setNotes((current) => [`Projeto: ${clean}`, ...current]);
-    }
-
-    pushToast(`Salvo em ${classified.label}.`);
-    setMessage(`Direcionei para ${classified.label}.`);
-    setComposeDraft("");
-    setShowComposer(false);
+    if (!supabase || !user) return;
+    setSaving(true);
+    const { error } = await supabase.from("tasks").update({ completed: !task.done }).eq("id", task.id).eq("user_id", user.id);
+    setSaving(false);
+    if (error) { pushToast(error.message, true); return; }
+    setTasks((current) => current.map((item) => item.id === task.id ? { ...item, done: !item.done, when: !item.done ? "Feita" : whenLabel(item.due_at) } : item));
   }
+
+  async function toggleHabit(habit: Habit) {
+    if (demoMode) {
+      setHabits((current) => current.map((item) => item.id === habit.id ? { ...item, done: !item.done } : item));
+      pushToast(habit.done ? "Hábito desmarcado." : "Hábito marcado. Boa!");
+      return;
+    }
+    if (!supabase || !user) return;
+    setSaving(true);
+    const result = habit.done
+      ? await supabase.from("habit_logs").delete().eq("habit_id", habit.id).eq("user_id", user.id).eq("log_date", todayISO())
+      : await supabase.from("habit_logs").upsert({ habit_id: habit.id, user_id: user.id, log_date: todayISO(), completed: true }, { onConflict: "habit_id,log_date" });
+    setSaving(false);
+    if (result.error) { pushToast(result.error.message, true); return; }
+    setHabits((current) => current.map((item) => item.id === habit.id ? { ...item, done: !item.done } : item));
+  }
+
+  async function updateStress(level: number) {
+    setStress(level);
+    if (!demoMode && supabase && user) {
+      const { error } = await supabase.from("daily_checkins").upsert({ user_id: user.id, check_date: todayISO(), stress_level: level }, { onConflict: "user_id,check_date" });
+      if (error) pushToast("Não consegui salvar o check-in: " + error.message, true);
+    }
+  }
+
+  async function routeCapture() {
+    const raw = composeDraft.trim();
+    if (!raw) { pushToast("Escreve alguma coisa primeiro.", true); return; }
+    const parsed = classifyEntry(raw);
+    if (parsed.kind === "inespecifico") { pushToast(parsed.reason, true); return; }
+    const title = cleanCaptureTitle(raw) || raw;
+    const amount = parseAmount(raw);
+    const dateTime = parseDateTime(raw);
+
+    if (parsed.kind === "financa" && amount === null) {
+      pushToast("Entendi que é financeiro. Qual foi o valor? Ex.: “Paguei R$ 80 no mercado”.", true); return;
+    }
+    if (parsed.kind === "agenda" && !dateTime) {
+      pushToast("Entendi que é um compromisso. Me diga o dia e o horário, tipo “amanhã às 15h”.", true); return;
+    }
+
+    setSaving(true);
+    try {
+      if (demoMode) {
+        const demoId = Date.now();
+        if (parsed.kind === "tarefa") {
+          const dueAt = dateTime?.toISOString() ?? null;
+          const priority: Task["tag"] = /urgente|importante|hoje|prazo apertado/i.test(raw) ? "Alta" : /quando der|sem pressa/i.test(raw) ? "Baixa" : "Média";
+          setTasks((current) => [{ id: demoId, title, tag: priority, when: whenLabel(dueAt), done: false, due_at: dueAt, category: /casa/i.test(raw) ? "Casa" : /estudo|curso|livro/i.test(raw) ? "Estudos" : /cliente|branding|identidade|reolo/i.test(raw) ? "Reolo Studio" : "Pessoal" }, ...current]);
+        } else if (parsed.kind === "agenda") {
+          setEvents((current) => [{ id: demoId, title, category: /ministério|embaixada|igreja/i.test(raw) ? "Ministério" : "Pessoal", starts_at: dateTime!.toISOString() }, ...current]);
+        } else if (parsed.kind === "financa") {
+          const kind = /recebi|reembolso|entrou|entrada/i.test(raw) ? "entrada" : "saida";
+          const category = /mercado|feira|supermercado/i.test(raw) ? "Mercado" : /aluguel|luz|água|internet|conta/i.test(raw) ? "Contas fixas" : /saúde|farmácia|médico/i.test(raw) ? "Saúde" : "Outros";
+          setFinances((current) => [{ id: demoId, title, kind, category, amount: amount!, occurred_on: todayISO(), notes: raw }, ...current]);
+        } else if (parsed.kind === "meta") {
+          setGoals((current) => [{ id: demoId, title, area: /saúde|treino|correr/i.test(raw) ? "Saúde" : "Pessoal", progress: 0, next_action: "Definir o próximo passo." }, ...current]);
+        } else if (parsed.kind === "habito") {
+          setHabits((current) => [{ id: demoId, title, done: false, icon: "sparkles" }, ...current]);
+        } else if (parsed.kind === "estudo") {
+          setStudies((current) => [{ id: demoId, title, kind: /curso/i.test(raw) ? "Curso" : /livro|ler/i.test(raw) ? "Leitura" : "Estudo", status: "Pendente", progress: 0 }, ...current]);
+        } else if (parsed.kind === "projeto") {
+          const client = ["Casa Contra", "Bulb Hub", "Considere Feito"].find((name) => raw.toLowerCase().includes(name.toLowerCase())) ?? "Projeto pessoal";
+          setProjects((current) => [{ id: demoId, title, client, status: "Em andamento" }, ...current]);
+        } else {
+          setJournal((current) => [{ id: demoId, title: title.slice(0, 90), body: raw, entry_date: todayISO(), kind: parsed.kind }, ...current]);
+        }
+      } else {
+        if (!supabase || !user) throw new Error("Entre para salvar seus registros.");
+        let table = "";
+        let payload: Record<string, unknown> = { user_id: user.id };
+        if (parsed.kind === "tarefa") {
+          table = "tasks";
+          payload = { ...payload, title, category: /casa/i.test(raw) ? "Casa" : /estudo|curso|livro/i.test(raw) ? "Estudos" : /cliente|branding|identidade|reolo/i.test(raw) ? "Reolo Studio" : "Pessoal", priority: /urgente|importante|prazo apertado/i.test(raw) ? "Alta" : /quando der|sem pressa/i.test(raw) ? "Baixa" : "Média", due_at: dateTime?.toISOString() ?? null };
+        } else if (parsed.kind === "agenda") {
+          table = "events";
+          payload = { ...payload, title, category: /ministério|embaixada|igreja/i.test(raw) ? "Ministério" : "Pessoal", starts_at: dateTime!.toISOString(), notes: raw };
+        } else if (parsed.kind === "financa") {
+          table = "finances";
+          payload = { ...payload, title, kind: /recebi|reembolso|entrou|entrada/i.test(raw) ? "entrada" : "saida", category: /mercado|feira|supermercado/i.test(raw) ? "Mercado" : /aluguel|luz|água|internet|conta/i.test(raw) ? "Contas fixas" : /saúde|farmácia|médico/i.test(raw) ? "Saúde" : "Outros", amount, occurred_on: todayISO(), notes: raw };
+        } else if (parsed.kind === "meta") {
+          table = "goals";
+          payload = { ...payload, title, area: /saúde|treino|correr/i.test(raw) ? "Saúde" : "Pessoal", next_action: "Definir o próximo passo." };
+        } else if (parsed.kind === "habito") {
+          table = "habits";
+          payload = { ...payload, title, icon: /água|agua/i.test(raw) ? "droplets" : /ler|livro|bíblia|biblia/i.test(raw) ? "book" : /treino|correr|movimento/i.test(raw) ? "fitness" : "sparkles", active: true };
+        } else if (parsed.kind === "estudo") {
+          table = "study_items";
+          payload = { ...payload, title, kind: /curso/i.test(raw) ? "Curso" : /livro|ler/i.test(raw) ? "Leitura" : "Estudo", status: "Pendente", progress: 0 };
+        } else if (parsed.kind === "projeto") {
+          table = "projects";
+          payload = { ...payload, title, client: ["Casa Contra", "Bulb Hub", "Considere Feito"].find((name) => raw.toLowerCase().includes(name.toLowerCase())) ?? null, status: "Em andamento", notes: raw };
+        } else {
+          table = "journal_entries";
+          payload = { ...payload, title: title.slice(0, 120), body: raw, entry_date: todayISO() };
+        }
+        const { data: saved, error } = await supabase.from(table).insert(payload).select("*").single();
+        if (error) throw error;
+        const normalizedKind = parsed.kind;
+        const { error: historyError } = await supabase.from("entries").insert({ user_id: user.id, kind: normalizedKind, title, body: raw, details: { destination: parsed.label, table, record_id: saved.id } });
+        if (historyError) pushToast("Salvei em " + parsed.label + ", mas não consegui registrar o histórico de captura.", true);
+
+        if (table === "tasks") setTasks((current) => [{ id: saved.id, title: saved.title, tag: saved.priority, when: whenLabel(saved.due_at), done: saved.completed, due_at: saved.due_at, category: saved.category }, ...current]);
+        if (table === "events") setEvents((current) => [saved as EventRow, ...current]);
+        if (table === "finances") setFinances((current) => [saved as FinanceRow, ...current]);
+        if (table === "goals") setGoals((current) => [saved as GoalRow, ...current]);
+        if (table === "habits") setHabits((current) => [{ id: saved.id, title: saved.title, icon: saved.icon, done: false }, ...current]);
+        if (table === "study_items") setStudies((current) => [saved as StudyRow, ...current]);
+        if (table === "projects") setProjects((current) => [saved as ProjectRow, ...current]);
+        if (table === "journal_entries") setJournal((current) => [{ ...saved, kind: normalizedKind } as JournalRow, ...current]);
+      }
+      pushToast("Boa! Salvei em " + parsed.label + ".");
+      setComposeDraft("");
+      setShowComposer(false);
+    } catch (error) {
+      pushToast(error instanceof Error ? error.message : "Não consegui salvar. Confira a conexão com o Supabase.", true);
+    } finally { setSaving(false); }
+  }
+
+  function addPrefillForPage() {
+    const map: Record<string, string> = {
+      Agenda: "Evento: ", Tarefas: "Tarefa: ", Metas: "Meta: ", Finanças: "Gasto: ",
+      Saúde: "Hábito: ", Fitness: "Hábito: ", Nutrição: "Ideia: ", Casa: "Tarefa: ",
+      Diário: "Ideia: ", Estudos: "Estudo: ", Carreira: "Projeto: ", Entretenimento: "Ideia: ",
+    };
+    openComposer(map[active] ?? "");
+  }
+
+  const filteredTasks = tasks.filter((task) => cleanTitle(task.title).toLowerCase().includes(searchQuery.toLowerCase()));
+  const taskList = (items: Task[]) => items.map((task) => (
+    <div key={task.id} className={`task-row ${task.done ? "done" : ""}`}>
+      <button className={`check ${task.done ? "checked" : ""}`} onClick={() => void toggleTask(task)} aria-label={task.done ? "Reabrir tarefa" : "Concluir tarefa"} disabled={saving}>
+        {task.done ? <Check size={12} /> : null}
+      </button>
+      <span className={`priority ${task.tag === "Alta" ? "high" : task.tag === "Média" ? "medium" : "low"}`}>{task.tag}</span>
+      <button className="task-title" onClick={() => setActive("Tarefas")}>{cleanTitle(task.title)}</button>
+      <span className="task-when">{task.done ? "Feita" : task.when}</span>
+    </div>
+  ));
+
+  const moduleRows = () => {
+    if (active === "Agenda") return <>{events.slice().sort((a,b)=>a.starts_at.localeCompare(b.starts_at)).map((event) => <div className="module-row" key={event.id}><span className="module-icon"><CalendarDays size={17}/></span><div className="module-row-copy"><strong>{cleanTitle(event.title)}</strong><small>{longDate(event.starts_at)} · {timeLabel(event.starts_at)} · {event.category}</small></div></div>)}{events.length===0&&<p className="empty-copy">Agenda vazia por enquanto. Adiciona um compromisso ou joga no chat.</p>}</>;
+    if (active === "Tarefas") return <>{tasks.map((task) => <div key={task.id} className="module-row"><button className={`check ${task.done ? "checked" : ""}`} onClick={() => void toggleTask(task)}>{task.done&&<Check size={12}/>}</button><div className="module-row-copy"><strong className={task.done?"line-through":""}>{cleanTitle(task.title)}</strong><small>{task.category ?? "Pessoal"} · {task.done?"Concluída":task.when} · prioridade {task.tag.toLowerCase()}</small></div></div>)}{tasks.length===0&&<p className="empty-copy">Sem tarefas. Bora tirar a primeira da cabeça.</p>}</>;
+    if (active === "Metas") return <>{goals.map((goal)=><div key={goal.id} className="module-row goal-module"><span className="module-icon"><Target size={17}/></span><div className="module-row-copy"><strong>{cleanTitle(goal.title)}</strong><small>{goal.area} · {goal.progress}% · {goal.next_action??"Próxima ação pendente"}</small><div className="goal-progress"><span style={{width:goal.progress+"%"}}/></div></div></div>)}{goals.length===0&&<p className="empty-copy">Nenhuma meta registrada ainda.</p>}</>;
+    if (active === "Finanças") return <><div className="finance-summary"><div><small>Entradas no mês</small><strong>{money(income)}</strong></div><div><small>Saídas no mês</small><strong>{money(expenseTotal)}</strong></div><div><small>Saldo registrado</small><strong>{money(income-expenseTotal)}</strong></div></div>{finances.map((item)=><div className="module-row" key={item.id}><span className="module-icon"><Wallet size={17}/></span><div className="module-row-copy"><strong>{cleanTitle(item.title)}</strong><small>{item.category} · {shortDate(item.occurred_on)}</small></div><b className={item.kind==="entrada"?"income-value":"expense-value"}>{item.kind==="entrada"?"+":"−"}{money(item.amount)}</b></div>)}{finances.length===0&&<p className="empty-copy">Sem movimentações registradas neste mês.</p>}</>;
+    if (active === "Diário") return <>{journal.map((entry)=><article key={entry.id} className="journal-module"><small>{shortDate(entry.entry_date)} {entry.mood?"· "+entry.mood:""}</small><h3>{cleanTitle(entry.title)}</h3><p>{entry.body}</p></article>)}{journal.length===0&&<p className="empty-copy">Guarda uma ideia aqui quando ela aparecer.</p>}</>;
+    if (active === "Estudos") return <>{studies.map((study)=><div className="module-row" key={study.id}><span className="module-icon"><BookOpen size={17}/></span><div className="module-row-copy"><strong>{cleanTitle(study.title)}</strong><small>{study.kind} · {study.status} · {study.progress}%</small><div className="goal-progress"><span style={{width:study.progress+"%"}}/></div></div></div>)}{studies.length===0&&<p className="empty-copy">Nenhum estudo ou leitura salvo ainda.</p>}</>;
+    if (active === "Carreira") return <>{projects.map((project)=><div className="module-row" key={project.id}><span className="module-icon"><BriefcaseBusiness size={17}/></span><div className="module-row-copy"><strong>{cleanTitle(project.title)}</strong><small>{project.client??"Projeto pessoal"} · {project.status} {project.due_date?"· "+shortDate(project.due_date):""}</small></div></div>)}{projects.length===0&&<p className="empty-copy">Ainda não tem projeto por aqui.</p>}</>;
+    if (["Saúde","Fitness"].includes(active)) return <>{habits.map((habit)=><button key={habit.id} className="module-row module-row-button" onClick={()=>void toggleHabit(habit)}><span className="module-icon"><Heart size={17}/></span><div className="module-row-copy"><strong>{cleanTitle(habit.title)}</strong><small>{habit.done?"Feito hoje":"Pendente hoje"}</small></div><span className={habit.done?"habit-status-done":"habit-status"}>{habit.done?"Feito":"Marcar"}</span></button>)}{habits.length===0&&<p className="empty-copy">Começa com um hábito pequeno e possível de manter.</p>}</>;
+    if (active === "Casa") {
+      const houseTasks = tasks.filter((task)=>task.category==="Casa");
+      return <>{houseTasks.map((task)=><div key={task.id} className="module-row"><div className="module-row-copy"><strong>{cleanTitle(task.title)}</strong><small>{task.done?"Feita":task.when}</small></div></div>)}{houseTasks.length===0&&<p className="empty-copy">Joga uma pendência de casa na captura rápida.</p>}</>;
+    }
+    if (active === "Nutrição") return <div className="module-empty"><Utensils size={24}/><h3>Comer bem sem complicar.</h3><p>Registra ideia de refeição, lista de mercado ou rotina alimentar pelo assistente. A área pode evoluir depois para planejamento semanal.</p><button className="primary" onClick={()=>openComposer("Ideia: refeição ou lista de mercado")}>Anotar ideia</button></div>;
+    if (active === "Entretenimento") return <>{journal.filter((entry)=>/livro|filme|série|serie|música|musica|rolê|role|assistir|ver depois/i.test(entry.body+" "+entry.title)).map((entry)=><article key={entry.id} className="journal-module"><small>{shortDate(entry.entry_date)}</small><h3>{cleanTitle(entry.title)}</h3><p>{entry.body}</p></article>)}<div className="module-empty"><Film size={24}/><h3>Guardar pra depois.</h3><p>Filme, livro, música, rolê ou referência: joga aqui e a gente organiza.</p><button className="primary" onClick={()=>openComposer("Ideia: ") }>Guardar algo</button></div></>;
+    return <div className="module-empty"><Settings size={24}/><h3>Seu espaço, do seu jeito.</h3><p>Modo: {demoMode?"demonstração local":"Supabase conectado"}.</p><p>{user?.email ? "Conta conectada: "+user.email : "Sem login; os registros desta prévia ficam somente nesta sessão."}</p>{demoMode&&<p>Para ativar sincronização real: crie um projeto Supabase, rode supabase/schema.sql e adicione NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY nas variáveis da Vercel.</p>}{!demoMode&&<button className="secondary" onClick={()=>void signOut()}><LogOut size={14}/> Sair da conta</button>}</div>;
+  };
+
+  if (isSupabaseConfigured && !authReady) {
+    return <main className="auth-shell"><div className="auth-panel"><div className="auth-mark">M<span>.</span></div><h1>Preparando sua Mente</h1><p>Conferindo sua sessão com segurança.</p></div></main>;
+  }
+  if (isSupabaseConfigured && authReady && !user) {
+    return <main className="auth-shell"><form className="auth-panel" onSubmit={handleAuth}>
+      <div className="auth-mark">M<span>.</span></div><span className="eyebrow">MENTE DO REOLO</span>
+      <h1>{authMode==="login"?"Bora voltar.":"Criar seu acesso."}</h1>
+      <p>{authMode==="login"?"Entra para acessar seus dados pessoais.":"Crie a primeira conta para começar a guardar suas informações."}</p>
+      <label>E-mail<input className="auth-input" type="email" autoComplete="email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} required placeholder="voce@exemplo.com"/></label>
+      <label>Senha<input className="auth-input" type="password" autoComplete={authMode==="login"?"current-password":"new-password"} minLength={8} value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} required placeholder="Pelo menos 8 caracteres"/></label>
+      {authError&&<div className="auth-error"><AlertCircle size={14}/>{authError}</div>}
+      {authMessage&&<div className="auth-message">{authMessage}</div>}
+      <button className="primary auth-submit" type="submit" disabled={authBusy}>{authBusy?"Só um instante…":authMode==="login"?"Entrar na minha central":"Criar conta"}</button>
+      <button type="button" className="auth-switch" onClick={()=>{setAuthMode(authMode==="login"?"signup":"login");setAuthError("");setAuthMessage("");}}>{authMode==="login"?"Primeiro acesso? Criar conta":"Já tem conta? Entrar"}</button>
+      <div className="auth-foot"><LockKeyhole size={13}/> Seus registros ficam privados pelas políticas do banco.</div>
+    </form></main>;
+  }
+
+  const mainEvents = events.slice().sort((a,b)=>a.starts_at.localeCompare(b.starts_at));
+  const dayEvents = mainEvents.filter((event)=>new Date(event.starts_at).toDateString()===new Date().toDateString());
+  const selectedEvents = mainEvents.filter((event)=>new Date(event.starts_at).toDateString()===selectedDate.toDateString());
+  const expenseLegend = categories.slice(0,4);
+  const bookFallbackTitle = book?.title ?? "Nenhuma leitura por enquanto";
+  const monthBudget = demoMode ? 5450 : null;
 
   return (
     <div className="app-shell">
       <header className="top-nav">
-        <div className="nav-track">
-          {nav.map(({ label, icon: Icon }) => (
-            <button key={label} className={`nav-chip ${active === label ? "nav-chip-active" : ""}`} onClick={() => setActive(label)}>
-              <Icon size={13} />
-              <span>{label}</span>
-            </button>
-          ))}
+        <div className="nav-track" aria-label="Navegação principal">
+          {nav.map(({label,icon:Icon})=><button key={label} className={`nav-chip ${active===label?"nav-chip-active":""}`} onClick={()=>setActive(label)}><Icon size={13}/><span>{label}</span></button>)}
         </div>
-        <button className="round-icon" onClick={() => setShowComposer(true)} aria-label="Abrir captura rápida">
-          <Search size={15} />
-        </button>
+        <button className="round-icon" onClick={()=>openComposer()} aria-label="Captura rápida" title="Jogar uma tarefa, agenda ou ideia"><Search size={15}/></button>
       </header>
 
       <main className="dashboard">
-        {toast ? (
-          <div className="toast-bar">
-            <span>{toast}</span>
-            <button onClick={() => setToast("")}>Fechar</button>
-          </div>
-        ) : null}
+        {notice&&<div className={`toast-bar ${isError?"toast-error":""}`} role="status"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
+        {demoMode&&<div className="demo-banner"><span className="demo-pill">DEMO</span><div><strong>Essa central ainda está em modo de demonstração.</strong><p>Os exemplos são fictícios e ficam no navegador; não estão sincronizados com a nuvem.</p></div><button onClick={()=>setActive("Ajustes")}>Conectar banco <ArrowRight size={13}/></button></div>}
+        {!demoMode&&loadingData&&<div className="sync-line"><span/> Sincronizando seus dados…</div>}
 
-        <section className="top-grid">
-          <article className="card greet-card">
-            <div className="greet-head">
-              <h1>Ter<span>•</span></h1>
-              <div className="date-box">
-                <span>{todayLabel()}</span>
+        {active==="Início" ? <>
+          <section className="top-grid">
+            <article className="card greet-card">
+              <div className="greet-head"><h1>{titleCase(new Intl.DateTimeFormat("pt-BR",{weekday:"short"}).format(new Date()).replace(".","").slice(0,3))}<span>•</span></h1><div className="date-box"><span>{todayLabel()}</span></div></div>
+              <p className="greet-text">{greeting()}, <strong>Reolo</strong>. Você tem<br/><strong>{dayEvents.length} {dayEvents.length===1?"compromisso":"compromissos"}, {taskCount} tarefas e {habitCount} hábitos</strong><br/>hoje. {taskCount>4?"Tem coisa pra resolver, mas bora por partes.":"Seu dia ainda tem espaço pra respirar."}</p>
+              <div className="meta-line"><span><Footprints size={13}/> 4,6k passos <small>exemplo</small></span><span><Moon size={13}/> 7,5 horas <small>exemplo</small></span><button onClick={()=>setActive("Ajustes")} aria-label="Ajustes do resumo"><SlidersHorizontal size={13}/></button></div>
+            </article>
+
+            <article className="card habits-card">
+              <div className="card-head"><strong>Hábitos</strong><button onClick={()=>setActive("Saúde")}>Ver tudo <ArrowRight size={12}/></button></div>
+              <div className="habits-grid">
+                {habits.slice(0,7).map((habit,index)=>{const Icon=iconForHabit(habit.icon);return <button key={habit.id} className="habit-ring" title={cleanTitle(habit.title)} aria-label={cleanTitle(habit.title)} onClick={()=>void toggleHabit(habit)} disabled={saving}><span className="habit-ring-core" style={{borderColor:habitColors[index%habitColors.length],background:habitColors[index%habitColors.length]+"22"}}><Icon size={19}/></span>{habit.done&&<i><Check size={9}/></i>}</button>;})}
+                <button className="add-circle" onClick={()=>openComposer("Hábito: ")} aria-label="Adicionar hábito"><Plus size={17}/></button>
               </div>
-            </div>
-            <p className="greet-text">
-              {greeting()}, <strong>Reolo</strong>. Você tem<br />
-              <strong>{"0 reuniões, "}{taskCount} tarefas e {habitCount} hábitos</strong>
-              <br />hoje. Você está com o dia livre hoje.
-            </p>
-            <div className="meta-line">
-              <span><Footprints size={13} /> 4,6k passos</span>
-              <span><Moon size={13} /> 7,5 horas</span>
-              <button onClick={() => pushToast("Resumo atualizado.")}> <SlidersHorizontal size={13} /> </button>
-            </div>
-          </article>
+              <div className="quick-chips"><button onClick={()=>openComposer("Tarefa: ")}>Tarefa</button><button onClick={()=>openComposer("Evento: ")}>Evento</button><button onClick={()=>openComposer("Gasto: ")}>Gasto</button><button onClick={()=>openComposer("Ideia: ")}>Ideia</button></div>
+            </article>
 
-          <article className="card habits-card">
-            <div className="card-head">
-              <strong>Hábitos</strong>
-              <button onClick={() => pushToast("Ver todos os hábitos.")}>Ver tudo <ArrowRight size={12} /></button>
-            </div>
-            <div className="habits-grid">
-              {habits.map((habit, index) => {
-                const Icon = habit.icon;
-                return (
-                  <button key={`${habit.title}-${index}`} className="habit-ring" onClick={() => setHabits((current) => current.map((h, i) => (i === index ? { ...h, done: !h.done } : h)))}>
-                    <span className="habit-ring-core" style={{ borderColor: index % 2 === 0 ? "#d6ebe6" : "#f0d7df" }}>
-                      <Icon size={19} />
-                    </span>
-                    {habit.done ? <i><Check size={9} /></i> : null}
-                  </button>
-                );
-              })}
-              <button className="add-circle" onClick={() => setShowComposer(true)}>
-                <Plus size={17} />
-              </button>
-            </div>
-            <div className="quick-chips">
-              <button onClick={() => { setShowComposer(true); setMessage("Novo Tarefa"); }}>Tarefa</button>
-              <button onClick={() => { setShowComposer(true); setMessage("Novo Evento"); }}>Evento</button>
-              <button onClick={() => { setShowComposer(true); setMessage("Novo Gasto"); }}>Gasto</button>
-              <button onClick={() => { setShowComposer(true); setMessage("Novo Diário"); }}>Diário</button>
-            </div>
-          </article>
+            <article className="stress-card">
+              <div className="stress-head"><strong>Estresse</strong><span>{shortDate(new Date())}</span></div>
+              <div className="stress-bar"><span className="stress-face" style={{left:((stress-1)/4*100)+"%"}}>{["","😌","🙂","😐","😟","😫"][stress]}</span><input aria-label="Nível de estresse" type="range" min={1} max={5} value={stress} onChange={(event)=>void updateStress(Number(event.target.value))}/></div>
+              <div className="stress-grid">{Array.from({length:15},(_,index)=><button key={index} className={`stress-dot ${index===new Date().getDate()%15? "today":""}`} onClick={()=>void updateStress(index%5+1)}>{index===new Date().getDate()%15?String(new Date().getDate()):index%5===0?"😌":""}</button>)}</div>
+              <div className="stress-foot"><button onClick={()=>pushToast(demoMode?"Check-in de exemplo; não foi sincronizado.":"Check-in de hoje é salvo no Supabase.")}><span/> VER TUDO</button><span>15 dias</span></div>
+            </article>
+          </section>
 
-          <article className="stress-card">
-            <div className="stress-head">
-              <strong>Estresse</strong>
-              <span>{new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" }).format(new Date())}</span>
-            </div>
-            <div className="stress-bar">
-              <span className="stress-face" style={{ left: `${Math.max(0, Math.min(100, ((stress - 1) / 4) * 100))}%` }}>🙂</span>
-              <input type="range" min={1} max={5} value={stress} onChange={(e) => setStress(Number(e.target.value))} />
-            </div>
-            <div className="stress-grid">
-              {Array.from({ length: 15 }, (_, i) => (
-                <button key={i} className={`stress-dot ${i === dayIndex ? "today" : ""}`} onClick={() => setStress(i % 5 + 1)}>
-                  {i === dayIndex ? String(new Date().getDate()) : i % 5 === 0 ? "😌" : ""}
-                </button>
-              ))}
-            </div>
-            <div className="stress-foot">
-              <button onClick={() => pushToast("Ver tudo do stress.")}>Ver tudo</button>
-              <span>4 dias</span>
-            </div>
-          </article>
-        </section>
+          <section className="middle-grid">
+            <article className="card expense-card">
+              <div className="card-head compact"><strong>Gastos do mês</strong><button onClick={()=>openComposer("Gasto: ")}><Plus size={11}/> Gasto</button></div>
+              <div className="money-big">{moneyShort(expenseTotal)} <small>{monthBudget ? "/ "+monthBudget.toLocaleString("pt-BR") : ""}</small></div>
+              <div className="expense-bar">{expenseLegend.map(([category,value],index)=><span key={category} style={{width:Math.max(2,value/Math.max(expenseTotal,1)*100)+"%",background:expenseColors[index%expenseColors.length]}} title={category}/>)}</div>
+              <div className="expense-legend">{expenseLegend.map(([category,value],index)=><div key={category}><i style={{background:expenseColors[index%expenseColors.length]}}/><span>{category}<small>{moneyShort(value)}</small></span></div>)}</div>
+              {expenses.length===0&&<p className="muted-small">Registra um gasto e esse bloco começa a fazer sentido.</p>}
+              {!demoMode&&<p className="muted-small">Entradas registradas: {money(income)} · saldo do mês: {money(income-expenseTotal)}</p>}
+            </article>
 
-        <section className="middle-grid">
-          <article className="card expense-card">
-            <div className="card-head compact">
-              <strong>Gastos do mês</strong>
-              <button onClick={() => pushToast("Abrir financeiro.")}>+ Gasto</button>
-            </div>
-            <div className="money-big">{money(totalExpenses)} <small>/ 5.450</small></div>
-            <div className="expense-bar">
-              {expenseSeed.map((item) => (
-                <span key={item.label} style={{ width: `${(item.value / totalExpenses) * 100}%`, background: item.color }} />
-              ))}
-            </div>
-            <div className="expense-legend">
-              {expenseSeed.map((item) => (
-                <div key={item.label}><i style={{ background: item.color }} /><span>{item.label}<small>{money(item.value)}</small></span></div>
-              ))}
-            </div>
-          </article>
+            <article className="card tasks-card">
+              <div className="tasks-summary"><button className="task-circle" onClick={()=>setActive("Tarefas")} aria-label="Abrir tarefas"><ListTodo size={20}/></button><div className="tasks-number">{taskCount}<strong>Tarefas</strong></div><div className="task-tabs"><button className={!showAllTasks?"selected":""} onClick={()=>setShowAllTasks(false)}>Hoje</button><button className={showAllTasks?"selected":""} onClick={()=>setShowAllTasks(true)}>Todas</button></div><div className="task-summary-tools"><button onClick={()=>openComposer("Tarefa: ")} aria-label="Nova tarefa"><Plus size={13}/></button><button onClick={()=>setActive("Tarefas")} aria-label="Ver tarefas"><ArrowUpRight size={13}/></button></div></div>
+              <div className="task-list">{taskList((showAllTasks?tasks:openTasks).slice(0,4))}{(showAllTasks?tasks:openTasks).length===0&&<p className="empty-inline">Tudo em dia por aqui. <button onClick={()=>openComposer("Tarefa: ")}>Adicionar tarefa</button></p>}</div>
+              {(showAllTasks?tasks:openTasks).length>4&&<button className="view-more" onClick={()=>setActive("Tarefas")}>Ver todas as tarefas <ArrowRight size={13}/></button>}
+            </article>
+          </section>
 
-          <article className="card tasks-card">
-            <div className="tasks-summary">
-              <button className="task-circle" onClick={() => pushToast("Abrir tarefas.")}> <ListTodo size={20} /> </button>
-              <div className="tasks-number">{taskCount}<strong>Tarefas</strong></div>
-              <div className="task-tabs">
-                <button onClick={() => pushToast("Visão de hoje.")}>Hoje</button>
-                <button onClick={() => pushToast("Todas as tarefas.")}>Todas</button>
-              </div>
-            </div>
-            <div className="task-list">
-              {tasks.slice(0, 4).map((task) => (
-                <div key={task.id} className={`task-row ${task.done ? "done" : ""}`}>
-                  <button className={`check ${task.done ? "checked" : ""}`} onClick={() => setTasks((current) => current.map((item) => (item.id === task.id ? { ...item, done: !item.done } : item)))}>
-                    {task.done ? <Check size={12} /> : null}
-                  </button>
-                  <span className={`priority ${task.tag === "Alta" ? "high" : task.tag === "Média" ? "medium" : "low"}`}>{task.tag}</span>
-                  <button className="task-title" onClick={() => pushToast(task.title)}>{task.title}</button>
-                  <span className="task-when">{task.done ? "Feita" : task.when}</span>
-                </div>
-              ))}
-            </div>
-            <button className="view-more" onClick={() => setActive("Tarefas")}>Ver todas as tarefas <ArrowRight size={13} /></button>
-          </article>
-        </section>
+          <section className="bottom-grid">
+            <article className="card reading-card">
+              <div className="segmented">{(["Livro","Série","Filme"] as const).map((tab)=><button key={tab} className={bookTab===tab?"active":""} onClick={()=>setBookTab(tab)}>{tab}</button>)}</div>
+              <div className="reading-swap"><button aria-label="Anterior" onClick={()=>setBooksIndex((index)=>index-1)}><ChevronLeft size={13}/></button><span>•</span><button aria-label="Próximo" onClick={()=>setBooksIndex((index)=>index+1)}><ChevronRight size={13}/></button></div>
+              <h3>{bookTab==="Livro"?bookFallbackTitle:bookTab==="Série"?"The Bear": "Perfect Days"}</h3>
+              <p>{bookTab==="Livro"?(book?.author??"Adicione um item em Estudos"):bookTab==="Série"?"Comédia dramática":"Cinema · cotidiano"}</p>
+              <div className="reading-details"><div className="reading-bar"><span style={{width:(book?.progress??0)+"%"}}/></div><div className="book-card"><span>{bookTab==="Livro"?(book?.title?.[0]??"＋"):bookTab==="Série"?"B":"日"}</span><small>{bookTab==="Livro"?(book?.title?.toUpperCase()??"SEM LEITURA"):bookTab.toUpperCase()}</small></div></div>
+              <div className="reading-stats"><strong>{book?.pages??"—"}</strong><span>{book?.progress??0}%</span><span>{book?"em andamento":"sem registro"}</span></div><small className="genre">{book?.genre??"Registre sua próxima leitura nos Estudos"}</small>
+            </article>
 
-        <section className="bottom-grid">
-          <article className="card reading-card">
-            <div className="segmented">
-              {["Livro", "Série", "Filme"].map((item, index) => (
-                <button key={item} className={index === 0 ? "active" : ""} onClick={() => pushToast(item)}>{item}</button>
-              ))}
-            </div>
-            <div className="reading-swap">
-              <button onClick={() => setBooksIndex((v) => v - 1)}><ChevronLeft size={13} /></button>
-              <span>•</span>
-              <button onClick={() => setBooksIndex((v) => v + 1)}><ChevronRight size={13} /></button>
-            </div>
-            <h3>{book.title}</h3>
-            <p>Por {book.author}</p>
-            <div className="reading-details">
-              <div className="reading-bar"><span style={{ width: `${book.progress}%` }} /></div>
-              <div className="book-card">
-                <span>{book.title[0]}</span>
-                <small>{book.title.toUpperCase()}</small>
-              </div>
-            </div>
-            <div className="reading-stats">
-              <strong>{book.pages}</strong>
-              <span>{book.progress}%</span>
-              <span>8h 45m</span>
-            </div>
-            <small className="genre">{book.genre}</small>
-          </article>
+            <article className="card goal-card">
+              <div className="goal-head"><div><span className="eyebrow">Foco do mês</span><h2>Metas de <em>{monthName}</em></h2></div><div className="goal-meta-top"><span>{goals.filter((goal)=>goal.progress>=100).length}/{goals.length} concluídas</span><button onClick={()=>setActive("Metas")}>Ver metas <ArrowRight size={12}/></button></div></div>
+              {goals[0]?<div className="featured-goal"><div className="goal-art"><span>✦</span><small>PLANO<br/>DO MÊS</small></div><div className="goal-detail"><div className="goal-meta"><span>◇ {goals[0].area}</span><small>{goals[0].target_date? "até "+shortDate(goals[0].target_date):"sem prazo"}</small></div><strong>{cleanTitle(goals[0].title)}</strong><div className="goal-progress"><span style={{width:goals[0].progress+"%"}}/></div><div className="goal-bottom"><span>➤ Próxima ação:</span><strong>{goals[0].next_action??"Escolher o próximo passo."}</strong></div></div></div>:<div className="empty-inline">Ainda não tem meta por aqui. <button onClick={()=>openComposer("Meta: ")}>Criar meta</button></div>}
+              <button className="goal-add" onClick={()=>openComposer("Meta: ")}><Plus size={12}/> Nova meta</button>
+            </article>
 
-          <article className="card goal-card">
-            <div className="goal-head">
-              <div>
-                <span className="eyebrow">Foco do mês</span>
-                <h2>Metas de <em>{new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(new Date())}</em></h2>
-              </div>
-              <div className="goal-meta-top">
-                <span>0/1 concluída</span>
-                <button onClick={() => setActive("Metas")}>Ver metas <ArrowRight size={12} /></button>
-              </div>
-            </div>
-            <div className="featured-goal">
-              <div className="goal-art">
-                <span>✦</span>
-                <small>PLANO<br />DO MÊS</small>
-              </div>
-              <div className="goal-detail">
-                <div className="goal-meta">
-                  <span>◇ Crescimento</span>
-                  <small>Faltam 11 dias</small>
-                </div>
-                <strong>Ler 24 livros de literatura e ensaio</strong>
-                <div className="goal-progress"><span style={{ width: "50%" }} /></div>
-                <div className="goal-bottom"><span>➤ Próxima ação:</span><strong>Escolher luminária de leitura.</strong></div>
-              </div>
-            </div>
-          </article>
+            <article className="card calendar-card">
+              <div className="calendar-arrows"><button onClick={()=>{const prev=new Date(selectedDate);prev.setDate(prev.getDate()-7);setSelectedDate(prev);}} aria-label="Semana anterior"><ChevronLeft size={15}/></button><button onClick={()=>{const next=new Date(selectedDate);next.setDate(next.getDate()+7);setSelectedDate(next);}} aria-label="Próxima semana"><ChevronRight size={15}/></button></div>
+              <div className="week-days">{week.map((date,index)=><button key={date.toISOString()} className={date.toDateString()===selectedDate.toDateString()?"selected":""} onClick={()=>setSelectedDate(date)}><small>{new Intl.DateTimeFormat("pt-BR",{month:"short"}).format(date).replace(".","").toUpperCase()}</small><strong>{date.getDate()}</strong><span>{weekdays[date.getDay()]}</span><i className={events.some((event)=>new Date(event.starts_at).toDateString()===date.toDateString()?"event":"")}/></button>)}</div>
+              <div className="calendar-today"><div><strong>{selectedDate.toDateString()===new Date().toDateString()?"Hoje":longDate(selectedDate).split(" de ")[0]}</strong><span>{selectedEvents.length} compromissos</span></div><button className="add-block" onClick={()=>openComposer("Evento: ")}>+ Bloco</button><button className="agenda-link" onClick={()=>setActive("Agenda")}>Agenda <ArrowRight size={12}/></button></div>
+              <div className="calendar-events">{selectedEvents.slice(0,2).map((event)=><div key={event.id}><Clock3 size={12}/><span>{timeLabel(event.starts_at)} · {cleanTitle(event.title)}</span></div>)}{selectedEvents.length===0&&<p className="muted-small">Sem compromisso neste dia.</p>}</div>
+            </article>
+          </section>
 
-          <article className="card calendar-card">
-            <div className="calendar-arrows">
-              <button onClick={() => pushToast("Mês anterior.")}><ChevronLeft size={15} /></button>
-              <button onClick={() => pushToast("Próximo mês.")}><ChevronRight size={15} /></button>
+          <section className="lower-grid">
+            <article className="card info-card"><span className="eyebrow">Seu espaço</span><h2>Feito pra sua rotina.</h2><p>Seu trabalho, suas ideias, seus compromissos — tudo num só lugar, sem precisar inventar moda.</p><button onClick={()=>setActive("Ajustes")}>Ver conexão e ajustes</button></article>
+            <article className="card info-card"><span className="eyebrow">Atalhos</span><h2>Resolver rapidinho.</h2><p>Joga o que tá na cabeça. Eu classifico a entrada e mando pra área mais provável.</p><button onClick={()=>openComposer()}>Abrir captura rápida</button></article>
+            <article className="card info-card"><span className="eyebrow">Notas recentes</span><h2>O que guardei.</h2>{journal.slice(0,3).map((entry)=><div key={entry.id} className="recent-note"><small>{shortDate(entry.entry_date)}</small><strong>{cleanTitle(entry.title)}</strong></div>)}{journal.length===0&&<p className="muted-small">Suas ideias salvas aparecem aqui.</p>}<button onClick={()=>setActive("Diário")}>Abrir diário</button></article>
+          </section>
+        </> : (
+          <section className="module-panel">
+            <div className="module-header"><div><span className="eyebrow">MENTE DO REOLO / SUA CENTRAL</span><h1>{active}<span>.</span></h1><p>Seu espaço, do seu jeito. Sem precisar complicar.</p></div><button className="primary" onClick={addPrefillForPage}><Plus size={14}/> Adicionar</button></div>
+            {active==="Ajustes"&&<div className="settings-connection"><div className="connection-icon"><Settings size={20}/></div><div><strong>{demoMode?"Banco ainda não conectado":"Supabase conectado"}</strong><p>{demoMode?"Crie o projeto Supabase, execute o schema e configure as duas variáveis na Vercel para que seus registros sejam sincronizados.":"Seus registros são filtrados pela sessão e protegidos por políticas RLS."}</p><a href="https://github.com/reolodesigner/propostacomercial/tree/main/mente-do-reolo/supabase" target="_blank" rel="noreferrer">Abrir schema SQL no GitHub ↗</a></div>{!demoMode&&<button className="secondary" onClick={()=>void signOut()}><LogOut size={14}/> Sair</button>}</div>}
+            {active==="Busca"&&<div className="module-search"><Search size={17}/><input value={searchQuery} onChange={(event)=>setSearchQuery(event.target.value)} placeholder="Buscar tarefas..." autoFocus/></div>}
+            <div className="module-card">
+              {active==="Ajustes"?moduleRows():active==="Busca"?taskList(filteredTasks):moduleRows()}
             </div>
-            <div className="week-days">
-              {week.map((day, index) => (
-                <button key={day} className={index === 2 ? "selected" : ""} onClick={() => setSelectedDate(new Date())}>
-                  <small>DEZ</small>
-                  <strong>{13 + index}</strong>
-                  <span>{day}</span>
-                  <i className={index === 2 ? "event" : ""} />
-                </button>
-              ))}
-            </div>
-            <div className="calendar-today">
-              <div>
-                <strong>Hoje</strong>
-                <span>0 blocos</span>
-              </div>
-              <button onClick={() => pushToast("Adicionar bloco.")}>+ Bloco</button>
-              <a href="#">Agenda →</a>
-            </div>
-            <div className="calendar-events">
-              <div><Clock3 size={12} /> <span>14:00 · reunião com cliente</span></div>
-              <div><Clock3 size={12} /> <span>19:30 · tempo para você</span></div>
-            </div>
-          </article>
-        </section>
-
-        <section className="lower-grid">
-          <article className="card info-card">
-            <span className="eyebrow">Seu espaço</span>
-            <h2>Feito pra sua rotina.</h2>
-            <p>Aqui você pode centralizar seus registros. A versão usa dados de demonstração para você sentir o layout antes de trazer informações definitivas.</p>
-            <button onClick={() => pushToast("Limpar demo.")}>Limpar dados de demonstração</button>
-          </article>
-          <article className="card info-card">
-            <span className="eyebrow">Atalhos</span>
-            <h2>Resolver rapidinho.</h2>
-            <p>Escreve uma tarefa, ideia, evento ou gasto e o assistente identifica a área certa.</p>
-            <button onClick={() => setShowComposer(true)}>Abrir chat</button>
-          </article>
-          <article className="card info-card">
-            <span className="eyebrow">Rascunhos</span>
-            <h2>Notas recentes.</h2>
-            <ul>
-              {notes.slice(0, 3).map((note, index) => <li key={`${note}-${index}`}>{note}</li>)}
-            </ul>
-          </article>
-        </section>
+            <div className="module-bottom-actions"><button className="secondary" onClick={()=>openComposer()}>Captura rápida</button><span>{loadingData?"Atualizando…":demoMode?"modo demonstração":user?.email??"local"}</span></div>
+          </section>
+        )}
       </main>
 
-      {showComposer ? (
-        <div className="modal-backdrop" onClick={() => setShowComposer(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <div>
-                <span className="eyebrow">Captura rápida</span>
-                <h2>Joga a ideia aqui</h2>
-              </div>
-              <button onClick={() => setShowComposer(false)}><X size={16} /></button>
-            </div>
-            <textarea value={composeDraft} onChange={(e) => setComposeDraft(e.target.value)} placeholder="Ex.: amanhã às 15h revisar o layout da Casa Contra" rows={5} />
-            <div className="classification-box">
-              <strong>{classified.label}</strong>
-              <span>{classified.reason}</span>
-            </div>
-            {message ? <p className="helper-text">{message}</p> : null}
-            <div className="modal-actions">
-              <button className="secondary" onClick={() => setShowComposer(false)}>Cancelar</button>
-              <button className="primary" onClick={routeCapture}>Salvar na área certa</button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {showComposer&&<div className="modal-backdrop" onClick={()=>setShowComposer(false)}><form className="modal" onSubmit={(event)=>{event.preventDefault();void routeCapture();}} onClick={(event)=>event.stopPropagation()}>
+        <div className="modal-head"><div><span className="eyebrow">CAPTURA RÁPIDA</span><h2>Joga tudo aqui.</h2><p className="modal-subtitle">Tarefa, compromisso, gasto, ideia — eu tento encaixar na área certa.</p></div><button type="button" onClick={()=>setShowComposer(false)} aria-label="Fechar"><X size={16}/></button></div>
+        <textarea value={composeDraft} onChange={(event)=>setComposeDraft(event.target.value)} placeholder="Ex.: amanhã às 15h revisar a identidade da Casa Contra" rows={5} autoFocus/>
+        <div className="classification-box"><span className="class-dot" style={{background:classified.kind==="inespecifico"?"#c4c8cc":classified.kind==="financa"?"#c85d80":classified.kind==="agenda"?"#9a68cb":classified.kind==="tarefa"?"#3978d8":"#e66c58"}}/><div><strong>{classified.label}</strong><span>{classified.reason}</span></div></div>
+        {!demoMode&&user&&<p className="modal-subtitle">Salvando na sua conta: {user.email}</p>}
+        <div className="modal-actions"><button type="button" className="secondary" onClick={()=>setShowComposer(false)}>Cancelar</button><button type="submit" className="primary" disabled={saving||!composeDraft.trim()}>{saving?"Salvando…":"Salvar na área certa"}</button></div>
+      </form></div>}
     </div>
   );
 }
