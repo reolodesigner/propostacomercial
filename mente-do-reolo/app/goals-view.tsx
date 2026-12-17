@@ -60,9 +60,12 @@ function parseLocalDate(value: string) {
 
 function datePlusPeriod(value: string, period: GoalPeriod) {
   const date = parseLocalDate(value);
+  if (period === "weekly") {
+    date.setDate(date.getDate() + 7);
+    return isoDate(date);
+  }
   const day = date.getDate();
   date.setDate(1);
-  if (period === "weekly") date.setDate(date.getDate() + 7);
   if (period === "monthly") date.setMonth(date.getMonth() + 1);
   if (period === "semiannual") date.setMonth(date.getMonth() + 6);
   if (period === "annual") date.setFullYear(date.getFullYear() + 1);
@@ -150,7 +153,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
     return days !== null && days >= 0 && days <= 7 && goal.progress < 100;
   }).length;
   const currentPeriod = PERIODS.find((item) => item.id === period)!;
-  const barAreas = ["Trabalho", "Saúde", "Estudos", "Finanças", "Ministério", "Pessoal"];
+  const barAreas = ["Trabalho", "Saúde", "Estudos", "Finanças", "Ministério", "Criatividade", "Relacionamentos", "Pessoal"];
   const areaStats = barAreas.map((area) => {
     const list = periodGoals.filter((goal) => goal.area.toLocaleLowerCase("pt-BR") === area.toLocaleLowerCase("pt-BR"));
     return { area, count: list.length, progress: list.length ? Math.round(list.reduce((sum, item) => sum + item.progress, 0) / list.length) : 0 };
@@ -366,7 +369,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
             const status = goal.progress >= 100 ? "Concluída" : goal.progress <= 0 ? "Começando" : "Em andamento";
             return (
               <article key={goal.id} className={"goal-item-card" + (goal.progress >= 100 ? " is-complete" : "")}>
-                <div className="goal-item-top"><div className={"goal-item-icon " + visual.color}><Icon size={18}/></div><div className="goal-item-tags"><span className={"goal-item-status " + (goal.progress >= 100 ? "complete" : "")}>{goal.progress >= 100 && <Check size={10}/ >}{status}</span><span className="goal-item-period">{periodName(goal.period)}</span></div><button className="goal-item-menu" onClick={() => openEdit(goal)} aria-label={"Editar " + goal.title} title="Editar meta"><ChevronDown size={15}/></button></div>
+                <div className="goal-item-top"><div className={"goal-item-icon " + visual.color}><Icon size={18}/></div><div className="goal-item-tags"><span className={"goal-item-status " + (goal.progress >= 100 ? "complete" : "")}>{goal.progress >= 100 && <Check size={10}/>}{status}</span><span className="goal-item-period">{periodName(goal.period)}</span></div><button className="goal-item-menu" onClick={() => openEdit(goal)} aria-label={"Editar " + goal.title} title="Editar meta"><ChevronDown size={15}/></button></div>
                 <h3>{goal.title}</h3>
                 <div className="goal-item-meta"><span>{goal.area}</span><i/> <span>{goal.target_date ? "Até " + formatDate(goal.target_date) : "Sem prazo definido"}</span></div>
                 {goal.next_action && <div className="goal-next-action"><span>PRÓXIMO PASSO</span><p>{goal.next_action}</p></div>}
@@ -389,7 +392,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
             <span className="eyebrow">UM ESPAÇO EM ABERTO</span>
             <h3>{period === "weekly" ? "Qual é a prioridade desta semana?" : period === "monthly" ? "O que faria este mês valer a pena?" : period === "semiannual" ? "O que você quer construir nos próximos seis meses?" : "Que direção você quer dar a este ano?"}</h3>
             <p>Comece com uma meta simples. Depois, divida em passos que cabem na rotina — sem transformar a vida numa planilha.</p>
-            <button className="primary" onClick={() => openCreate()}><Plus size={14}/> Criar meta {currentPeriod.label.toLocaleLowerCase("pt-BR").slice(0, -1)}</button>
+            <button className="primary" onClick={() => openCreate()}><Plus size={14}/> Criar meta para {currentPeriod.short.toLocaleLowerCase("pt-BR")}</button>
             <div className="goals-empty-shortcuts"><span>Algumas áreas pra pensar:</span>{["Trabalho", "Saúde", "Estudos", "Finanças", "Pessoal"].map((area) => <button key={area} onClick={() => { openCreate(); setDraft((value) => ({ ...value, area })); }}>{area}</button>)}</div>
           </div>
         )}
