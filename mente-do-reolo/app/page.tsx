@@ -439,7 +439,7 @@ export default function Page() {
         const token = data.session?.access_token;
         if (error || !token) throw new Error("Sua sessão expirou. Entre novamente para carregar os dados conectados.");
         const headers = { Authorization: "Bearer " + token };
-        const gmailQuery = "in:inbox newer_than:1d -category:promotions -category:social -category:forums";
+        const gmailQuery = "in:inbox newer_than:1d {is:unread is:important} -category:promotions -category:social -category:forums -in:spam -in:trash";
         const [gmailResponse, sheetResponse, agendaResponse] = await Promise.all([
           fetch("/api/integrations/google/gmail?query=" + encodeURIComponent(gmailQuery), { headers, cache: "no-store" }),
           fetch("/api/integrations/google/sheet", { headers, cache: "no-store" }),
@@ -822,23 +822,23 @@ export default function Page() {
           <section className="home-highlights-grid" aria-label="Resumo conectado do dia">
             <article className="card home-panel home-mail-panel">
               <div className="home-panel-head">
-                <div className="home-panel-title"><span className="home-panel-icon mail-icon"><Mail size={17}/></span><div><strong>Caixa de entrada</strong><small>Últimas 24 horas</small></div></div>
+                <div className="home-panel-title"><span className="home-panel-icon mail-icon"><Mail size={17}/></span><div><strong>Caixa de entrada</strong><small>Não lidos ou importantes · 24h</small></div></div>
                 <button className="home-panel-refresh" onClick={()=>setHomeDashboardReload((value)=>value+1)} aria-label="Atualizar e-mails, finanças e agenda" title="Atualizar resumo"><RefreshCw size={13}/></button>
               </div>
-              {homeGoogleLoading&&!homeGmail&&!homeGmailError&&<p className="home-panel-muted">Buscando os e-mails mais recentes…</p>}
+              {homeGoogleLoading&&!homeGmail&&!homeGmailError&&<p className="home-panel-muted">Buscando e-mails prioritários…</p>}
               {!homeGmail&&homeGmailError&&<div className="home-panel-empty"><p>{/conecte|conexão|connect|409/i.test(homeGmailError)?"Conecte sua conta Google em Ajustes para ver o resumo real da caixa de entrada.":homeGmailError}</p><button onClick={()=>setActive("Ajustes")}>Ver conexão do Gmail <ArrowRight size={12}/></button></div>}
               {!homeGmail&&!homeGmailError&&!homeGoogleLoading&&<div className="home-panel-empty"><p>Entre na central conectada ao Google para carregar os e-mails do dia.</p><button onClick={()=>setActive("Ajustes")}>Configurar Gmail <ArrowRight size={12}/></button></div>}
               {homeGmail&&<>
-                <div className="home-mail-count"><strong>{homeGmail.totalEstimate ?? homeGmail.count ?? homeGmail.messages?.length ?? 0}</strong><span>mensagens encontradas nessa busca</span></div>
+                <div className="home-mail-count"><strong>{homeGmail.totalEstimate ?? homeGmail.count ?? homeGmail.messages?.length ?? 0}</strong><span>e-mails prioritários nas últimas 24h</span></div>
                 {(homeGmail.messages||[]).slice(0,3).map((message)=>(
                   <a className="home-mail-item" href={message.url} target="_blank" rel="noreferrer" key={message.id}>
-                    <span className="home-mail-dot">{message.unread?"●":message.important?"!":"·"}</span>
+                    <span className="home-mail-dot">{message.important?"!":message.unread?"●":"·"}</span>
                     <span className="home-mail-copy"><strong>{message.subject||"(sem assunto)"}</strong><small>{message.from}</small><p>{message.snippet||"Sem prévia disponível."}</p></span>
                     <span className="home-mail-time">{message.date?new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit"}).format(new Date(message.date)):""}</span>
                   </a>
                 ))}
-                {(homeGmail.messages||[]).length===0&&<p className="home-panel-muted">Nenhuma mensagem na busca das últimas 24 horas. Promos e redes sociais ficaram de fora.</p>}
-                <div className="home-panel-foot"><span>Leitura do Gmail · somente consulta</span><button onClick={()=>setActive("Ajustes")}>Integração <ArrowRight size={12}/></button></div>
+                {(homeGmail.messages||[]).length===0&&<p className="home-panel-muted">Nenhum e-mail marcado como importante ou não lido nas últimas 24 horas. Promoções, redes sociais e spam ficam de fora.</p>}
+                <div className="home-panel-foot"><span>Triagem do Gmail · somente consulta</span><button onClick={()=>setActive("Ajustes")}>Integração <ArrowRight size={12}/></button></div>
               </>}
             </article>
 
