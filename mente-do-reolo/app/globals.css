@@ -1167,3 +1167,27 @@ button { cursor: pointer; }
   .workspace-week-track { height:60px; }
   .workspace-media-copy { padding:12px; }
 }
+
+
+.workspace-sheet-finance { margin:0 0 13px; border-color:#e1e7eb; background:linear-gradient(140deg,#fafcff,#fff 74%); }
+.workspace-sheet-finance-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.workspace-sheet-finance-head > span { display:flex; align-items:center; gap:10px; min-width:0; }
+.workspace-sheet-finance-head > span > span:last-child { display:flex; min-width:0; flex-direction:column; gap:4px; }
+.workspace-sheet-symbol { display:grid; width:38px; height:38px; flex:0 0 38px; place-items:center; border-radius:12px; background:#e8f5ed; color:#4a9469; }
+.workspace-sheet-finance-head strong { color:#41494e; font-size:13px; font-weight:850; }
+.workspace-sheet-finance-head small { color:#929ba1; font-size:9px; line-height:1.45; }
+.workspace-sheet-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:17px; }
+.workspace-sheet-metrics > div { display:flex; min-width:0; flex-direction:column; gap:8px; padding:12px; border:1px solid #e8edf0; border-radius:13px; background:#fff; }
+.workspace-sheet-metrics small { color:#8b959b; font-size:9px; line-height:1.4; }
+.workspace-sheet-metrics strong { overflow-wrap:anywhere; color:#333d44; font-size:15px; line-height:1.15; letter-spacing:-.04em; font-weight:850; }
+.workspace-sheet-empty { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:15px; padding:12px 13px; border:1px dashed #dbe4e8; border-radius:12px; background:#fff; }
+.workspace-sheet-empty p { margin:0; color:#869197; font-size:10px; line-height:1.55; }
+.workspace-sheet-empty button { display:inline-flex; align-items:center; gap:5px; flex:0 0 auto; padding:7px 9px; border:1px solid #e2e8eb; border-radius:9px; background:#fff; color:#74838b; font-size:9px; font-weight:750; }
+.workspace-sheet-advice { display:flex; align-items:flex-start; gap:8px; margin-top:10px; padding:11px 12px; border-radius:11px; background:#f1f7f3; color:#71877a; }
+.workspace-sheet-advice svg { flex:0 0 14px; margin-top:1px; color:#5e9b76; }
+.workspace-sheet-advice p { margin:0; font-size:10px; line-height:1.6; }
+@media (max-width:780px) {
+  .workspace-sheet-finance-head { align-items:flex-start; flex-direction:column; }
+  .workspace-sheet-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .workspace-sheet-empty { align-items:flex-start; flex-direction:column; }
+}
