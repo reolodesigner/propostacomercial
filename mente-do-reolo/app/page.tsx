@@ -13,12 +13,12 @@ import { classifyEntry, cleanCaptureTitle, parseAmount, parseDateTime } from "@/
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { IntegrationsPanel } from "./integrations-panel";
 import { AgendaView } from "./agenda-view";
+import { GoalsView, type GoalDraft, type GoalRow, type GoalUpdate } from "./goals-view";
 
 type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string };
 type Habit = { id: string | number; title: string; done: boolean; icon: string };
 type EventRow = { id: string | number; title: string; category: string; starts_at: string; notes?: string | null };
 type FinanceRow = { id: string | number; title: string; kind: "entrada" | "saida"; category: string; amount: number | string; occurred_on: string; notes?: string | null };
-type GoalRow = { id: string | number; title: string; area: string; progress: number; next_action?: string | null; target_date?: string | null };
 type JournalRow = { id: string | number; title: string; body: string; mood?: string | null; entry_date: string; kind?: string };
 type StudyRow = { id: string | number; title: string; kind: string; status: string; progress: number; notes?: string | null };
 type ProjectRow = { id: string | number; title: string; client?: string | null; status: string; due_date?: string | null; notes?: string | null };
@@ -114,8 +114,10 @@ const demoFinances: FinanceRow[] = [
   { id: "demo-finance-5", title: "Entrada de cliente — exemplo", kind: "entrada", category: "Clientes", amount: 3200, occurred_on: todayISO() },
 ];
 const demoGoals: GoalRow[] = [
-  { id: "demo-goal-1", title: "Ler 24 livros de literatura e ensaio", area: "Crescimento", progress: 50, next_action: "Escolher uma luminária de leitura.", target_date: isoOffset(11) },
-  { id: "demo-goal-2", title: "Deixar o portfólio redondo", area: "Trabalho", progress: 45, next_action: "Escolher os três projetos que melhor representam meu trabalho.", target_date: isoOffset(20) },
+  { id: "demo-goal-1", title: "Ler 24 livros de literatura e ensaio", area: "Estudos", progress: 50, next_action: "Ler 10 páginas antes de dormir.", target_date: isoOffset(365), period: "annual" },
+  { id: "demo-goal-2", title: "Deixar o portfólio redondo", area: "Trabalho", progress: 45, next_action: "Escolher os três projetos que melhor representam meu trabalho.", target_date: isoOffset(20), period: "monthly" },
+  { id: "demo-goal-3", title: "Correr duas vezes na semana", area: "Saúde", progress: 50, next_action: "Separar roupa e tênis hoje à noite.", target_date: isoOffset(4), period: "weekly" },
+  { id: "demo-goal-4", title: "Estruturar o portal profissional", area: "Trabalho", progress: 25, next_action: "Mapear a jornada do cliente.", target_date: isoOffset(180), period: "semiannual" },
 ];
 const demoJournal: JournalRow[] = [
   { id: "demo-note-1", title: "Uma ideia para destravar a semana", body: "Organizar o que está aberto e escolher uma prioridade por vez. Exemplo de diário.", mood: "Focado", entry_date: todayISO(), kind: "diario" },
@@ -639,6 +641,39 @@ export default function Page() {
     } finally { setSaving(false); }
   }
 
+  async function createGoal(draft: GoalDraft): Promise<void> {
+    const normalized = {
+      title: draft.title.trim(),
+      area: draft.area,
+      period: draft.period,
+      next_action: draft.next_action?.trim() || null,
+      target_date: draft.target_date || null,
+      progress: 0,
+      active: true,
+    };
+    if (demoMode) {
+      setGoals((current) => [{ ...normalized, id: "local-goal-" + Date.now() }, ...current]);
+      return;
+    }
+    const client = supabase;
+    if (!client || !user) throw new Error("Entre na sua conta para salvar essa meta.");
+    const { data, error } = await client.from("goals").insert({ ...normalized, user_id: user.id }).select("*").single();
+    if (error) throw error;
+    setGoals((current) => [data as GoalRow, ...current]);
+  }
+
+  async function updateGoal(id: string | number, updates: GoalUpdate): Promise<void> {
+    if (demoMode) {
+      setGoals((current) => current.map((goal) => goal.id === id ? { ...goal, ...updates } : goal));
+      return;
+    }
+    const client = supabase;
+    if (!client || !user) throw new Error("Entre na sua conta para atualizar essa meta.");
+    const { data, error } = await client.from("goals").update(updates).eq("id", id).eq("user_id", user.id).select("*").single();
+    if (error) throw error;
+    setGoals((current) => current.map((goal) => goal.id === id ? (data as GoalRow) : goal));
+  }
+
   function addPrefillForPage() {
     const map: Record<string, string> = {
       Agenda: "Evento: ", Tarefas: "Tarefa: ", Metas: "Meta: ", Finanças: "Gasto: ",
@@ -928,6 +963,8 @@ export default function Page() {
           </section>
         </> : active==="Agenda" ? (
           <AgendaView localEvents={events} googleEvents={homeAgenda ?? []} googleConnected={homeAgenda !== null} selectedDate={selectedDate} onSelectDate={setSelectedDate} onAdd={()=>openComposer("Evento: ")} />
+        ) : active==="Metas" ? (
+          <GoalsView goals={goals} loading={loadingData} onCreate={createGoal} onUpdate={updateGoal} />
         ) : (
           <section className="module-panel">
             <div className="module-header"><div><span className="eyebrow">MENTE DO REOLO / SUA CENTRAL</span><h1>{active}<span>.</span></h1><p>Seu espaço, do seu jeito. Sem precisar complicar.</p></div><button className="primary" onClick={addPrefillForPage}><Plus size={14}/> Adicionar</button></div>
