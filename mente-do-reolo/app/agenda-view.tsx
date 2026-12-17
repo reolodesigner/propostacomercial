@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
-  CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin, Plus,
+  CalendarDays, ChevronLeft, ChevronRight, Clock3, Plus,
   RefreshCw, ExternalLink, CircleDot,
 } from "lucide-react";
 
@@ -325,7 +325,7 @@ export function AgendaView({
               const dayEvents = filteredEvents.filter((event) => dateKey(event.starts_at) === dayKeyValue);
               const placed = assignLanes(dayEvents);
               return (
-                <div key={dayKeyValue} className={"agenda-day-column" + (dayKeyValue === todayKey ? " is-today" : "") + (dayKeyValue === selectedKey ? " is-selected" : "")} onClick={() => onSelectDate(localNoon(day))}>
+                <div key={dayKeyValue} className={"agenda-day-column" + (dayKeyValue === todayKey ? " is-today" : "") + (dayKeyValue === selectedKey ? " is-selected" : "")}>
                   {placed.map((event) => {
                     const start = Math.max(START_HOUR * 60, event.startMinute);
                     const end = Math.min(END_HOUR * 60, event.endMinute);
