@@ -96,7 +96,9 @@ function EmptyState({ icon, title, text, action }: { icon: ReactNode; title: str
 export function WorkspacePages(props: Props) {
   const {
     active, tasks, habits, finances, journal, studies, projects, workouts, nutritionLogs, mediaItems,
-    mood, stress, checkinNotes, loading = false, integrations, accountEmail, onSignOut,
+    mood, stress, checkinNotes, loading = false,
+    sheetFinanceMetrics = [], sheetFinanceAdvice = "", sheetConnected = false, onOpenIntegrations,
+    integrations, accountEmail, onSignOut,
     onAddCapture, onToggleTask, onToggleHabit, onSaveCheckin, onUpdateStudy, onUpdateProject,
     onCreateWorkout, onDeleteWorkout, onCreateNutrition, onCreateMedia, onUpdateMedia, onDeleteMedia,
   } = props;
