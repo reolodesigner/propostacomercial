@@ -14,6 +14,7 @@ import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { IntegrationsPanel } from "./integrations-panel";
 import { AgendaView } from "./agenda-view";
 import { GoalsView, type GoalDraft, type GoalRow, type GoalUpdate } from "./goals-view";
+import { WorkspacePages } from "./workspace-pages";
 
 type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string };
 type Habit = { id: string | number; title: string; done: boolean; icon: string };
@@ -22,6 +23,9 @@ type FinanceRow = { id: string | number; title: string; kind: "entrada" | "saida
 type JournalRow = { id: string | number; title: string; body: string; mood?: string | null; entry_date: string; kind?: string };
 type StudyRow = { id: string | number; title: string; kind: string; status: string; progress: number; notes?: string | null };
 type ProjectRow = { id: string | number; title: string; client?: string | null; status: string; due_date?: string | null; notes?: string | null };
+type WorkoutRow = { id: string | number; workout_date: string; activity: string; duration_minutes: number; intensity: "Leve" | "Moderada" | "Intensa"; notes?: string | null; created_at?: string };
+type NutritionLogRow = { id: string | number; log_date: string; entry_type: "meal" | "water"; meal_type: string; description: string; water_ml: number; created_at: string };
+type MediaItemRow = { id: string | number; title: string; media_type: string; status: string; notes?: string | null; rating?: number | null; created_at: string };
 type HomeGmailMessage = { id: string; threadId: string; from: string; subject: string; date: string; snippet: string; url: string; unread?: boolean; important?: boolean };
 type HomeGmailData = { count?: number; totalEstimate?: number; messages?: HomeGmailMessage[]; error?: string };
 type HomeSheetData = { rows?: string[][]; range?: string; rowCountPreview?: number; error?: string };
@@ -132,6 +136,15 @@ const demoProjects: ProjectRow[] = [
   { id: "demo-project-1", title: "Pacote mensal de conteúdo", client: "Casa Contra · exemplo", status: "Em andamento", due_date: isoOffset(6) },
   { id: "demo-project-2", title: "Apresentação comercial", client: "Reolo Studio · exemplo", status: "Em espera", due_date: isoOffset(4) },
 ];
+const demoWorkouts: WorkoutRow[] = [
+  { id: "demo-workout-1", workout_date: isoOffset(-1), activity: "Corrida leve no parque", duration_minutes: 25, intensity: "Moderada", notes: "Exemplo de registro." },
+  { id: "demo-workout-2", workout_date: isoOffset(-3), activity: "Treino com halteres", duration_minutes: 35, intensity: "Intensa", notes: "Exemplo de registro." },
+];
+const demoNutritionLogs: NutritionLogRow[] = [];
+const demoMediaItems: MediaItemRow[] = [
+  { id: "demo-media-1", title: "Perfect Days", media_type: "Filme", status: "Quero conferir", notes: "Exemplo de item salvo.", created_at: new Date().toISOString() },
+  { id: "demo-media-2", title: "Criativamente", media_type: "Livro", status: "Em andamento", notes: "Exemplo de leitura.", created_at: new Date().toISOString() },
+];
 const weekdays = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
 const moodOptions = [
   { value: 1, label: "Muito mal", emoji: "😞" },
@@ -241,6 +254,8 @@ export default function Page() {
   const [notice, setNotice] = useState("");
   const [isError, setIsError] = useState(false);
   const [mood, setMood] = useState(3);
+  const [stress, setStress] = useState(3);
+  const [checkinNotes, setCheckinNotes] = useState("");
   const [tasks, setTasks] = useState<Task[]>(demoMode ? demoTasks : []);
   const [habits, setHabits] = useState<Habit[]>(demoMode ? demoHabits : []);
   const [events, setEvents] = useState<EventRow[]>(demoMode ? demoEvents : []);
@@ -249,6 +264,9 @@ export default function Page() {
   const [journal, setJournal] = useState<JournalRow[]>(demoMode ? demoJournal : []);
   const [studies, setStudies] = useState<StudyRow[]>(demoMode ? demoStudies : []);
   const [projects, setProjects] = useState<ProjectRow[]>(demoMode ? demoProjects : []);
+  const [workouts, setWorkouts] = useState<WorkoutRow[]>(demoMode ? demoWorkouts : []);
+  const [nutritionLogs, setNutritionLogs] = useState<NutritionLogRow[]>(demoMode ? demoNutritionLogs : []);
+  const [mediaItems, setMediaItems] = useState<MediaItemRow[]>(demoMode ? demoMediaItems : []);
   const [homeGmail, setHomeGmail] = useState<HomeGmailData | null>(null);
   const [homeGmailError, setHomeGmailError] = useState("");
   const [homeSheet, setHomeSheet] = useState<HomeSheetData | null>(null);
@@ -281,6 +299,11 @@ export default function Page() {
         if (Array.isArray(saved.journal)) setJournal(saved.journal);
         if (Array.isArray(saved.studies)) setStudies(saved.studies);
         if (Array.isArray(saved.projects)) setProjects(saved.projects);
+        if (Array.isArray(saved.workouts)) setWorkouts(saved.workouts);
+        if (Array.isArray(saved.nutritionLogs)) setNutritionLogs(saved.nutritionLogs);
+        if (Array.isArray(saved.mediaItems)) setMediaItems(saved.mediaItems);
+        if (typeof saved.stressLevel === "number") setStress(Math.min(5, Math.max(1, saved.stressLevel)));
+        if (typeof saved.checkinNotes === "string") setCheckinNotes(saved.checkinNotes);
         if (typeof saved.moodLevel === "number") setMood(Math.min(5, Math.max(1, saved.moodLevel)));
         else if (typeof saved.stress === "number") setMood(6 - Math.min(5, Math.max(1, saved.stress)));
       }
@@ -294,12 +317,12 @@ export default function Page() {
     if (!demoMode || !localSaveReady) return;
     try {
       window.localStorage.setItem("mente-do-reolo-local-v1", JSON.stringify({
-        tasks, habits, events, finances, goals, journal, studies, projects, moodLevel: mood,
+        tasks, habits, events, finances, goals, journal, studies, projects, workouts, nutritionLogs, mediaItems, moodLevel: mood, stressLevel: stress, checkinNotes,
       }));
     } catch {
       // A central continua utilizável mesmo se o navegador bloquear o armazenamento.
     }
-  }, [demoMode, localSaveReady, tasks, habits, events, finances, goals, journal, studies, projects, mood]);
+  }, [demoMode, localSaveReady, tasks, habits, events, finances, goals, journal, studies, projects, workouts, nutritionLogs, mediaItems, mood, stress, checkinNotes]);
 
   const classified = useMemo(() => classifyEntry(composeDraft), [composeDraft]);
   const openTasks = tasks.filter((task) => !task.done);
@@ -382,7 +405,7 @@ export default function Page() {
       setLoadingData(true);
       try {
         const monthStart = todayISO().slice(0, 7) + "-01";
-        const [taskRes, eventRes, habitRes, logRes, goalRes, financeRes, projectRes, journalRes, studyRes, checkinRes] = await Promise.all([
+        const [taskRes, eventRes, habitRes, logRes, goalRes, financeRes, projectRes, journalRes, studyRes, checkinRes, workoutRes, nutritionRes, mediaRes] = await Promise.all([
           client.from("tasks").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
           client.from("events").select("*").eq("user_id", userId).order("starts_at", { ascending: true }).limit(100),
           client.from("habits").select("*").eq("user_id", userId).eq("active", true).order("created_at", { ascending: true }).limit(30),
@@ -393,9 +416,12 @@ export default function Page() {
           client.from("journal_entries").select("*").eq("user_id", userId).order("entry_date", { ascending: false }).limit(50),
           client.from("study_items").select("*").eq("user_id", userId).order("updated_at", { ascending: false }).limit(50),
           client.from("daily_checkins").select("*").eq("user_id", userId).eq("check_date", todayISO()).maybeSingle(),
+          client.from("workout_sessions").select("*").eq("user_id", userId).order("workout_date", { ascending: false }).limit(100),
+          client.from("nutrition_logs").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(150),
+          client.from("media_items").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
         ]);
         if (!alive) return;
-        const failed = [taskRes, eventRes, habitRes, logRes, goalRes, financeRes, projectRes, journalRes, studyRes].find((result) => result.error);
+        const failed = [taskRes, eventRes, habitRes, logRes, goalRes, financeRes, projectRes, journalRes, studyRes, workoutRes, nutritionRes, mediaRes].find((result) => result.error);
         if (failed?.error) throw failed.error;
         const doneHabitIds = new Set((logRes.data ?? []).filter((log: any) => log.completed).map((log: any) => log.habit_id));
         setTasks((taskRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, tag: row.priority, when: whenLabel(row.due_at), done: row.completed, due_at: row.due_at, category: row.category })));
@@ -406,12 +432,17 @@ export default function Page() {
         setProjects(projectRes.data ?? []);
         setJournal(journalRes.data ?? []);
         setStudies(studyRes.data ?? []);
+        setWorkouts(workoutRes.data ?? []);
+        setNutritionLogs(nutritionRes.data ?? []);
+        setMediaItems(mediaRes.data ?? []);
         if (!checkinRes.error && checkinRes.data) {
           const storedMoodLabel = String(checkinRes.data.mood ?? "").toLocaleLowerCase("pt-BR");
           const storedMood = moodOptions.find((option) => option.label.toLocaleLowerCase("pt-BR") === storedMoodLabel);
           if (typeof checkinRes.data.mood_level === "number") setMood(checkinRes.data.mood_level);
           else if (storedMood) setMood(storedMood.value);
           else if (typeof checkinRes.data.stress_level === "number") setMood(6 - checkinRes.data.stress_level);
+          if (typeof checkinRes.data.stress_level === "number") setStress(checkinRes.data.stress_level);
+          if (typeof checkinRes.data.notes === "string") setCheckinNotes(checkinRes.data.notes);
         }
       } catch (error) {
         if (alive) pushToast(error instanceof Error ? error.message : "Não consegui carregar seus dados. Confira o schema do Supabase.", true);
@@ -639,6 +670,92 @@ export default function Page() {
     } catch (error) {
       pushToast(error instanceof Error ? error.message : "Não consegui salvar. Confira a conexão com o Supabase.", true);
     } finally { setSaving(false); }
+  }
+
+  async function saveWellnessCheckin(values: { mood: number; stress: number; notes: string }): Promise<void> {
+    const safeMood = Math.min(5, Math.max(1, Math.round(values.mood)));
+    const safeStress = Math.min(5, Math.max(1, Math.round(values.stress)));
+    if (demoMode) { setMood(safeMood); setStress(safeStress); setCheckinNotes(values.notes); return; }
+    const client = supabase;
+    if (!client || !user) throw new Error("Entre na sua conta para salvar o check-in.");
+    const { error } = await client.from("daily_checkins").upsert({
+      user_id: user.id, check_date: todayISO(), mood_level: safeMood,
+      mood: moodOptions[safeMood - 1].label, stress_level: safeStress, notes: values.notes.trim() || null,
+    }, { onConflict: "user_id,check_date" });
+    if (error) throw error;
+    setMood(safeMood); setStress(safeStress); setCheckinNotes(values.notes);
+  }
+
+  async function createWorkout(entry: { activity: string; workout_date: string; duration_minutes: number; intensity: WorkoutRow["intensity"]; notes: string | null }): Promise<void> {
+    if (demoMode) { setWorkouts((current) => [{ ...entry, id: "local-workout-" + Date.now(), created_at: new Date().toISOString() }, ...current]); return; }
+    const client = supabase;
+    if (!client || !user) throw new Error("Entre na sua conta para salvar o treino.");
+    const { data, error } = await client.from("workout_sessions").insert({ ...entry, user_id: user.id }).select("*").single();
+    if (error) throw error;
+    setWorkouts((current) => [data as WorkoutRow, ...current]);
+  }
+
+  async function deleteWorkout(id: string | number): Promise<void> {
+    if (demoMode) { setWorkouts((current) => current.filter((item) => item.id !== id)); return; }
+    const client = supabase;
+    if (!client || !user) throw new Error("Entre na sua conta para remover o treino.");
+    const { error } = await client.from("workout_sessions").delete().eq("id", id).eq("user_id", user.id);
+    if (error) throw error;
+    setWorkouts((current) => current.filter((item) => item.id !== id));
+  }
+
+  async function createNutritionLog(entry: { log_date: string; entry_type: "meal" | "water"; meal_type: string; description: string; water_ml: number }): Promise<void> {
+    if (demoMode) { setNutritionLogs((current) => [{ ...entry, id: "local-nutrition-" + Date.now(), created_at: new Date().toISOString() }, ...current]); return; }
+    const client = supabase;
+    if (!client || !user) throw new Error("Entre na sua conta para salvar o registro alimentar.");
+    const { data, error } = await client.from("nutrition_logs").insert({ ...entry, user_id: user.id }).select("*").single();
+    if (error) throw error;
+    setNutritionLogs((current) => [data as NutritionLogRow, ...current]);
+  }
+
+  async function createMediaItem(entry: { title: string; media_type: string; status: string; notes: string | null }): Promise<void> {
+    if (demoMode) { setMediaItems((current) => [{ ...entry, id: "local-media-" + Date.now(), rating: null, created_at: new Date().toISOString() }, ...current]); return; }
+    const client = supabase;
+    if (!client || !user) throw new Error("Entre na sua conta para salvar o item.");
+    const { data, error } = await client.from("media_items").insert({ ...entry, user_id: user.id }).select("*").single();
+    if (error) throw error;
+    setMediaItems((current) => [data as MediaItemRow, ...current]);
+  }
+
+  async function updateMediaItem(id: string | number, updates: Partial<Pick<MediaItemRow, "status" | "rating" | "notes">>): Promise<void> {
+    if (demoMode) { setMediaItems((current) => current.map((item) => item.id === id ? { ...item, ...updates } : item)); return; }
+    const client = supabase;
+    if (!client || !user) throw new Error("Entre na sua conta para atualizar o item.");
+    const { data, error } = await client.from("media_items").update(updates).eq("id", id).eq("user_id", user.id).select("*").single();
+    if (error) throw error;
+    setMediaItems((current) => current.map((item) => item.id === id ? data as MediaItemRow : item));
+  }
+
+  async function deleteMediaItem(id: string | number): Promise<void> {
+    if (demoMode) { setMediaItems((current) => current.filter((item) => item.id !== id)); return; }
+    const client = supabase;
+    if (!client || !user) throw new Error("Entre na sua conta para remover o item.");
+    const { error } = await client.from("media_items").delete().eq("id", id).eq("user_id", user.id);
+    if (error) throw error;
+    setMediaItems((current) => current.filter((item) => item.id !== id));
+  }
+
+  async function updateStudyItem(id: string | number, updates: Partial<Pick<StudyRow, "progress" | "status" | "notes">>): Promise<void> {
+    if (demoMode) { setStudies((current) => current.map((item) => item.id === id ? { ...item, ...updates } : item)); return; }
+    const client = supabase;
+    if (!client || !user) throw new Error("Entre na sua conta para atualizar o estudo.");
+    const { data, error } = await client.from("study_items").update(updates).eq("id", id).eq("user_id", user.id).select("*").single();
+    if (error) throw error;
+    setStudies((current) => current.map((item) => item.id === id ? data as StudyRow : item));
+  }
+
+  async function updateProjectItem(id: string | number, updates: Partial<Pick<ProjectRow, "status" | "due_date" | "notes">>): Promise<void> {
+    if (demoMode) { setProjects((current) => current.map((item) => item.id === id ? { ...item, ...updates } : item)); return; }
+    const client = supabase;
+    if (!client || !user) throw new Error("Entre na sua conta para atualizar o projeto.");
+    const { data, error } = await client.from("projects").update(updates).eq("id", id).eq("user_id", user.id).select("*").single();
+    if (error) throw error;
+    setProjects((current) => current.map((item) => item.id === id ? data as ProjectRow : item));
   }
 
   async function createGoal(draft: GoalDraft): Promise<void> {
@@ -965,6 +1082,38 @@ export default function Page() {
           <AgendaView localEvents={events} googleEvents={homeAgenda ?? []} googleConnected={homeAgenda !== null} selectedDate={selectedDate} onSelectDate={setSelectedDate} onAdd={()=>openComposer("Evento: ")} />
         ) : active==="Metas" ? (
           <GoalsView goals={goals} loading={loadingData} onCreate={createGoal} onUpdate={updateGoal} />
+        ) : ["Tarefas","Saúde","Fitness","Nutrição","Finanças","Casa","Diário","Estudos","Carreira","Entretenimento","Ajustes"].includes(active) ? (
+          <WorkspacePages
+            active={active}
+            tasks={tasks}
+            habits={habits}
+            finances={finances}
+            journal={journal}
+            studies={studies}
+            projects={projects}
+            workouts={workouts}
+            nutritionLogs={nutritionLogs}
+            mediaItems={mediaItems}
+            mood={mood}
+            stress={stress}
+            checkinNotes={checkinNotes}
+            loading={loadingData}
+            integrations={<IntegrationsPanel />}
+            accountEmail={user?.email ?? ""}
+            onSignOut={() => void signOut()}
+            onAddCapture={openComposer}
+            onToggleTask={toggleTask}
+            onToggleHabit={toggleHabit}
+            onSaveCheckin={saveWellnessCheckin}
+            onUpdateStudy={updateStudyItem}
+            onUpdateProject={updateProjectItem}
+            onCreateWorkout={createWorkout}
+            onDeleteWorkout={deleteWorkout}
+            onCreateNutrition={createNutritionLog}
+            onCreateMedia={createMediaItem}
+            onUpdateMedia={updateMediaItem}
+            onDeleteMedia={deleteMediaItem}
+          />
         ) : (
           <section className="module-panel">
             <div className="module-header"><div><span className="eyebrow">MENTE DO REOLO / SUA CENTRAL</span><h1>{active}<span>.</span></h1><p>Seu espaço, do seu jeito. Sem precisar complicar.</p></div><button className="primary" onClick={addPrefillForPage}><Plus size={14}/> Adicionar</button></div>
