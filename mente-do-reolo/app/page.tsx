@@ -429,12 +429,13 @@ export default function Page() {
       setHomeGoogleLoading(false);
       return;
     }
+    const client = supabase;
     let alive = true;
     const loadConnectedDashboard = async () => {
       setHomeGoogleLoading(true);
       setHomeGmailError(""); setHomeSheetError(""); setHomeAgendaError("");
       try {
-        const { data, error } = await supabase.auth.getSession();
+        const { data, error } = await client.auth.getSession();
         const token = data.session?.access_token;
         if (error || !token) throw new Error("Sua sessão expirou. Entre novamente para carregar os dados conectados.");
         const headers = { Authorization: "Bearer " + token };
