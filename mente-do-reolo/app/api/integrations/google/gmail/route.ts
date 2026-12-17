@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   if (error || !row) return NextResponse.json({ error: "Conecte primeiro sua conta Google." }, { status: 409 });
 
   const query = (request.nextUrl.searchParams.get("query") ||
-    "in:inbox newer_than:14d -category:promotions -category:social -category:forums").slice(0, 300);
+    "in:inbox newer_than:1d {is:unread is:important} -category:promotions -category:social -category:forums -in:spam -in:trash").slice(0, 300);
   try {
     const stored = decryptGoogleTokens<StoredGoogleTokens>(row.encrypted_tokens);
     const tokens = await freshGoogleAccessToken(client, user.id, stored);
