@@ -61,6 +61,7 @@ create table if not exists public.goals (
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null,
   area text not null default 'Pessoal',
+  period text not null default 'monthly' check (period in ('weekly', 'monthly', 'semiannual', 'annual')),
   progress integer not null default 0 check (progress between 0 and 100),
   next_action text,
   target_date date,
@@ -68,6 +69,12 @@ create table if not exists public.goals (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Keep existing installations compatible when the schema is re-run.
+alter table public.goals add column if not exists period text not null default 'monthly';
+alter table public.goals drop constraint if exists goals_period_check;
+alter table public.goals add constraint goals_period_check
+  check (period in ('weekly', 'monthly', 'semiannual', 'annual'));
 
 create table if not exists public.finances (
   id uuid primary key default gen_random_uuid(),
@@ -133,6 +140,7 @@ create index if not exists idx_events_user_starts on public.events(user_id, star
 create index if not exists idx_habits_user_active on public.habits(user_id, active);
 create index if not exists idx_habit_logs_user_date on public.habit_logs(user_id, log_date);
 create index if not exists idx_goals_user_active on public.goals(user_id, active);
+create index if not exists idx_goals_user_period_active on public.goals(user_id, period, active);
 create index if not exists idx_finances_user_date on public.finances(user_id, occurred_on desc);
 create index if not exists idx_projects_user_updated on public.projects(user_id, updated_at desc);
 create index if not exists idx_journal_user_date on public.journal_entries(user_id, entry_date desc);
