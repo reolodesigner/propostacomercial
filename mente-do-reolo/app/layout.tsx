@@ -5,6 +5,7 @@ import "./integrations.css";
 export const metadata: Metadata = {
   title: "Mente do Reolo",
   description: "Central pessoal do Reolo com captura rápida, tarefas, agenda, finanças e ideias.",
+  icons: { icon: "/reolo-memoji.webp", shortcut: "/reolo-memoji.webp" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

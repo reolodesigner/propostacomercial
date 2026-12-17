@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
@@ -831,11 +832,11 @@ export default function Page() {
   };
 
   if (isSupabaseConfigured && !authReady) {
-    return <main className="auth-shell"><div className="auth-panel"><div className="auth-mark">M<span>.</span></div><h1>Preparando sua Mente</h1><p>Conferindo sua sessão com segurança.</p></div></main>;
+    return <main className="auth-shell"><div className="auth-panel"><div className="auth-mark"><Image src="/reolo-memoji.webp" alt="Memoji do Reolo" width={44} height={44} priority /></div><h1>Preparando sua Mente</h1><p>Conferindo sua sessão com segurança.</p></div></main>;
   }
   if (isSupabaseConfigured && authReady && !user) {
     return <main className="auth-shell"><form className="auth-panel" onSubmit={handleAuth}>
-      <div className="auth-mark">M<span>.</span></div><span className="eyebrow">MENTE DO REOLO</span>
+      <div className="auth-mark"><Image src="/reolo-memoji.webp" alt="Memoji do Reolo" width={44} height={44} priority /></div><span className="eyebrow">MENTE DO REOLO</span>
       <h1>{authMode==="login"?"Bora voltar.":"Criar seu acesso."}</h1>
       <p>{authMode==="login"?"Entra para acessar seus dados pessoais.":"Crie a primeira conta para começar a guardar suas informações."}</p>
       <label>E-mail<input className="auth-input" type="email" autoComplete="email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} required placeholder="voce@exemplo.com"/></label>
@@ -887,6 +888,7 @@ export default function Page() {
   return (
     <div className="app-shell">
       <header className="top-nav">
+        <button type="button" className="brand-avatar" onClick={() => setActive("Início")} aria-label="Ir para o início" title="Mente do Reolo"><Image src="/reolo-memoji.webp" alt="" width={36} height={36} priority /></button>
         <div className="nav-track" aria-label="Navegação principal">
           {nav.map(({label,icon:Icon})=><button key={label} className={`nav-chip ${active===label?"nav-chip-active":""}`} onClick={()=>setActive(label)}><Icon size={13}/><span>{label}</span></button>)}
         </div>
