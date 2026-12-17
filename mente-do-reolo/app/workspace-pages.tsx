@@ -145,11 +145,11 @@ export function WorkspacePages(props: Props) {
   const healthHabits = habits.filter((habit) => /água|agua|mente|sa[uú]de|descanso|sono|medit|terapia|along|respira|pausa|autocuidado/i.test(habit.title + " " + habit.icon));
   const fitnessHabits = habits.filter((habit) => /treino|corrida|correr|caminhada|caminhar|academia|muscula|boxe|exerc[ií]cio|fitness|bike|pedal|along/i.test(habit.title + " " + habit.icon));
   const nutritionHabits = habits.filter((habit) => /água|agua|fruta|verdura|legume|refeiç|refeic|prote[ií]na|nutri|comer|café|cafe|almoço|almoco|jantar/i.test(habit.title + " " + habit.icon));
-  const weekWorkouts = workouts.filter((item) => (dayDiff(item.workout_date) ?? -999) >= 0 && (dayDiff(item.workout_date) ?? 999) <= 6);
+  const weekWorkouts = workouts.filter((item) => (dayDiff(item.workout_date) ?? -999) <= 0 && (dayDiff(item.workout_date) ?? -999) >= -6);
   const weekMinutes = weekWorkouts.reduce((sum, item) => sum + item.duration_minutes, 0);
   const todayWater = nutritionLogs.filter((entry) => entry.entry_type === "water" && entry.log_date === todayIso()).reduce((sum, entry) => sum + entry.water_ml, 0);
   const todayMeals = nutritionLogs.filter((entry) => entry.entry_type === "meal" && entry.log_date === todayIso());
-  const weekMeals = nutritionLogs.filter((entry) => entry.entry_type === "meal" && (dayDiff(entry.log_date) ?? -999) >= 0 && (dayDiff(entry.log_date) ?? 999) <= 6);
+  const weekMeals = nutritionLogs.filter((entry) => entry.entry_type === "meal" && (dayDiff(entry.log_date) ?? -999) <= 0 && (dayDiff(entry.log_date) ?? -999) >= -6);
   const foodHabits = nutritionHabits.length ? nutritionHabits : habits.filter((habit) => /água|agua|fruta|aliment|refeiç|refeic/i.test(habit.title + " " + habit.icon));
   const todayMoods = MOODS.find((item) => item.value === mood) ?? MOODS[2];
   const studyActive = studies.filter((item) => !/conclu/i.test(item.status) && item.progress < 100);
