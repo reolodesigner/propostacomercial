@@ -184,8 +184,6 @@ create table if not exists public.media_items (
   updated_at timestamptz not null default now()
 );
 create index if not exists idx_media_user_status on public.media_items(user_id, status, created_at desc);
-drop trigger if exists media_items_set_updated_at on public.media_items;
-create trigger media_items_set_updated_at before update on public.media_items for each row execute function public.set_updated_at();
 
 alter table public.workout_sessions enable row level security;
 drop policy if exists "workout sessions own rows" on public.workout_sessions;
@@ -222,6 +220,8 @@ drop trigger if exists projects_set_updated_at on public.projects;
 create trigger projects_set_updated_at before update on public.projects for each row execute function public.set_updated_at();
 drop trigger if exists study_items_set_updated_at on public.study_items;
 create trigger study_items_set_updated_at before update on public.study_items for each row execute function public.set_updated_at();
+drop trigger if exists media_items_set_updated_at on public.media_items;
+create trigger media_items_set_updated_at before update on public.media_items for each row execute function public.set_updated_at();
 
 -- Row Level Security: authenticated user can access only their own rows.
 alter table public.entries enable row level security;
