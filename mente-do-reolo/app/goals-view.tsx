@@ -350,7 +350,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
       <section className="goals-list-section">
         <div className="goals-list-heading">
           <div><span className="eyebrow">{currentPeriod.eyebrow}</span><h2>Suas metas <span>({periodGoals.length})</span></h2><p>Abra uma meta, escolha o próximo passo e celebre o que avançou.</p></div>
-          <div className="goals-list-actions"><button className="secondary goals-refresh" onClick={() => setNotice("Lista atualizada com os dados carregados da sua central.")}><RefreshCw size={13}/> Revisar</button><button className="primary" onClick={() => openCreate()}><Plus size={14}/> Nova meta</button></div>
+          <div className="goals-list-actions"><button className="secondary goals-refresh" onClick={() => { setPeriod("weekly"); setNotice("Foco semanal selecionado. Veja o que merece sua atenção primeiro."); }}><CalendarDays size={13}/> Foco semanal</button><button className="primary" onClick={() => openCreate()}><Plus size={14}/> Nova meta</button></div>
         </div>
 
         {loading && <div className="goals-loading"><RefreshCw size={15}/> Carregando suas metas salvas…</div>}
