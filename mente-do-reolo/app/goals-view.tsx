@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   ArrowRight, BookOpen, BriefcaseBusiness, CalendarDays, Check, ChevronDown,
-  ChevronRight, CircleCheck, Clock3, Compass, Heart, Lightbulb, Plus,
+  CircleCheck, Clock3, Compass, Heart, Lightbulb, Plus,
   RefreshCw, Save, Sparkles, Target, TrendingUp, Trophy, Wallet, X,
 } from "lucide-react";
 
@@ -154,7 +154,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
   }).length;
   const currentPeriod = PERIODS.find((item) => item.id === period)!;
   const barAreas = ["Trabalho", "Saúde", "Estudos", "Finanças", "Ministério", "Criatividade", "Relacionamentos", "Pessoal"];
-  const areaStats = barAreas.map((area) => {
+  const areaStats = AREAS.map((area) => {
     const list = periodGoals.filter((goal) => goal.area.toLocaleLowerCase("pt-BR") === area.toLocaleLowerCase("pt-BR"));
     return { area, count: list.length, progress: list.length ? Math.round(list.reduce((sum, item) => sum + item.progress, 0) / list.length) : 0 };
   }).filter((item) => item.count > 0).sort((a, b) => b.progress - a.progress);
@@ -181,7 +181,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
     setShowForm(true);
   }
 
-  async function saveGoal(event: React.FormEvent<HTMLFormElement>) {
+  async function saveGoal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
@@ -235,7 +235,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
         area: goal.area,
         period: goal.period ?? "monthly",
         next_action: goal.next_action ?? null,
-        target_date: datePlusPeriod(goal.target_date || TODAY(), goal.period ?? "monthly"),
+        target_date: datePlusPeriod(goal.target_date && (daysUntil(goal.target_date) ?? -1) >= 0 ? goal.target_date : TODAY(), goal.period ?? "monthly"),
       });
       setNotice("Meta duplicada para o próximo ciclo, começando do zero. ✅");
     } catch (caught) {
@@ -404,7 +404,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
           <label className="goals-form-field">O que você quer alcançar?<input value={draft.title} onChange={(event) => setDraft((value) => ({ ...value, title: event.target.value }))} placeholder="Ex.: fechar 2 projetos de identidade visual" autoFocus required maxLength={120}/></label>
           <div className="goals-form-two">
             <label className="goals-form-field">Área<select value={draft.area} onChange={(event) => setDraft((value) => ({ ...value, area: event.target.value }))}>{AREAS.map((area) => <option key={area} value={area}>{area}</option>)}</select></label>
-            <label className="goals-form-field">Período<select value={draft.period} onChange={(event) => setDraft((value) => ({ ...value, period: event.target.value as GoalPeriod, target_date: value.target_date || defaultTarget(event.target.value as GoalPeriod) }))}>{PERIODS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+            <label className="goals-form-field">Período<select value={draft.period} onChange={(event) => setDraft((value) => ({ ...value, period: event.target.value as GoalPeriod, target_date: defaultTarget(event.target.value as GoalPeriod) }))}>{PERIODS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
           </div>
           <label className="goals-form-field">Prazo final<input type="date" value={draft.target_date ?? ""} onChange={(event) => setDraft((value) => ({ ...value, target_date: event.target.value }))}/><small className="goals-form-hint">Sugestão automática conforme o período escolhido; você pode alterar.</small></label>
           <label className="goals-form-field">Próxima ação <span className="goals-optional">(opcional)</span><textarea value={draft.next_action ?? ""} onChange={(event) => setDraft((value) => ({ ...value, next_action: event.target.value }))} placeholder="Ex.: separar referências e mandar a proposta até sexta" rows={3} maxLength={240}/></label>
