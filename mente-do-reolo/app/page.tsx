@@ -12,6 +12,7 @@ import {
 import { classifyEntry, cleanCaptureTitle, parseAmount, parseDateTime } from "@/lib/classify";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { IntegrationsPanel } from "./integrations-panel";
+import { AgendaView } from "./agenda-view";
 
 type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string };
 type Habit = { id: string | number; title: string; done: boolean; icon: string };
@@ -924,7 +925,9 @@ export default function Page() {
             <article className="card info-card"><span className="eyebrow">Atalhos</span><h2>Resolver rapidinho.</h2><p>Joga o que tá na cabeça. Eu classifico a entrada e mando pra área mais provável.</p><button onClick={()=>openComposer()}>Abrir captura rápida</button></article>
             <article className="card info-card"><span className="eyebrow">Notas recentes</span><h2>O que guardei.</h2>{journal.slice(0,3).map((entry)=><div key={entry.id} className="recent-note"><small>{shortDate(entry.entry_date)}</small><strong>{cleanTitle(entry.title)}</strong></div>)}{journal.length===0&&<p className="muted-small">Suas ideias salvas aparecem aqui.</p>}<button onClick={()=>setActive("Diário")}>Abrir diário</button></article>
           </section>
-        </> : (
+        </> : active==="Agenda" ? (
+          <AgendaView localEvents={events} googleEvents={homeAgenda ?? []} googleConnected={homeAgenda !== null} selectedDate={selectedDate} onSelectDate={setSelectedDate} onAdd={()=>openComposer("Evento: ")} />
+        ) : (
           <section className="module-panel">
             <div className="module-header"><div><span className="eyebrow">MENTE DO REOLO / SUA CENTRAL</span><h1>{active}<span>.</span></h1><p>Seu espaço, do seu jeito. Sem precisar complicar.</p></div><button className="primary" onClick={addPrefillForPage}><Plus size={14}/> Adicionar</button></div>
             {active==="Ajustes"&&<div className="settings-connection"><div className="connection-icon"><Settings size={20}/></div><div><strong>{demoMode?"Banco ainda não conectado":"Supabase conectado"}</strong><p>{demoMode?"Crie o projeto Supabase, execute o schema e configure as duas variáveis na Vercel para que seus registros sejam sincronizados.":"Seus registros são filtrados pela sessão e protegidos por políticas RLS."}</p><a href="https://github.com/reolodesigner/propostacomercial/tree/main/mente-do-reolo/supabase" target="_blank" rel="noreferrer">Abrir schema SQL no GitHub ↗</a></div>{!demoMode&&<button className="secondary" onClick={()=>void signOut()}><LogOut size={14}/> Sair</button>}</div>}
