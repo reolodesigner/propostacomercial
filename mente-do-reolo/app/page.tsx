@@ -1098,6 +1098,10 @@ export default function Page() {
             stress={stress}
             checkinNotes={checkinNotes}
             loading={loadingData}
+            sheetFinanceMetrics={sheetFinanceMetrics}
+            sheetFinanceAdvice={sheetFinanceAdvice}
+            sheetConnected={Boolean(homeSheet)}
+            onOpenIntegrations={() => setActive("Ajustes")}
             integrations={<IntegrationsPanel />}
             accountEmail={user?.email ?? ""}
             onSignOut={() => void signOut()}
