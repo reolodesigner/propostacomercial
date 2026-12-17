@@ -75,7 +75,7 @@ function localNoon(date: Date) {
 function getClock(value: string) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  }).format(value instanceof Date ? value : new Date(value)).split(":").map(Number);
+  }).format(new Date(value)).split(":").map(Number);
   return { hour: parts[0] ?? 0, minute: parts[1] ?? 0 };
 }
 
