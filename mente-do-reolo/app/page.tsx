@@ -887,13 +887,20 @@ export default function Page() {
 
   return (
     <div className="app-shell">
-      <header className="top-nav">
-        <button type="button" className="brand-avatar" onClick={() => setActive("Início")} aria-label="Ir para o início" title="Mente do Reolo"><Image src="/reolo-memoji.webp" alt="" width={36} height={36} priority /></button>
-        <div className="nav-track" aria-label="Navegação principal">
-          {nav.map(({label,icon:Icon})=><button key={label} className={`nav-chip ${active===label?"nav-chip-active":""}`} onClick={()=>setActive(label)}><Icon size={13}/><span>{label}</span></button>)}
+      <aside className="top-nav" aria-label="Navegação principal">
+        <div className="sidebar-brand">
+          <button type="button" className="brand-avatar" onClick={() => setActive("Início")} aria-label="Ir para o início" title="Mente do Reolo"><Image src="/reolo-memoji.webp" alt="" width={36} height={36} priority /></button>
+          <div className="sidebar-brand-copy"><strong>Mente do Reolo</strong><span>Seu espaço, no seu ritmo</span></div>
         </div>
-        <button className="round-icon" onClick={()=>openComposer()} aria-label="Captura rápida" title="Jogar uma tarefa, agenda ou ideia"><Search size={15}/></button>
-      </header>
+        <div className="sidebar-section-label">ESPAÇO PESSOAL</div>
+        <div className="nav-track">
+          {nav.map(({label,icon:Icon})=><button key={label} aria-current={active===label?"page":undefined} className={`nav-chip ${active===label?"nav-chip-active":""}`} onClick={()=>setActive(label)}><Icon size={16}/><span>{label}</span>{active===label&&<span className="nav-active-indicator" />}</button>)}
+        </div>
+        <div className="sidebar-bottom">
+          <button className="sidebar-capture" onClick={()=>openComposer()}><span className="sidebar-capture-icon"><Plus size={16}/></span><span><strong>Captura rápida</strong><small>Uma ideia, tarefa ou nota</small></span><Search size={14}/></button>
+          <div className="sidebar-footnote"><span className="sidebar-status-dot"/><span>Um passo de cada vez.</span><Sparkles size={13}/></div>
+        </div>
+      </aside>
 
       <main className="dashboard">
         {notice&&<div className={`toast-bar ${isError?"toast-error":""}`} role="status"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
