@@ -1298,3 +1298,104 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }
+
+
+/* Refinamento transversal dos módulos: entrada suave, hierarquia e microinterações. */
+@keyframes module-enter {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.997); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes module-item-enter {
+  from { opacity: 0; transform: translate3d(0, 7px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.workspace-screen,
+.agenda-screen,
+.goals-screen {
+  animation: module-enter 380ms var(--motion-ease, cubic-bezier(.22, 1, .36, 1)) both;
+  transform-origin: top center;
+}
+.workspace-screen > *,
+.agenda-screen > *,
+.goals-screen > * {
+  animation: module-item-enter 380ms var(--motion-ease, cubic-bezier(.22, 1, .36, 1)) both;
+}
+.workspace-screen > :nth-child(2),
+.agenda-screen > :nth-child(2),
+.goals-screen > :nth-child(2) { animation-delay: 35ms; }
+.workspace-screen > :nth-child(3),
+.agenda-screen > :nth-child(3),
+.goals-screen > :nth-child(3) { animation-delay: 60ms; }
+.workspace-screen > :nth-child(4),
+.agenda-screen > :nth-child(4),
+.goals-screen > :nth-child(4) { animation-delay: 85ms; }
+.workspace-screen > :nth-child(n+5),
+.agenda-screen > :nth-child(n+5),
+.goals-screen > :nth-child(n+5) { animation-delay: 100ms; }
+
+.workspace-stat,
+.workspace-journal-card,
+.workspace-project-card,
+.workspace-media-card,
+.agenda-calendar-card,
+.agenda-event-card,
+.agenda-selected-item,
+.goals-period-tab,
+.goals-focus-card,
+.goals-insight-card,
+.goals-chart-card,
+.goals-coach-card {
+  transition:
+    transform var(--motion-base, 240ms) var(--motion-ease, cubic-bezier(.22, 1, .36, 1)),
+    box-shadow var(--motion-base, 240ms) var(--motion-ease, cubic-bezier(.22, 1, .36, 1)),
+    border-color var(--motion-base, 240ms) var(--motion-ease, cubic-bezier(.22, 1, .36, 1)),
+    background-color var(--motion-base, 240ms) var(--motion-ease, cubic-bezier(.22, 1, .36, 1));
+}
+.workspace-stat:hover,
+.workspace-journal-card:hover,
+.workspace-project-card:hover,
+.workspace-media-card:hover,
+.agenda-selected-item:hover,
+.goals-insight-card:hover,
+.goals-chart-card:hover,
+.goals-coach-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(35, 45, 55, .055);
+}
+.agenda-event-card:hover { transform: translateY(-1px) scale(1.008); }
+.agenda-filter-chip { transition: color var(--motion-fast, 160ms) ease, background-color var(--motion-fast, 160ms) ease, border-color var(--motion-fast, 160ms) ease, transform var(--motion-fast, 160ms) ease; }
+.agenda-filter-chip:active,
+.goals-period-tab:active { transform: scale(.98); }
+.workspace-modal,
+.goals-form-modal { animation: module-modal-enter 220ms var(--motion-ease, cubic-bezier(.22, 1, .36, 1)) both; }
+@keyframes module-modal-enter {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-screen,
+  .agenda-screen,
+  .goals-screen,
+  .workspace-screen > *,
+  .agenda-screen > *,
+  .goals-screen > *,
+  .workspace-modal,
+  .goals-form-modal {
+    animation: none !important;
+  }
+  .workspace-stat,
+  .workspace-journal-card,
+  .workspace-project-card,
+  .workspace-media-card,
+  .agenda-calendar-card,
+  .agenda-event-card,
+  .agenda-selected-item,
+  .goals-period-tab,
+  .goals-focus-card,
+  .goals-insight-card,
+  .goals-chart-card,
+  .goals-coach-card {
+    transition: none !important;
+    transform: none !important;
+  }
+}
