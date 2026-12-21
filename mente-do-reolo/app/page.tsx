@@ -7,7 +7,7 @@ import {
   Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, CalendarDays,
   Check, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, FileSpreadsheet, Film, Mail, RefreshCw,
   Footprints, GraduationCap, Heart, House, Leaf, ListTodo, LockKeyhole, LogOut,
-  Moon, NotebookPen, Plus, Search, Settings, SlidersHorizontal, Sparkles,
+  Moon, NotebookPen, Plus, Search, Settings, SlidersHorizontal, Sparkles, Eye, EyeOff,
   Target, Utensils, Wallet, WalletCards, X, Zap, BriefcaseBusiness, AlertCircle,
 } from "lucide-react";
 import { classifyEntry, cleanCaptureTitle, parseAmount, parseDateTime } from "@/lib/classify";
@@ -34,15 +34,48 @@ type HomeCalendarEvent = { id: string | number; title: string; starts_at: string
 type SheetFinanceSummary = { balance: number | null; revenue: number | null; withdrawals: number | null; monthlyLimit: number | null };
 type IconType = typeof House;
 
-const nav = [
-  { label: "Início", icon: House }, { label: "Agenda", icon: CalendarDays },
-  { label: "Metas", icon: Target }, { label: "Tarefas", icon: ListTodo },
-  { label: "Saúde", icon: Heart }, { label: "Fitness", icon: Dumbbell },
-  { label: "Nutrição", icon: Utensils }, { label: "Finanças", icon: WalletCards },
-  { label: "Casa", icon: House }, { label: "Diário", icon: NotebookPen },
-  { label: "Estudos", icon: GraduationCap }, { label: "Carreira", icon: BriefcaseBusiness },
-  { label: "Entretenimento", icon: Film }, { label: "Ajustes", icon: Settings },
+const navGroups = [
+  { title: "PLANEJAMENTO", items: [
+    { label: "Hoje", value: "Início", icon: House },
+    { label: "Tarefas", value: "Tarefas", icon: ListTodo },
+    { label: "Agenda", value: "Agenda", icon: CalendarDays },
+    { label: "Metas", value: "Metas", icon: Target },
+  ]},
+  { title: "VIDA", items: [
+    { label: "Saúde", value: "Saúde", icon: Heart },
+    { label: "Fitness", value: "Fitness", icon: Dumbbell },
+    { label: "Nutrição", value: "Nutrição", icon: Utensils },
+    { label: "Finanças", value: "Finanças", icon: WalletCards },
+    { label: "Casa", value: "Casa", icon: House },
+  ]},
+  { title: "ESPAÇO PESSOAL", items: [
+    { label: "Caderno", value: "Diário", icon: NotebookPen },
+    { label: "Estudos", value: "Estudos", icon: GraduationCap },
+    { label: "Carreira", value: "Carreira", icon: BriefcaseBusiness },
+    { label: "Entretenimento", value: "Entretenimento", icon: Film },
+  ]},
+  { title: "SISTEMA", items: [
+    { label: "Ajustes", value: "Ajustes", icon: Settings },
+  ]},
 ];
+const HOME_CARD_GROUPS = [
+  { key: "top-grid", title: "Seu dia", cards: [
+    { id: "greeting", label: "Resumo do dia" }, { id: "habits", label: "Hábitos" }, { id: "mood", label: "Mood" },
+  ]},
+  { key: "home-highlights-grid", title: "Visão conectada", cards: [
+    { id: "inbox", label: "Caixa de entrada" }, { id: "finance", label: "Seu financeiro" }, { id: "upcoming", label: "Compromissos" },
+  ]},
+  { key: "middle-grid", title: "Execução", cards: [
+    { id: "spending", label: "Gastos do mês" }, { id: "tasks", label: "Tarefas" },
+  ]},
+  { key: "bottom-grid", title: "Acompanhamento", cards: [
+    { id: "reading", label: "Leitura e repertório" }, { id: "goals", label: "Metas do mês" }, { id: "calendar", label: "Calendário" },
+  ]},
+  { key: "lower-grid", title: "Atalhos", cards: [
+    { id: "space", label: "Seu espaço" }, { id: "quick-capture", label: "Captura rápida" }, { id: "recent-notes", label: "Notas recentes" },
+  ]},
+];
+const HOME_LAYOUT_KEY = "mente-do-reolo-home-layout-v2";
 
 const saoPauloParts = (value: Date) => {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -242,6 +275,10 @@ const homeEventDateLabel = (value: string) => {
 export default function Page() {
   const demoMode = !isSupabaseConfigured;
   const [active, setActive] = useState("Início");
+  const [homeEditMode, setHomeEditMode] = useState(false);
+  const [homeCardOrder, setHomeCardOrder] = useState<Record<string, string[]>>({});
+  const [hiddenHomeCards, setHiddenHomeCards] = useState<string[]>([]);
+  const [homeLayoutReady, setHomeLayoutReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
@@ -397,6 +434,30 @@ export default function Page() {
     window.history.replaceState({}, "", url.pathname + url.search + url.hash);
   }, []);
 
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(HOME_LAYOUT_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as { order?: Record<string, string[]>; hidden?: string[] };
+        if (parsed.order && typeof parsed.order === "object") setHomeCardOrder(parsed.order);
+        if (Array.isArray(parsed.hidden)) setHiddenHomeCards(parsed.hidden.filter((item) => typeof item === "string"));
+      }
+    } catch {
+      // A falha ao ler preferências locais não bloqueia o planner.
+    } finally {
+      setHomeLayoutReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!homeLayoutReady) return;
+    try {
+      window.localStorage.setItem(HOME_LAYOUT_KEY, JSON.stringify({ order: homeCardOrder, hidden: hiddenHomeCards }));
+    } catch {
+      // As preferências do layout são opcionais.
+    }
+  }, [homeLayoutReady, homeCardOrder, hiddenHomeCards]);
+
   const userId = user?.id;
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !userId) { setLoadingData(false); return; }
@@ -534,6 +595,98 @@ export default function Page() {
     if (supabase) await supabase.auth.signOut();
     setUser(null); setActive("Início");
   }
+
+  function moveHomeCard(groupKey: string, cardId: string, direction: -1 | 1) {
+    const group = HOME_CARD_GROUPS.find((item) => item.key === groupKey);
+    if (!group) return;
+    setHomeCardOrder((current) => {
+      const ids = [...(current[groupKey] ?? group.cards.map((card) => card.id))];
+      const index = ids.indexOf(cardId);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= ids.length) return current;
+      [ids[index], ids[target]] = [ids[target], ids[index]];
+      return { ...current, [groupKey]: ids };
+    });
+  }
+
+  function toggleHomeCard(cardId: string) {
+    setHiddenHomeCards((current) => current.includes(cardId) ? current.filter((id) => id !== cardId) : [...current, cardId]);
+  }
+
+  function restoreHomeLayout() {
+    setHomeCardOrder({});
+    setHiddenHomeCards([]);
+  }
+
+  useEffect(() => {
+    if (active !== "Início" || !homeLayoutReady) return;
+    const attached: Array<{ element: HTMLElement; start: (event: DragEvent) => void; over: (event: DragEvent) => void; drop: (event: DragEvent) => void; end: () => void }> = [];
+    const knownGroups = new Set(HOME_CARD_GROUPS.map((item) => item.key));
+    HOME_CARD_GROUPS.forEach((group) => {
+      const grid = document.querySelector<HTMLElement>("." + group.key);
+      if (!grid) return;
+      const elements = Array.from(grid.querySelectorAll<HTMLElement>("[data-home-card]"));
+      const defaults = group.cards.map((card) => card.id);
+      const saved = homeCardOrder[group.key] ?? defaults;
+      const order = [...saved.filter((id) => defaults.includes(id)), ...defaults.filter((id) => !saved.includes(id))];
+      elements.forEach((element) => {
+        const id = element.dataset.homeCard;
+        if (!id) return;
+        const position = order.indexOf(id);
+        element.style.order = String(position < 0 ? defaults.indexOf(id) : position);
+        element.style.display = hiddenHomeCards.includes(id) ? "none" : "";
+        element.draggable = homeEditMode;
+        element.classList.toggle("home-card-editable", homeEditMode);
+        const start = (event: DragEvent) => {
+          if (!homeEditMode || !event.dataTransfer) return;
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", JSON.stringify({ group: group.key, id }));
+          element.classList.add("home-card-dragging");
+        };
+        const over = (event: DragEvent) => {
+          if (!homeEditMode) return;
+          event.preventDefault();
+          if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+          element.classList.add("home-card-drop-target");
+        };
+        const drop = (event: DragEvent) => {
+          if (!homeEditMode) return;
+          event.preventDefault();
+          element.classList.remove("home-card-drop-target");
+          try {
+            const payload = JSON.parse(event.dataTransfer?.getData("text/plain") ?? "") as { group?: string; id?: string };
+            if (!payload.id || payload.group !== group.key || payload.id === id) return;
+            setHomeCardOrder((current) => {
+              const ids = [...(current[group.key] ?? defaults)];
+              const from = ids.indexOf(payload.id as string);
+              const to = ids.indexOf(id);
+              if (from < 0 || to < 0) return current;
+              ids.splice(to, 0, ...ids.splice(from, 1));
+              return { ...current, [group.key]: ids };
+            });
+          } catch {
+            // Ignora um payload de arraste inválido.
+          }
+        };
+        const end = () => {
+          element.classList.remove("home-card-dragging", "home-card-drop-target");
+        };
+        element.addEventListener("dragstart", start);
+        element.addEventListener("dragover", over);
+        element.addEventListener("drop", drop);
+        element.addEventListener("dragend", end);
+        attached.push({ element, start, over, drop, end });
+      });
+    });
+    return () => attached.forEach(({ element, start, over, drop, end }) => {
+      element.removeEventListener("dragstart", start);
+      element.removeEventListener("dragover", over);
+      element.removeEventListener("drop", drop);
+      element.removeEventListener("dragend", end);
+      element.draggable = false;
+      element.classList.remove("home-card-editable", "home-card-dragging", "home-card-drop-target");
+    });
+  }, [active, homeEditMode, homeCardOrder, hiddenHomeCards, homeLayoutReady]);
 
   async function createPlannerTask(draft: { title: string; category: string; tag: Task["tag"]; due_at: string | null }) {
     const title = draft.title.trim();
@@ -944,7 +1097,12 @@ export default function Page() {
         </div>
         <div className="sidebar-section-label">ESPAÇO PESSOAL</div>
         <div className="nav-track">
-          {nav.map(({label,icon:Icon})=><button key={label} aria-current={active===label?"page":undefined} className={`nav-chip ${active===label?"nav-chip-active":""}`} onClick={()=>setActive(label)}><Icon size={16}/><span>{label}</span>{active===label&&<span className="nav-active-indicator" />}</button>)}
+          {navGroups.map((group) => (
+            <div className="sidebar-nav-group" key={group.title}>
+              <div className="sidebar-group-label">{group.title}</div>
+              {group.items.map(({label, value, icon: Icon}) => <button key={value} aria-current={active===value ? "page" : undefined} className={`nav-chip ${active===value ? "nav-chip-active" : ""}`} onClick={() => setActive(value)} title={label}><Icon size={16}/><span>{label}</span>{active===value && <span className="nav-active-indicator" />}</button>)}
+            </div>
+          ))}
         </div>
         <div className="sidebar-bottom">
           <button className="sidebar-capture" onClick={()=>openComposer()}><span className="sidebar-capture-icon"><Plus size={16}/></span><span><strong>Captura rápida</strong><small>Uma ideia, tarefa ou nota</small></span><Search size={14}/></button>
@@ -958,8 +1116,24 @@ export default function Page() {
         {!demoMode&&loadingData&&<div className="sync-line"><span/> Sincronizando seus dados…</div>}
 
         {active==="Início" ? <>
+          <section className="home-customize-bar">
+            <div className="home-customize-copy"><span className="eyebrow">SEU PLANNER</span><strong>Hoje, sem excesso de informação.</strong><small>Organize o que aparece primeiro para combinar com a sua rotina.</small></div>
+            <button className={homeEditMode ? "primary" : "secondary"} onClick={() => setHomeEditMode((value) => !value)}><SlidersHorizontal size={14}/>{homeEditMode ? "Concluir edição" : "Personalizar cards"}</button>
+            {homeEditMode && <div className="home-card-manager">
+              <div className="home-card-manager-head"><div><strong>Monte sua tela</strong><p>Arraste os cards para reorganizar no computador ou use as setas. As preferências ficam salvas neste navegador.</p></div><button type="button" className="secondary" onClick={restoreHomeLayout}>Restaurar padrão</button></div>
+              <div className="home-card-manager-groups">
+                {HOME_CARD_GROUPS.map((group) => <div className="home-card-manager-group" key={group.key}><span className="home-card-manager-group-title">{group.title}</span>
+                  {group.cards.map((card, index) => { const isHidden = hiddenHomeCards.includes(card.id); const order = homeCardOrder[group.key] ?? group.cards.map((item) => item.id); const position = order.indexOf(card.id); return <div className={"home-card-manager-row" + (isHidden ? " hidden" : "")} key={card.id}>
+                    <button type="button" className="home-card-visibility" onClick={() => toggleHomeCard(card.id)} aria-label={(isHidden ? "Mostrar " : "Ocultar ") + card.label} title={isHidden ? "Mostrar card" : "Ocultar card"}>{isHidden ? <EyeOff size={14}/> : <Eye size={14}/>}</button>
+                    <span>{card.label}</span>
+                    <div><button type="button" onClick={() => moveHomeCard(group.key, card.id, -1)} disabled={position <= 0} aria-label={"Mover " + card.label + " para cima"}>↑</button><button type="button" onClick={() => moveHomeCard(group.key, card.id, 1)} disabled={position < 0 || position >= group.cards.length - 1} aria-label={"Mover " + card.label + " para baixo"}>↓</button></div>
+                  </div>; })}
+                </div>)}
+              </div>
+            </div>}
+          </section>
           <section className="top-grid">
-            <article className="card greet-card">
+            <article data-home-card="greeting" className="card greet-card">
               <div className="greet-head"><h1>{titleCase(new Intl.DateTimeFormat("pt-BR",{weekday:"short",timeZone:"America/Sao_Paulo"}).format(new Date()).replace(".","").slice(0,3))}<span>•</span></h1><div className="date-box"><span>{todayLabel()}</span></div></div>
               <div className="greet-intro">
                 <p className="greet-text">{greeting()}, <strong>Reolo.</strong></p>
@@ -980,7 +1154,7 @@ export default function Page() {
               </div>; })()}
             </article>
 
-            <article className="card habits-card">
+            <article data-home-card="habits" className="card habits-card">
               <div className="card-head"><strong>Hábitos</strong><button onClick={()=>setActive("Saúde")}>Ver tudo <ArrowRight size={12}/></button></div>
               <div className="habits-grid">
                 {habits.slice(0,7).map((habit,index)=>{const Icon=iconForHabit(habit.icon);return <button key={habit.id} className="habit-ring" title={cleanTitle(habit.title)} aria-label={cleanTitle(habit.title)} onClick={()=>void toggleHabit(habit)} disabled={saving}><span className="habit-ring-core" style={{borderColor:habitColors[index%habitColors.length],background:habitColors[index%habitColors.length]+"22"}}><Icon size={19}/></span>{habit.done&&<i><Check size={9}/></i>}</button>;})}
@@ -989,7 +1163,7 @@ export default function Page() {
               <div className="quick-chips"><button onClick={()=>openComposer("Tarefa: ")}>Tarefa</button><button onClick={()=>openComposer("Evento: ")}>Evento</button><button onClick={()=>openComposer("Gasto: ")}>Gasto</button><button onClick={()=>openComposer("Ideia: ")}>Ideia</button></div>
             </article>
 
-            <article className="mood-card">
+            <article data-home-card="mood" className="mood-card">
               <div className="mood-head">
                 <div><strong>Mood</strong><p>Como você está hoje?</p></div>
                 <span>{shortDate(new Date())}</span>
@@ -1031,7 +1205,7 @@ export default function Page() {
           </section>
 
           <section className="home-highlights-grid" aria-label="Resumo conectado do dia">
-            <article className="card home-panel home-mail-panel">
+            <article data-home-card="inbox" className="card home-panel home-mail-panel">
               <div className="home-panel-head">
                 <div className="home-panel-title"><span className="home-panel-icon mail-icon"><Mail size={17}/></span><div><strong>Caixa de entrada</strong><small>Não lidos ou importantes · 24h</small></div></div>
                 <button className="home-panel-refresh" onClick={()=>setHomeDashboardReload((value)=>value+1)} aria-label="Atualizar e-mails, finanças e agenda" title="Atualizar resumo"><RefreshCw size={13}/></button>
@@ -1053,7 +1227,7 @@ export default function Page() {
               </>}
             </article>
 
-            <article className="card home-panel home-finance-panel">
+            <article data-home-card="finance" className="card home-panel home-finance-panel">
               <div className="home-panel-head">
                 <div className="home-panel-title"><span className="home-panel-icon finance-icon"><FileSpreadsheet size={17}/></span><div><strong>Seu financeiro</strong><small>Direto da planilha MEI &amp; pessoal</small></div></div>
                 <button className="home-panel-refresh" onClick={()=>setHomeDashboardReload((value)=>value+1)} aria-label="Atualizar resumo financeiro" title="Atualizar resumo"><RefreshCw size={13}/></button>
@@ -1072,7 +1246,7 @@ export default function Page() {
               </>}
             </article>
 
-            <article className="card home-panel home-agenda-panel">
+            <article data-home-card="upcoming" className="card home-panel home-agenda-panel">
               <div className="home-panel-head">
                 <div className="home-panel-title"><span className="home-panel-icon agenda-icon"><CalendarDays size={17}/></span><div><strong>Próximos compromissos</strong><small>O que vem pela frente · 7 dias</small></div></div>
                 <button className="home-panel-refresh" onClick={()=>setHomeDashboardReload((value)=>value+1)} aria-label="Atualizar agenda" title="Atualizar resumo"><RefreshCw size={13}/></button>
@@ -1092,7 +1266,7 @@ export default function Page() {
           </section>
 
           <section className="middle-grid">
-            <article className="card expense-card">
+            <article data-home-card="spending" className="card expense-card">
               <div className="card-head compact"><strong>Gastos do mês</strong><button onClick={()=>openComposer("Gasto: ")}><Plus size={11}/> Gasto</button></div>
               <div className="money-big">{moneyShort(expenseTotal)} <small>{monthBudget ? "/ "+monthBudget.toLocaleString("pt-BR") : ""}</small></div>
               <div className="expense-bar">{expenseLegend.map(([category,value],index)=><span key={category} style={{width:Math.max(2,value/Math.max(expenseTotal,1)*100)+"%",background:expenseColors[index%expenseColors.length]}} title={category}/>)}</div>
@@ -1101,7 +1275,7 @@ export default function Page() {
               {!demoMode&&<p className="muted-small">Entradas registradas: {money(income)} · saldo do mês: {money(income-expenseTotal)}</p>}
             </article>
 
-            <article className="card tasks-card">
+            <article data-home-card="tasks" className="card tasks-card">
               <div className="tasks-summary"><button className="task-circle" onClick={()=>setActive("Tarefas")} aria-label="Abrir tarefas"><ListTodo size={20}/></button><div className="tasks-number">{taskCount}<strong>Tarefas</strong></div><div className="task-tabs"><button className={!showAllTasks?"selected":""} onClick={()=>setShowAllTasks(false)}>Hoje</button><button className={showAllTasks?"selected":""} onClick={()=>setShowAllTasks(true)}>Todas</button></div><div className="task-summary-tools"><button onClick={()=>openComposer("Tarefa: ")} aria-label="Nova tarefa"><Plus size={13}/></button><button onClick={()=>setActive("Tarefas")} aria-label="Ver tarefas"><ArrowUpRight size={13}/></button></div></div>
               <div className="task-list">{taskList((showAllTasks?tasks:openTasks).slice(0,4))}{(showAllTasks?tasks:openTasks).length===0&&<p className="empty-inline">Tudo em dia por aqui. <button onClick={()=>openComposer("Tarefa: ")}>Adicionar tarefa</button></p>}</div>
               {(showAllTasks?tasks:openTasks).length>4&&<button className="view-more" onClick={()=>setActive("Tarefas")}>Ver todas as tarefas <ArrowRight size={13}/></button>}
@@ -1109,7 +1283,7 @@ export default function Page() {
           </section>
 
           <section className="bottom-grid">
-            <article className="card reading-card">
+            <article data-home-card="reading" className="card reading-card">
               <div className="segmented">{(["Livro","Série","Filme"] as const).map((tab)=><button key={tab} className={bookTab===tab?"active":""} onClick={()=>setBookTab(tab)}>{tab}</button>)}</div>
               <div className="reading-swap"><button aria-label="Anterior" onClick={()=>setBooksIndex((index)=>index-1)}><ChevronLeft size={13}/></button><span>•</span><button aria-label="Próximo" onClick={()=>setBooksIndex((index)=>index+1)}><ChevronRight size={13}/></button></div>
               <h3>{bookTab==="Livro"?bookFallbackTitle:bookTab==="Série"?"The Bear": "Perfect Days"}</h3>
@@ -1118,13 +1292,13 @@ export default function Page() {
               <div className="reading-stats"><strong>{book?.pages??"—"}</strong><span>{book?.progress??0}%</span><span>{book?"em andamento":"sem registro"}</span></div><small className="genre">{book?.genre??"Registre sua próxima leitura nos Estudos"}</small>
             </article>
 
-            <article className="card goal-card">
+            <article data-home-card="goals" className="card goal-card">
               <div className="goal-head"><div><span className="eyebrow">Foco do mês</span><h2>Metas de <em>{monthName}</em></h2></div><div className="goal-meta-top"><span>{goals.filter((goal)=>goal.progress>=100).length}/{goals.length} concluídas</span><button onClick={()=>setActive("Metas")}>Ver metas <ArrowRight size={12}/></button></div></div>
               {goals[0]?<div className="featured-goal"><div className="goal-art"><span>✦</span><small>PLANO<br/>DO MÊS</small></div><div className="goal-detail"><div className="goal-meta"><span>◇ {goals[0].area}</span><small>{goals[0].target_date? "até "+shortDate(goals[0].target_date):"sem prazo"}</small></div><strong>{cleanTitle(goals[0].title)}</strong><div className="goal-progress"><span style={{width:goals[0].progress+"%"}}/></div><div className="goal-bottom"><span>➤ Próxima ação:</span><strong>{goals[0].next_action??"Escolher o próximo passo."}</strong></div></div></div>:<div className="empty-inline">Ainda não tem meta por aqui. <button onClick={()=>openComposer("Meta: ")}>Criar meta</button></div>}
               <button className="goal-add" onClick={()=>openComposer("Meta: ")}><Plus size={12}/> Nova meta</button>
             </article>
 
-            <article className="card calendar-card">
+            <article data-home-card="calendar" className="card calendar-card">
               <div className="calendar-arrows"><button onClick={()=>{const prev=new Date(selectedDate);prev.setDate(prev.getDate()-7);setSelectedDate(prev);}} aria-label="Semana anterior"><ChevronLeft size={15}/></button><button onClick={()=>{const next=new Date(selectedDate);next.setDate(next.getDate()+7);setSelectedDate(next);}} aria-label="Próxima semana"><ChevronRight size={15}/></button></div>
               <div className="week-days">{week.map((date,index)=><button key={date.toISOString()} className={date.toDateString()===selectedDate.toDateString()?"selected":""} onClick={()=>setSelectedDate(date)}><small>{new Intl.DateTimeFormat("pt-BR",{month:"short",timeZone:"America/Sao_Paulo"}).format(date).replace(".","").toUpperCase()}</small><strong>{date.getDate()}</strong><span>{weekdays[date.getDay()]}</span><i className={events.some((event)=>new Date(event.starts_at).toDateString()===date.toDateString())?"event":""}/></button>)}</div>
               <div className="calendar-today"><div><strong>{selectedDate.toDateString()===new Date().toDateString()?"Hoje":longDate(selectedDate).split(" de ")[0]}</strong><span>{selectedEvents.length} compromissos</span></div><button className="add-block" onClick={()=>openComposer("Evento: ")}>+ Bloco</button><button className="agenda-link" onClick={()=>setActive("Agenda")}>Agenda <ArrowRight size={12}/></button></div>
@@ -1133,9 +1307,9 @@ export default function Page() {
           </section>
 
           <section className="lower-grid">
-            <article className="card info-card"><span className="eyebrow">Seu espaço</span><h2>Feito pra sua rotina.</h2><p>Seu trabalho, suas ideias, seus compromissos — tudo num só lugar, sem precisar inventar moda.</p><button onClick={()=>setActive("Ajustes")}>Ver conexão e ajustes</button></article>
-            <article className="card info-card"><span className="eyebrow">Atalhos</span><h2>Resolver rapidinho.</h2><p>Joga o que tá na cabeça. Eu classifico a entrada e mando pra área mais provável.</p><button onClick={()=>openComposer()}>Abrir captura rápida</button></article>
-            <article className="card info-card"><span className="eyebrow">Notas recentes</span><h2>O que guardei.</h2>{journal.slice(0,3).map((entry)=><div key={entry.id} className="recent-note"><small>{shortDate(entry.entry_date)}</small><strong>{cleanTitle(entry.title)}</strong></div>)}{journal.length===0&&<p className="muted-small">Suas ideias salvas aparecem aqui.</p>}<button onClick={()=>setActive("Diário")}>Abrir diário</button></article>
+            <article data-home-card="space" className="card info-card"><span className="eyebrow">Seu espaço</span><h2>Feito pra sua rotina.</h2><p>Seu trabalho, suas ideias, seus compromissos — tudo num só lugar, sem precisar inventar moda.</p><button onClick={()=>setActive("Ajustes")}>Ver conexão e ajustes</button></article>
+            <article data-home-card="quick-capture" className="card info-card"><span className="eyebrow">Atalhos</span><h2>Resolver rapidinho.</h2><p>Joga o que tá na cabeça. Eu classifico a entrada e mando pra área mais provável.</p><button onClick={()=>openComposer()}>Abrir captura rápida</button></article>
+            <article data-home-card="recent-notes" className="card info-card"><span className="eyebrow">Notas recentes</span><h2>O que guardei.</h2>{journal.slice(0,3).map((entry)=><div key={entry.id} className="recent-note"><small>{shortDate(entry.entry_date)}</small><strong>{cleanTitle(entry.title)}</strong></div>)}{journal.length===0&&<p className="muted-small">Suas ideias salvas aparecem aqui.</p>}<button onClick={()=>setActive("Diário")}>Abrir diário</button></article>
           </section>
         </> : active==="Agenda" ? (
           <AgendaView localEvents={events} googleEvents={homeAgenda ?? []} googleConnected={homeAgenda !== null} selectedDate={selectedDate} onSelectDate={setSelectedDate} onAdd={()=>openComposer("Evento: ")} />
