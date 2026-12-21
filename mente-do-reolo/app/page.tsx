@@ -535,6 +535,56 @@ export default function Page() {
     setUser(null); setActive("Início");
   }
 
+  async function createPlannerTask(draft: { title: string; category: string; tag: Task["tag"]; due_at: string | null }) {
+    const title = draft.title.trim();
+    if (!title) throw new Error("Escreva um título para a tarefa.");
+    if (demoMode) {
+      const id = "local-task-" + Date.now();
+      setTasks((current) => [{
+        id, title, tag: draft.tag, when: whenLabel(draft.due_at), done: false,
+        due_at: draft.due_at, category: draft.category || "Pessoal",
+      }, ...current]);
+      return;
+    }
+    if (!supabase || !user) throw new Error("Entre na sua conta para sincronizar a tarefa.");
+    const { data, error } = await supabase.from("tasks").insert({
+      user_id: user.id,
+      title,
+      category: draft.category || "Pessoal",
+      priority: draft.tag,
+      due_at: draft.due_at,
+      completed: false,
+    }).select("*").single();
+    if (error) throw new Error(error.message);
+    setTasks((current) => [{
+      id: data.id, title: data.title, tag: data.priority as Task["tag"],
+      when: whenLabel(data.due_at), done: Boolean(data.completed),
+      due_at: data.due_at, category: data.category,
+    }, ...current]);
+  }
+
+  async function updatePlannerTask(task: Task, updates: Partial<Pick<Task, "title" | "category" | "tag" | "due_at">>) {
+    const nextDueAt = "due_at" in updates ? updates.due_at ?? null : task.due_at ?? null;
+    if (demoMode) {
+      setTasks((current) => current.map((item) => item.id === task.id ? {
+        ...item, ...updates, due_at: nextDueAt, when: whenLabel(nextDueAt),
+      } : item));
+      return;
+    }
+    if (!supabase || !user) throw new Error("Entre na sua conta para atualizar a tarefa.");
+    const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if ("title" in updates) payload.title = updates.title?.trim();
+    if ("category" in updates) payload.category = updates.category;
+    if ("tag" in updates) payload.priority = updates.tag;
+    if ("due_at" in updates) payload.due_at = updates.due_at ?? null;
+    const { data, error } = await supabase.from("tasks").update(payload).eq("id", task.id).eq("user_id", user.id).select("*").single();
+    if (error) throw new Error(error.message);
+    setTasks((current) => current.map((item) => item.id === task.id ? {
+      ...item, title: data.title, category: data.category, tag: data.priority as Task["tag"],
+      done: Boolean(data.completed), due_at: data.due_at, when: whenLabel(data.due_at),
+    } : item));
+  }
+
   async function toggleTask(task: Task) {
     if (demoMode) {
       setTasks((current) => current.map((item) => item.id === task.id ? { ...item, done: !item.done, when: !item.done ? "Feita" : item.when } : item));
@@ -1115,6 +1165,8 @@ export default function Page() {
             accountEmail={user?.email ?? ""}
             onSignOut={() => void signOut()}
             onAddCapture={openComposer}
+            onCreateTask={createPlannerTask}
+            onUpdateTask={updatePlannerTask}
             onToggleTask={toggleTask}
             onToggleHabit={toggleHabit}
             onSaveCheckin={saveWellnessCheckin}
