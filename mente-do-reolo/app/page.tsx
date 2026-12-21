@@ -61,23 +61,23 @@ const navGroups = [
   ]},
 ];
 const HOME_CARD_GROUPS = [
-  { key: "top-grid", title: "Seu dia", cards: [
+  { key: "top-grid", title: "Visão de hoje", cards: [
     { id: "greeting", label: "Resumo do dia" }, { id: "habits", label: "Hábitos" }, { id: "mood", label: "Mood" },
   ]},
+  { key: "middle-grid", title: "Planejamento", cards: [
+    { id: "tasks", label: "Tarefas" }, { id: "spending", label: "Gastos do mês" },
+  ]},
+  { key: "bottom-grid", title: "Calendário e metas", cards: [
+    { id: "calendar", label: "Calendário" }, { id: "goals", label: "Metas do mês" }, { id: "reading", label: "Leitura e repertório" },
+  ]},
   { key: "home-highlights-grid", title: "Visão conectada", cards: [
-    { id: "inbox", label: "Caixa de entrada" }, { id: "finance", label: "Seu financeiro" }, { id: "upcoming", label: "Compromissos" },
-  ]},
-  { key: "middle-grid", title: "Execução", cards: [
-    { id: "spending", label: "Gastos do mês" }, { id: "tasks", label: "Tarefas" },
-  ]},
-  { key: "bottom-grid", title: "Acompanhamento", cards: [
-    { id: "reading", label: "Leitura e repertório" }, { id: "goals", label: "Metas do mês" }, { id: "calendar", label: "Calendário" },
+    { id: "upcoming", label: "Compromissos" }, { id: "finance", label: "Seu financeiro" }, { id: "inbox", label: "Caixa de entrada" },
   ]},
   { key: "lower-grid", title: "Atalhos", cards: [
     { id: "space", label: "Seu espaço" }, { id: "quick-capture", label: "Captura rápida" }, { id: "recent-notes", label: "Notas recentes" },
   ]},
 ];
-const HOME_LAYOUT_KEY = "mente-do-reolo-home-layout-v2";
+const HOME_LAYOUT_KEY = "mente-do-reolo-home-layout-v3";
 
 const saoPauloParts = (value: Date) => {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -634,7 +634,14 @@ export default function Page() {
         const id = element.dataset.homeCard;
         if (!id) return;
         const position = order.indexOf(id);
-        element.style.order = String(position < 0 ? defaults.indexOf(id) : position);
+        const groupOffset: Record<string, number> = {
+          "top-grid": 0,
+          "middle-grid": 10,
+          "bottom-grid": 20,
+          "home-highlights-grid": 30,
+          "lower-grid": 40,
+        };
+        element.style.order = String((groupOffset[group.key] ?? 100) + (position < 0 ? defaults.indexOf(id) : position));
         element.style.display = hiddenHomeCards.includes(id) ? "none" : "";
         element.draggable = homeEditMode;
         element.classList.toggle("home-card-editable", homeEditMode);
@@ -1137,7 +1144,7 @@ export default function Page() {
         </div>
       </aside>
 
-      <main className="dashboard">
+      <main className={active === "Início" ? "dashboard dashboard-home" : "dashboard"}>
         {notice&&<div className={`toast-bar ${isError?"toast-error":""}`} role="status"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
         {demoMode&&<div className="demo-banner"><span className="demo-pill">LOCAL</span><div><strong>Pronto pra usar neste navegador.</strong><p>Suas alterações ficam salvas aqui mesmo. Para acessar os mesmos dados no celular e em outros dispositivos, conecte a sincronização.</p></div><button onClick={()=>setActive("Ajustes")}>Ativar sincronização <ArrowRight size={13}/></button></div>}
         {!demoMode&&loadingData&&<div className="sync-line"><span/> Sincronizando seus dados…</div>}
