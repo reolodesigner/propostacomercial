@@ -79,6 +79,17 @@ const HOME_CARD_GROUPS = [
 ];
 const HOME_LAYOUT_KEY = "mente-do-reolo-home-layout-v3";
 
+const isPreviewShowcaseAllowed = () => {
+  if (typeof window === "undefined") return false;
+  const hostname = window.location.hostname.toLowerCase();
+  const productionHosts = new Set([
+    "mente-do-reolo-app.vercel.app",
+    "mente-do-reolo-app-danielreolo56-9603.vercel.app",
+    "mente-do-reolo-app-git-main-danielreolo56-9603.vercel.app",
+  ]);
+  return hostname.endsWith(".vercel.app") && !productionHosts.has(hostname);
+};
+
 const saoPauloParts = (value: Date) => {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
@@ -275,7 +286,8 @@ const homeEventDateLabel = (value: string) => {
 };
 
 export default function Page() {
-  const demoMode = !isSupabaseConfigured;
+  const [previewDemoMode, setPreviewDemoMode] = useState(false);
+  const demoMode = !isSupabaseConfigured || previewDemoMode;
   const [active, setActive] = useState("Início");
   const [homeEditMode, setHomeEditMode] = useState(false);
   const [homeCardOrder, setHomeCardOrder] = useState<Record<string, string[]>>({});
@@ -323,6 +335,31 @@ export default function Page() {
   const [bookTab, setBookTab] = useState<"Livro" | "Série" | "Filme">("Livro");
   const [showAllTasks, setShowAllTasks] = useState(false);
   const [localSaveReady, setLocalSaveReady] = useState(false);
+
+  // Exibe dados fictícios apenas em deployments de preview explicitamente solicitados.
+  // A produção nunca aceita este modo, mesmo que alguém acrescente ?showcase=1.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("showcase") !== "1" || !isPreviewShowcaseAllowed()) return;
+    setPreviewDemoMode(true);
+    setAuthReady(true);
+    setUser(null);
+    setTasks(demoTasks);
+    setHabits(demoHabits);
+    setEvents(demoEvents);
+    setFinances(demoFinances);
+    setGoals(demoGoals);
+    setJournal(demoJournal);
+    setStudies(demoStudies);
+    setProjects(demoProjects);
+    setWorkouts(demoWorkouts);
+    setNutritionLogs(demoNutritionLogs);
+    setMediaItems(demoMediaItems);
+    setMood(3);
+    setStress(3);
+    setCheckinNotes("");
+    setLoadingData(false);
+  }, []);
 
   // Enquanto o banco não é conectado, mantém os dados deste navegador entre visitas.
   useEffect(() => {
@@ -404,6 +441,11 @@ export default function Page() {
   }
 
   useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("showcase") === "1" && isPreviewShowcaseAllowed()) {
+      setAuthReady(true);
+      return;
+    }
     if (!isSupabaseConfigured || !supabase) { setAuthReady(true); return; }
     let alive = true;
     supabase.auth.getSession().then(({ data, error }) => {
@@ -1071,7 +1113,7 @@ export default function Page() {
   if (isSupabaseConfigured && !authReady) {
     return <main className="auth-shell"><div className="auth-panel"><div className="auth-mark"><Image src="/reolo-memoji.webp" alt="Memoji do Reolo" width={44} height={44} priority /></div><h1>Preparando sua Mente</h1><p>Conferindo sua sessão com segurança.</p></div></main>;
   }
-  if (isSupabaseConfigured && authReady && !user) {
+  if (isSupabaseConfigured && authReady && !user && !demoMode) {
     return <main className="auth-shell"><form className="auth-panel" onSubmit={handleAuth}>
       <div className="auth-mark"><Image src="/reolo-memoji.webp" alt="Memoji do Reolo" width={44} height={44} priority /></div><span className="eyebrow">MENTE DO REOLO</span>
       <h1>{authMode==="login"?"Bora voltar.":"Criar seu acesso."}</h1>
@@ -1146,7 +1188,7 @@ export default function Page() {
 
       <main className={active === "Início" ? "dashboard dashboard-home" : "dashboard"}>
         {notice&&<div className={`toast-bar ${isError?"toast-error":""}`} role="status"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
-        {demoMode&&<div className="demo-banner"><span className="demo-pill">LOCAL</span><div><strong>Pronto pra usar neste navegador.</strong><p>Suas alterações ficam salvas aqui mesmo. Para acessar os mesmos dados no celular e em outros dispositivos, conecte a sincronização.</p></div><button onClick={()=>setActive("Ajustes")}>Ativar sincronização <ArrowRight size={13}/></button></div>}
+        {demoMode&&<div className={`demo-banner ${previewDemoMode?"demo-banner-preview":""}`}><span className="demo-pill">{previewDemoMode?"PRÉVIA":"LOCAL"}</span><div><strong>{previewDemoMode?"Prévia interativa com dados fictícios.":"Pronto pra usar neste navegador."}</strong><p>{previewDemoMode?"Esta versão serve para revisar a interface. As alterações ficam apenas neste navegador e não acessam seu banco de dados.":"Suas alterações ficam salvas aqui mesmo. Para acessar os mesmos dados no celular e em outros dispositivos, conecte a sincronização."}</p></div>{previewDemoMode?<button onClick={()=>{const url=new URL(window.location.href);url.searchParams.delete("showcase");window.location.assign(url.toString());}}>Sair da prévia <ArrowRight size={13}/></button>:<button onClick={()=>setActive("Ajustes")}>Ativar sincronização <ArrowRight size={13}/></button>}</div>}
         {!demoMode&&loadingData&&<div className="sync-line"><span/> Sincronizando seus dados…</div>}
 
         {active==="Início" ? <>
