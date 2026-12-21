@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   CalendarDays, ChevronLeft, ChevronRight, Clock3, Plus,
-  RefreshCw, ExternalLink, CircleDot,
+  RefreshCw, ExternalLink, CircleDot, X, Check,
 } from "lucide-react";
 
 type LocalEvent = {
@@ -50,7 +50,7 @@ type AgendaViewProps = {
   googleConnected: boolean;
   selectedDate: Date;
   onSelectDate: (date: Date) => void;
-  onAdd: () => void;
+  onCreateEvent: (draft: { title: string; category: string; starts_at: string; ends_at: string | null; notes: string | null }) => void | Promise<void>;
 };
 
 const START_HOUR = 6;
@@ -175,10 +175,15 @@ function assignLanes(dayEvents: AgendaEvent[]): PlacedEvent[] {
 }
 
 export function AgendaView({
-  localEvents, googleEvents, googleConnected, selectedDate, onSelectDate, onAdd,
+  localEvents, googleEvents, googleConnected, selectedDate, onSelectDate, onCreateEvent,
 }: AgendaViewProps) {
   const [filter, setFilter] = useState("Todas");
   const [viewMode, setViewMode] = useState<"Semana" | "Mês">("Semana");
+  const [showEventForm, setShowEventForm] = useState(false);
+  const [eventSaving, setEventSaving] = useState(false);
+  const [eventError, setEventError] = useState("");
+  const [eventSuccess, setEventSuccess] = useState("");
+  const [eventDraft, setEventDraft] = useState({ title: "", category: "Pessoal", date: dateKey(selectedDate), start: "09:00", end: "10:00", notes: "" });
   const week = useMemo(() => {
     const selected = localNoon(selectedDate);
     const mondayOffset = (selected.getDay() + 6) % 7;
@@ -243,6 +248,41 @@ export function AgendaView({
   const firstDate = week[0];
   const lastDate = week[6];
 
+  function openEventForm() {
+    setEventDraft({ title: "", category: filter !== "Todas" ? filter : "Pessoal", date: dateKey(selectedDate), start: "09:00", end: "10:00", notes: "" });
+    setEventError("");
+    setEventSuccess("");
+    setShowEventForm(true);
+  }
+
+  async function submitEvent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const title = eventDraft.title.trim();
+    if (!title) { setEventError("Dê um nome para o compromisso."); return; }
+    if (!eventDraft.date || !eventDraft.start || !eventDraft.end) { setEventError("Escolha a data, o início e o término."); return; }
+    if (eventDraft.end <= eventDraft.start) { setEventError("O término precisa ser depois do horário de início."); return; }
+    const startsAt = new Date(eventDraft.date + "T" + eventDraft.start + ":00-03:00");
+    const endsAt = new Date(eventDraft.date + "T" + eventDraft.end + ":00-03:00");
+    if (!Number.isFinite(startsAt.getTime()) || !Number.isFinite(endsAt.getTime())) { setEventError("Confira a data e os horários."); return; }
+    setEventSaving(true);
+    setEventError("");
+    try {
+      await onCreateEvent({
+        title,
+        category: eventDraft.category,
+        starts_at: startsAt.toISOString(),
+        ends_at: endsAt.toISOString(),
+        notes: eventDraft.notes.trim() || null,
+      });
+      setEventSuccess("Compromisso adicionado à sua agenda.");
+      setShowEventForm(false);
+    } catch (caught) {
+      setEventError(caught instanceof Error ? caught.message : "Não consegui salvar o compromisso.");
+    } finally {
+      setEventSaving(false);
+    }
+  }
+
   const moveWeek = (days: number) => {
     const next = localNoon(selectedDate);
     if (viewMode === "Mês") next.setMonth(next.getMonth() + (days < 0 ? -1 : 1));
@@ -262,7 +302,7 @@ export function AgendaView({
           <button className="secondary agenda-refresh" onClick={() => onSelectDate(localNoon(selectedDate))} title="Atualizar visualização">
             <RefreshCw size={14}/> Atualizar
           </button>
-          <button className="primary agenda-new-button" onClick={onAdd}><Plus size={14}/> Novo compromisso</button>
+          <button className="primary agenda-new-button" onClick={openEventForm}><Plus size={14}/> Novo compromisso</button>
         </div>
       </header>
 
@@ -424,6 +464,25 @@ export function AgendaView({
         )}
       </section>
 
+      {eventSuccess && <div className="workspace-notice agenda-created-notice"><Check size={14}/><span>{eventSuccess}</span><button onClick={() => setEventSuccess("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
+
+      {showEventForm && <div className="workspace-modal-backdrop agenda-event-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !eventSaving) setShowEventForm(false); }}>
+        <form className="workspace-modal agenda-event-modal" onSubmit={submitEvent}>
+          <div className="workspace-modal-head"><div><span className="eyebrow">AGENDA / NOVO COMPROMISSO</span><h2>Vamos marcar.</h2><p>Defina quando acontece e guarde um contexto rápido se precisar.</p></div><button type="button" onClick={() => { if (!eventSaving) setShowEventForm(false); }} aria-label="Fechar"><X size={16}/></button></div>
+          <label className="agenda-event-field agenda-event-title-field">Nome do compromisso<input autoFocus maxLength={160} value={eventDraft.title} onChange={(event) => setEventDraft((current) => ({ ...current, title: event.target.value }))} placeholder="Ex.: reunião de briefing, treino, estudo..." required/></label>
+          <div className="agenda-event-form-grid">
+            <label className="agenda-event-field">Categoria<select value={eventDraft.category} onChange={(event) => setEventDraft((current) => ({ ...current, category: event.target.value }))}>{["Pessoal","Trabalho","Ministério","Estudos","Saúde","Finanças"].map((category) => <option key={category}>{category}</option>)}</select></label>
+            <label className="agenda-event-field">Data<input type="date" value={eventDraft.date} onChange={(event) => setEventDraft((current) => ({ ...current, date: event.target.value }))} required/></label>
+            <label className="agenda-event-field">Começa às<input type="time" value={eventDraft.start} onChange={(event) => setEventDraft((current) => ({ ...current, start: event.target.value }))} required/></label>
+            <label className="agenda-event-field">Termina às<input type="time" value={eventDraft.end} onChange={(event) => setEventDraft((current) => ({ ...current, end: event.target.value }))} required/></label>
+          </div>
+          <label className="agenda-event-field agenda-event-notes-field">Notas <span>(opcional)</span><textarea maxLength={600} rows={3} value={eventDraft.notes} onChange={(event) => setEventDraft((current) => ({ ...current, notes: event.target.value }))} placeholder="Local, materiais, preparação ou contexto..."/></label>
+          <div className="agenda-event-note"><CalendarDays size={14}/><span>O compromisso será salvo na Mente do Reolo e aparecerá no calendário na data escolhida.</span></div>
+          {eventError && <div className="task-planner-error">{eventError}</div>}
+          <div className="workspace-modal-actions"><button type="button" className="secondary" onClick={() => setShowEventForm(false)} disabled={eventSaving}>Cancelar</button><button type="submit" className="primary" disabled={eventSaving || !eventDraft.title.trim()}>{eventSaving ? "Salvando…" : "Salvar compromisso"}</button></div>
+        </form>
+      </div>}
+
       <section className="agenda-selected-day card">
         <div className="agenda-selected-heading">
           <div className="agenda-selected-icon"><CalendarDays size={17}/></div>
@@ -442,7 +501,7 @@ export function AgendaView({
             ))}
           </div>
         ) : (
-          <div className="agenda-selected-empty"><CalendarDays size={22}/><div><strong>Nenhum compromisso neste dia.</strong><p>Esse espaço está livre por enquanto. Pode ser descanso, foco ou uma boa hora para planejar.</p></div><button className="secondary" onClick={onAdd}><Plus size={13}/> Adicionar compromisso</button></div>
+          <div className="agenda-selected-empty"><CalendarDays size={22}/><div><strong>Nenhum compromisso neste dia.</strong><p>Esse espaço está livre por enquanto. Pode ser descanso, foco ou uma boa hora para planejar.</p></div><button className="secondary" onClick={openEventForm}><Plus size={13}/> Adicionar compromisso</button></div>
         )}
       </section>
     </section>
