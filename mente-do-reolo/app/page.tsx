@@ -16,6 +16,7 @@ import { IntegrationsPanel } from "./integrations-panel";
 import { AgendaView } from "./agenda-view";
 import { GoalsView, type GoalDraft, type GoalRow, type GoalUpdate } from "./goals-view";
 import { WorkspacePages } from "./workspace-pages";
+import { RoutineTemplates } from "./routine-templates";
 
 type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string };
 type Habit = { id: string | number; title: string; done: boolean; icon: string };
@@ -38,6 +39,7 @@ const navGroups = [
   { title: "PLANEJAMENTO", items: [
     { label: "Hoje", value: "Início", icon: House },
     { label: "Tarefas", value: "Tarefas", icon: ListTodo },
+    { label: "Rotinas", value: "Rotinas", icon: Clock3 },
     { label: "Agenda", value: "Agenda", icon: CalendarDays },
     { label: "Metas", value: "Metas", icon: Target },
   ]},
@@ -1310,7 +1312,9 @@ export default function Page() {
             <article data-home-card="quick-capture" className="card info-card"><span className="eyebrow">Atalhos</span><h2>Resolver rapidinho.</h2><p>Joga o que tá na cabeça. Eu classifico a entrada e mando pra área mais provável.</p><button onClick={()=>openComposer()}>Abrir captura rápida</button></article>
             <article data-home-card="recent-notes" className="card info-card"><span className="eyebrow">Notas recentes</span><h2>O que guardei.</h2>{journal.slice(0,3).map((entry)=><div key={entry.id} className="recent-note"><small>{shortDate(entry.entry_date)}</small><strong>{cleanTitle(entry.title)}</strong></div>)}{journal.length===0&&<p className="muted-small">Suas ideias salvas aparecem aqui.</p>}<button onClick={()=>setActive("Diário")}>Abrir diário</button></article>
           </section>
-        </> : active==="Agenda" ? (
+        </> : active==="Rotinas" ? (
+          <RoutineTemplates onCreateTask={createPlannerTask} />
+        ) : active==="Agenda" ? (
           <AgendaView localEvents={events} googleEvents={homeAgenda ?? []} googleConnected={homeAgenda !== null} selectedDate={selectedDate} onSelectDate={setSelectedDate} onAdd={()=>openComposer("Evento: ")} />
         ) : active==="Metas" ? (
           <GoalsView goals={goals} loading={loadingData} onCreate={createGoal} onUpdate={updateGoal} />
