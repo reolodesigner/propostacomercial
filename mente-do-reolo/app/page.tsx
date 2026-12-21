@@ -20,7 +20,7 @@ import { RoutineTemplates } from "./routine-templates";
 
 type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string };
 type Habit = { id: string | number; title: string; done: boolean; icon: string };
-type EventRow = { id: string | number; title: string; category: string; starts_at: string; notes?: string | null };
+type EventRow = { id: string | number; title: string; category: string; starts_at: string; ends_at?: string | null; notes?: string | null };
 type FinanceRow = { id: string | number; title: string; kind: "entrada" | "saida"; category: string; amount: number | string; occurred_on: string; notes?: string | null };
 type JournalRow = { id: string | number; title: string; body: string; mood?: string | null; entry_date: string; kind?: string };
 type StudyRow = { id: string | number; title: string; kind: string; status: string; progress: number; notes?: string | null };
@@ -689,6 +689,32 @@ export default function Page() {
     });
   }, [active, homeEditMode, homeCardOrder, hiddenHomeCards, homeLayoutReady]);
 
+  async function createPlannerEvent(entry: { title: string; category: string; starts_at: string; ends_at: string | null; notes: string | null }) {
+    const title = entry.title.trim();
+    if (!title) throw new Error("Dê um nome para o compromisso.");
+    if (new Date(entry.ends_at ?? entry.starts_at).getTime() <= new Date(entry.starts_at).getTime()) {
+      throw new Error("O término precisa ser depois do horário de início.");
+    }
+    if (demoMode) {
+      setEvents((current) => [{ ...entry, id: "local-event-" + Date.now(), title }, ...current]);
+      return;
+    }
+    if (!supabase || !user) throw new Error("Entre na sua conta para sincronizar o compromisso.");
+    const { data, error } = await supabase.from("events").insert({
+      user_id: user.id,
+      title,
+      category: entry.category || "Pessoal",
+      starts_at: entry.starts_at,
+      ends_at: entry.ends_at,
+      notes: entry.notes,
+    }).select("*").single();
+    if (error) throw new Error(error.message);
+    setEvents((current) => [{
+      id: data.id, title: data.title, category: data.category, starts_at: data.starts_at,
+      ends_at: data.ends_at, notes: data.notes,
+    }, ...current]);
+  }
+
   async function createPlannerTask(draft: { title: string; category: string; tag: Task["tag"]; due_at: string | null }) {
     const title = draft.title.trim();
     if (!title) throw new Error("Escreva um título para a tarefa.");
@@ -1315,7 +1341,7 @@ export default function Page() {
         </> : active==="Rotinas" ? (
           <RoutineTemplates onCreateTask={createPlannerTask} />
         ) : active==="Agenda" ? (
-          <AgendaView localEvents={events} googleEvents={homeAgenda ?? []} googleConnected={homeAgenda !== null} selectedDate={selectedDate} onSelectDate={setSelectedDate} onAdd={()=>openComposer("Evento: ")} />
+          <AgendaView localEvents={events} googleEvents={homeAgenda ?? []} googleConnected={homeAgenda !== null} selectedDate={selectedDate} onSelectDate={setSelectedDate} onCreateEvent={createPlannerEvent} />
         ) : active==="Metas" ? (
           <GoalsView goals={goals} loading={loadingData} onCreate={createGoal} onUpdate={updateGoal} />
         ) : ["Tarefas","Saúde","Fitness","Nutrição","Finanças","Casa","Diário","Estudos","Carreira","Entretenimento","Ajustes"].includes(active) ? (
