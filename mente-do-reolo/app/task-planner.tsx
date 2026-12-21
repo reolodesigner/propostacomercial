@@ -2,8 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import {
-  ArrowLeft, ArrowRight, CalendarDays, CalendarPlus, Check, ChevronDown,
-  ChevronLeft, ChevronRight, Circle, CircleCheck, Clock3, Inbox, ListTodo,
+  CalendarDays, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, Inbox, ListTodo,
   Pencil, Plus, Search, Sparkles, Target, X,
 } from "lucide-react";
 
@@ -86,14 +85,15 @@ function formatDue(value?: string | null) {
   const key = localDateKey(value);
   const offset = dayOffset(key);
   const clock = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
-  if (offset === 0) return "Hoje" + (value.includes("T") ? " · " + clock : "");
-  if (offset === 1) return "Amanhã" + (value.includes("T") ? " · " + clock : "");
+  const hasTime = clock !== "00:00";
+  if (offset === 0) return "Hoje" + (hasTime ? " · " + clock : "");
+  if (offset === 1) return "Amanhã" + (hasTime ? " · " + clock : "");
   if (offset < 0) return "Atrasada · " + formatDay(key);
-  return formatDay(key) + (value.includes("T") ? " · " + clock : "");
+  return formatDay(key) + (hasTime ? " · " + clock : "");
 }
 function dueIso(date: string, time: string) {
   if (!date) return null;
-  return new Date(date + "T" + (time || "12:00") + ":00-03:00").toISOString();
+  return new Date(date + "T" + (time || "00:00") + ":00-03:00").toISOString();
 }
 function monthLabel(key: string) {
   return new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }).format(dateFromKey(key));
