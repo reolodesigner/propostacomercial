@@ -68,6 +68,10 @@ function dateKey(value: Date | string) {
   return get("year") + "-" + get("month") + "-" + get("day");
 }
 
+function formatDateForAria(date: Date) {
+  return new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }).format(date);
+}
+
 function localNoon(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0, 0);
 }
@@ -174,6 +178,7 @@ export function AgendaView({
   localEvents, googleEvents, googleConnected, selectedDate, onSelectDate, onAdd,
 }: AgendaViewProps) {
   const [filter, setFilter] = useState("Todas");
+  const [viewMode, setViewMode] = useState<"Semana" | "Mês">("Semana");
   const week = useMemo(() => {
     const selected = localNoon(selectedDate);
     const mondayOffset = (selected.getDay() + 6) % 7;
@@ -225,12 +230,23 @@ export function AgendaView({
   const todayKey = dateKey(new Date());
   const weekdayNames = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"];
   const monthLabel = formatRange(week);
+  const selectedMonthLabel = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }).format(selectedDate);
+  const monthDays = useMemo(() => {
+    const first = localNoon(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1, 12));
+    first.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+    return Array.from({ length: 42 }, (_, index) => {
+      const day = localNoon(first);
+      day.setDate(first.getDate() + index);
+      return day;
+    });
+  }, [selectedDate]);
   const firstDate = week[0];
   const lastDate = week[6];
 
   const moveWeek = (days: number) => {
     const next = localNoon(selectedDate);
-    next.setDate(next.getDate() + days);
+    if (viewMode === "Mês") next.setMonth(next.getMonth() + (days < 0 ? -1 : 1));
+    else next.setDate(next.getDate() + days);
     onSelectDate(next);
   };
 
@@ -256,7 +272,11 @@ export function AgendaView({
             <button className="agenda-icon-button" onClick={() => moveWeek(-7)} aria-label="Semana anterior"><ChevronLeft size={16}/></button>
             <button className="agenda-today-button" onClick={() => onSelectDate(localNoon(new Date()))}>Hoje</button>
             <button className="agenda-icon-button" onClick={() => moveWeek(7)} aria-label="Próxima semana"><ChevronRight size={16}/></button>
-            <strong className="agenda-range-label">{monthLabel}</strong>
+            <strong className="agenda-range-label">{viewMode === "Mês" ? selectedMonthLabel : monthLabel}</strong>
+          </div>
+          <div className="agenda-view-toggle" role="group" aria-label="Visualização do calendário">
+            <button type="button" className={viewMode === "Semana" ? "active" : ""} onClick={() => setViewMode("Semana")} aria-pressed={viewMode === "Semana"}>Semana</button>
+            <button type="button" className={viewMode === "Mês" ? "active" : ""} onClick={() => setViewMode("Mês")} aria-pressed={viewMode === "Mês"}>Mês</button>
           </div>
           <div className="agenda-count-pill"><CalendarDays size={14}/>{filteredEvents.length} {filteredEvents.length === 1 ? "compromisso salvo" : "compromissos salvos"}</div>
         </div>
@@ -274,9 +294,11 @@ export function AgendaView({
           <span className="agenda-live-dot"/>
           {googleConnected ? "Compromissos da central + consulta ao Google Agenda" : "Compromissos salvos na central"}
           <span className="agenda-source-separator">·</span>
-          Semana de {new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" }).format(firstDate).replace(".", "")} a {new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" }).format(lastDate).replace(".", "")}
+          {viewMode === "Semana" ? <>Semana de {new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" }).format(firstDate).replace(".", "")} a {new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" }).format(lastDate).replace(".", "")}</> : <>Mês de {selectedMonthLabel}</>}
         </div>
 
+        {viewMode === "Semana" ? (
+          <>
         <div className="agenda-week-scroll">
           <div className="agenda-week-header">
             <div className="agenda-time-spacer"/>
@@ -363,6 +385,43 @@ export function AgendaView({
           <span><span className="agenda-live-dot"/>{googleConnected ? "Google Agenda consultado" : "Agenda da Mente do Reolo"}</span>
           <span>Escolha um dia para ver os detalhes abaixo.</span>
         </div>
+
+          </>
+        ) : (
+          <div className="agenda-month-view">
+            <div className="agenda-month-weekdays">{weekdayNames.map((day) => <span key={day}>{day}</span>)}</div>
+            <div className="agenda-month-grid">
+              {monthDays.map((day) => {
+                const key = dateKey(day);
+                const dayEvents = filteredEvents.filter((event) => dateKey(event.starts_at) === key);
+                const inMonth = day.getMonth() === selectedDate.getMonth();
+                const isToday = key === todayKey;
+                const isSelected = key === selectedKey;
+                return (
+                  <button
+                    type="button"
+                    key={key}
+                    className={"agenda-month-day" + (!inMonth ? " outside" : "") + (isToday ? " is-today" : "") + (isSelected ? " is-selected" : "")}
+                    onClick={() => onSelectDate(localNoon(day))}
+                    aria-pressed={isSelected}
+                    aria-label={formatDateForAria(day) + (dayEvents.length ? ", " + dayEvents.length + " compromissos" : "")}
+                  >
+                    <span className="agenda-month-day-number">{day.getDate()}</span>
+                    <span className="agenda-month-events">
+                      {dayEvents.slice(0, 2).map((event) => <i key={event.id} className={categoryClass(event.category)} title={event.title}>{event.title}</i>)}
+                      {dayEvents.length > 2 && <small>+{dayEvents.length - 2} mais</small>}
+                    </span>
+                    {dayEvents.length > 0 && <span className="agenda-month-count">{dayEvents.length}</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="agenda-footer-note">
+              <span><span className="agenda-live-dot"/>{googleConnected ? "Google Agenda consultado" : "Agenda da Mente do Reolo"}</span>
+              <span>Selecione um dia para ver os compromissos e detalhes abaixo.</span>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="agenda-selected-day card">
