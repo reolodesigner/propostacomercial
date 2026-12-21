@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   CalendarDays, ChevronLeft, ChevronRight, Clock3, Plus,
-  RefreshCw, ExternalLink, CircleDot,
+  RefreshCw, ExternalLink, CircleDot, X, Check,
 } from "lucide-react";
 
 type LocalEvent = {
@@ -50,7 +50,7 @@ type AgendaViewProps = {
   googleConnected: boolean;
   selectedDate: Date;
   onSelectDate: (date: Date) => void;
-  onAdd: () => void;
+  onCreateEvent: (draft: { title: string; category: string; starts_at: string; ends_at: string | null; notes: string | null }) => void | Promise<void>;
 };
 
 const START_HOUR = 6;
@@ -66,6 +66,10 @@ function dateKey(value: Date | string) {
   }).formatToParts(date);
   const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "00";
   return get("year") + "-" + get("month") + "-" + get("day");
+}
+
+function formatDateForAria(date: Date) {
+  return new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }).format(date);
 }
 
 function localNoon(date: Date) {
@@ -171,9 +175,15 @@ function assignLanes(dayEvents: AgendaEvent[]): PlacedEvent[] {
 }
 
 export function AgendaView({
-  localEvents, googleEvents, googleConnected, selectedDate, onSelectDate, onAdd,
+  localEvents, googleEvents, googleConnected, selectedDate, onSelectDate, onCreateEvent,
 }: AgendaViewProps) {
   const [filter, setFilter] = useState("Todas");
+  const [viewMode, setViewMode] = useState<"Semana" | "Mês">("Semana");
+  const [showEventForm, setShowEventForm] = useState(false);
+  const [eventSaving, setEventSaving] = useState(false);
+  const [eventError, setEventError] = useState("");
+  const [eventSuccess, setEventSuccess] = useState("");
+  const [eventDraft, setEventDraft] = useState({ title: "", category: "Pessoal", date: dateKey(selectedDate), start: "09:00", end: "10:00", notes: "" });
   const week = useMemo(() => {
     const selected = localNoon(selectedDate);
     const mondayOffset = (selected.getDay() + 6) % 7;
@@ -225,12 +235,58 @@ export function AgendaView({
   const todayKey = dateKey(new Date());
   const weekdayNames = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"];
   const monthLabel = formatRange(week);
+  const selectedMonthLabel = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }).format(selectedDate);
+  const monthDays = useMemo(() => {
+    const first = localNoon(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1, 12));
+    first.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+    return Array.from({ length: 42 }, (_, index) => {
+      const day = localNoon(first);
+      day.setDate(first.getDate() + index);
+      return day;
+    });
+  }, [selectedDate]);
   const firstDate = week[0];
   const lastDate = week[6];
 
+  function openEventForm() {
+    setEventDraft({ title: "", category: filter !== "Todas" ? filter : "Pessoal", date: dateKey(selectedDate), start: "09:00", end: "10:00", notes: "" });
+    setEventError("");
+    setEventSuccess("");
+    setShowEventForm(true);
+  }
+
+  async function submitEvent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const title = eventDraft.title.trim();
+    if (!title) { setEventError("Dê um nome para o compromisso."); return; }
+    if (!eventDraft.date || !eventDraft.start || !eventDraft.end) { setEventError("Escolha a data, o início e o término."); return; }
+    if (eventDraft.end <= eventDraft.start) { setEventError("O término precisa ser depois do horário de início."); return; }
+    const startsAt = new Date(eventDraft.date + "T" + eventDraft.start + ":00-03:00");
+    const endsAt = new Date(eventDraft.date + "T" + eventDraft.end + ":00-03:00");
+    if (!Number.isFinite(startsAt.getTime()) || !Number.isFinite(endsAt.getTime())) { setEventError("Confira a data e os horários."); return; }
+    setEventSaving(true);
+    setEventError("");
+    try {
+      await onCreateEvent({
+        title,
+        category: eventDraft.category,
+        starts_at: startsAt.toISOString(),
+        ends_at: endsAt.toISOString(),
+        notes: eventDraft.notes.trim() || null,
+      });
+      setEventSuccess("Compromisso adicionado à sua agenda.");
+      setShowEventForm(false);
+    } catch (caught) {
+      setEventError(caught instanceof Error ? caught.message : "Não consegui salvar o compromisso.");
+    } finally {
+      setEventSaving(false);
+    }
+  }
+
   const moveWeek = (days: number) => {
     const next = localNoon(selectedDate);
-    next.setDate(next.getDate() + days);
+    if (viewMode === "Mês") next.setMonth(next.getMonth() + (days < 0 ? -1 : 1));
+    else next.setDate(next.getDate() + days);
     onSelectDate(next);
   };
 
@@ -246,7 +302,7 @@ export function AgendaView({
           <button className="secondary agenda-refresh" onClick={() => onSelectDate(localNoon(selectedDate))} title="Atualizar visualização">
             <RefreshCw size={14}/> Atualizar
           </button>
-          <button className="primary agenda-new-button" onClick={onAdd}><Plus size={14}/> Novo compromisso</button>
+          <button className="primary agenda-new-button" onClick={openEventForm}><Plus size={14}/> Novo compromisso</button>
         </div>
       </header>
 
@@ -256,7 +312,11 @@ export function AgendaView({
             <button className="agenda-icon-button" onClick={() => moveWeek(-7)} aria-label="Semana anterior"><ChevronLeft size={16}/></button>
             <button className="agenda-today-button" onClick={() => onSelectDate(localNoon(new Date()))}>Hoje</button>
             <button className="agenda-icon-button" onClick={() => moveWeek(7)} aria-label="Próxima semana"><ChevronRight size={16}/></button>
-            <strong className="agenda-range-label">{monthLabel}</strong>
+            <strong className="agenda-range-label">{viewMode === "Mês" ? selectedMonthLabel : monthLabel}</strong>
+          </div>
+          <div className="agenda-view-toggle" role="group" aria-label="Visualização do calendário">
+            <button type="button" className={viewMode === "Semana" ? "active" : ""} onClick={() => setViewMode("Semana")} aria-pressed={viewMode === "Semana"}>Semana</button>
+            <button type="button" className={viewMode === "Mês" ? "active" : ""} onClick={() => setViewMode("Mês")} aria-pressed={viewMode === "Mês"}>Mês</button>
           </div>
           <div className="agenda-count-pill"><CalendarDays size={14}/>{filteredEvents.length} {filteredEvents.length === 1 ? "compromisso salvo" : "compromissos salvos"}</div>
         </div>
@@ -274,9 +334,11 @@ export function AgendaView({
           <span className="agenda-live-dot"/>
           {googleConnected ? "Compromissos da central + consulta ao Google Agenda" : "Compromissos salvos na central"}
           <span className="agenda-source-separator">·</span>
-          Semana de {new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" }).format(firstDate).replace(".", "")} a {new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" }).format(lastDate).replace(".", "")}
+          {viewMode === "Semana" ? <>Semana de {new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" }).format(firstDate).replace(".", "")} a {new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" }).format(lastDate).replace(".", "")}</> : <>Mês de {selectedMonthLabel}</>}
         </div>
 
+        {viewMode === "Semana" ? (
+          <>
         <div className="agenda-week-scroll">
           <div className="agenda-week-header">
             <div className="agenda-time-spacer"/>
@@ -363,7 +425,63 @@ export function AgendaView({
           <span><span className="agenda-live-dot"/>{googleConnected ? "Google Agenda consultado" : "Agenda da Mente do Reolo"}</span>
           <span>Escolha um dia para ver os detalhes abaixo.</span>
         </div>
+
+          </>
+        ) : (
+          <div className="agenda-month-view">
+            <div className="agenda-month-weekdays">{weekdayNames.map((day) => <span key={day}>{day}</span>)}</div>
+            <div className="agenda-month-grid">
+              {monthDays.map((day) => {
+                const key = dateKey(day);
+                const dayEvents = filteredEvents.filter((event) => dateKey(event.starts_at) === key);
+                const inMonth = day.getMonth() === selectedDate.getMonth();
+                const isToday = key === todayKey;
+                const isSelected = key === selectedKey;
+                return (
+                  <button
+                    type="button"
+                    key={key}
+                    className={"agenda-month-day" + (!inMonth ? " outside" : "") + (isToday ? " is-today" : "") + (isSelected ? " is-selected" : "")}
+                    onClick={() => onSelectDate(localNoon(day))}
+                    aria-pressed={isSelected}
+                    aria-label={formatDateForAria(day) + (dayEvents.length ? ", " + dayEvents.length + " compromissos" : "")}
+                  >
+                    <span className="agenda-month-day-number">{day.getDate()}</span>
+                    <span className="agenda-month-events">
+                      {dayEvents.slice(0, 2).map((event) => <i key={event.id} className={categoryClass(event.category)} title={event.title}>{event.title}</i>)}
+                      {dayEvents.length > 2 && <small>+{dayEvents.length - 2} mais</small>}
+                    </span>
+                    {dayEvents.length > 0 && <span className="agenda-month-count">{dayEvents.length}</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="agenda-footer-note">
+              <span><span className="agenda-live-dot"/>{googleConnected ? "Google Agenda consultado" : "Agenda da Mente do Reolo"}</span>
+              <span>Selecione um dia para ver os compromissos e detalhes abaixo.</span>
+            </div>
+          </div>
+        )}
       </section>
+
+      {eventSuccess && <div className="workspace-notice agenda-created-notice"><Check size={14}/><span>{eventSuccess}</span><button onClick={() => setEventSuccess("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
+
+      {showEventForm && <div className="workspace-modal-backdrop agenda-event-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !eventSaving) setShowEventForm(false); }}>
+        <form className="workspace-modal agenda-event-modal" onSubmit={submitEvent}>
+          <div className="workspace-modal-head"><div><span className="eyebrow">AGENDA / NOVO COMPROMISSO</span><h2>Vamos marcar.</h2><p>Defina quando acontece e guarde um contexto rápido se precisar.</p></div><button type="button" onClick={() => { if (!eventSaving) setShowEventForm(false); }} aria-label="Fechar"><X size={16}/></button></div>
+          <label className="agenda-event-field agenda-event-title-field">Nome do compromisso<input autoFocus maxLength={160} value={eventDraft.title} onChange={(event) => setEventDraft((current) => ({ ...current, title: event.target.value }))} placeholder="Ex.: reunião de briefing, treino, estudo..." required/></label>
+          <div className="agenda-event-form-grid">
+            <label className="agenda-event-field">Categoria<select value={eventDraft.category} onChange={(event) => setEventDraft((current) => ({ ...current, category: event.target.value }))}>{["Pessoal","Trabalho","Ministério","Estudos","Saúde","Finanças"].map((category) => <option key={category}>{category}</option>)}</select></label>
+            <label className="agenda-event-field">Data<input type="date" value={eventDraft.date} onChange={(event) => setEventDraft((current) => ({ ...current, date: event.target.value }))} required/></label>
+            <label className="agenda-event-field">Começa às<input type="time" value={eventDraft.start} onChange={(event) => setEventDraft((current) => ({ ...current, start: event.target.value }))} required/></label>
+            <label className="agenda-event-field">Termina às<input type="time" value={eventDraft.end} onChange={(event) => setEventDraft((current) => ({ ...current, end: event.target.value }))} required/></label>
+          </div>
+          <label className="agenda-event-field agenda-event-notes-field">Notas <span>(opcional)</span><textarea maxLength={600} rows={3} value={eventDraft.notes} onChange={(event) => setEventDraft((current) => ({ ...current, notes: event.target.value }))} placeholder="Local, materiais, preparação ou contexto..."/></label>
+          <div className="agenda-event-note"><CalendarDays size={14}/><span>O compromisso será salvo na Mente do Reolo e aparecerá no calendário na data escolhida.</span></div>
+          {eventError && <div className="task-planner-error">{eventError}</div>}
+          <div className="workspace-modal-actions"><button type="button" className="secondary" onClick={() => setShowEventForm(false)} disabled={eventSaving}>Cancelar</button><button type="submit" className="primary" disabled={eventSaving || !eventDraft.title.trim()}>{eventSaving ? "Salvando…" : "Salvar compromisso"}</button></div>
+        </form>
+      </div>}
 
       <section className="agenda-selected-day card">
         <div className="agenda-selected-heading">
@@ -383,7 +501,7 @@ export function AgendaView({
             ))}
           </div>
         ) : (
-          <div className="agenda-selected-empty"><CalendarDays size={22}/><div><strong>Nenhum compromisso neste dia.</strong><p>Esse espaço está livre por enquanto. Pode ser descanso, foco ou uma boa hora para planejar.</p></div><button className="secondary" onClick={onAdd}><Plus size={13}/> Adicionar compromisso</button></div>
+          <div className="agenda-selected-empty"><CalendarDays size={22}/><div><strong>Nenhum compromisso neste dia.</strong><p>Esse espaço está livre por enquanto. Pode ser descanso, foco ou uma boa hora para planejar.</p></div><button className="secondary" onClick={openEventForm}><Plus size={13}/> Adicionar compromisso</button></div>
         )}
       </section>
     </section>
