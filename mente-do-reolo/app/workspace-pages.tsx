@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { TaskPlanner, type PlannerTaskDraft, type PlannerTaskUpdates } from "./task-planner";
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, BriefcaseBusiness,
   CalendarDays, Check, CircleCheck, CirclePlus, Clock3, Coffee, Dumbbell,
@@ -43,6 +44,8 @@ type Props = {
   accountEmail?: string;
   onSignOut?: () => void;
   onAddCapture: (prefill: string) => void;
+  onCreateTask: (draft: PlannerTaskDraft) => void | Promise<void>;
+  onUpdateTask: (task: Task, updates: PlannerTaskUpdates) => void | Promise<void>;
   onToggleTask: (task: Task) => void | Promise<void>;
   onToggleHabit: (habit: Habit) => void | Promise<void>;
   onSaveCheckin: (values: { mood: number; stress: number; notes: string }) => void | Promise<void>;
@@ -99,12 +102,9 @@ export function WorkspacePages(props: Props) {
     mood, stress, checkinNotes, loading = false,
     sheetFinanceMetrics = [], sheetFinanceAdvice = "", sheetConnected = false, onOpenIntegrations,
     integrations, accountEmail, onSignOut,
-    onAddCapture, onToggleTask, onToggleHabit, onSaveCheckin, onUpdateStudy, onUpdateProject,
+    onAddCapture, onCreateTask, onUpdateTask, onToggleTask, onToggleHabit, onSaveCheckin, onUpdateStudy, onUpdateProject,
     onCreateWorkout, onDeleteWorkout, onCreateNutrition, onCreateMedia, onUpdateMedia, onDeleteMedia,
   } = props;
-  const [taskView, setTaskView] = useState("Abertas");
-  const [taskCategory, setTaskCategory] = useState("Todas");
-  const [taskSearch, setTaskSearch] = useState("");
   const [financeView, setFinanceView] = useState<"Tudo" | "Entradas" | "Saídas">("Tudo");
   const [journalSearch, setJournalSearch] = useState("");
   const [studyFilter, setStudyFilter] = useState("Todos");
@@ -136,13 +136,6 @@ export function WorkspacePages(props: Props) {
   const openTasks = tasks.filter((task) => !task.done);
   const overdueTasks = openTasks.filter((task) => task.due_at && (dayDiff(task.due_at.slice(0, 10)) ?? 0) < 0);
   const todayTasks = openTasks.filter((task) => task.due_at && task.due_at.slice(0, 10) === todayIso());
-  const taskCategories = ["Todas", ...Array.from(new Set(tasks.map((task) => task.category || "Pessoal"))).sort()];
-  const filteredTasks = tasks.filter((task) => {
-    const matchesView = taskView === "Todas" || (taskView === "Abertas" && !task.done) || (taskView === "Concluídas" && task.done) || (taskView === "Hoje" && !task.done && task.due_at?.slice(0, 10) === todayIso()) || (taskView === "Atrasadas" && !task.done && !!task.due_at && (dayDiff(task.due_at.slice(0, 10)) ?? 0) < 0);
-    const matchesCategory = taskCategory === "Todas" || (task.category || "Pessoal") === taskCategory;
-    const matchesSearch = (task.title + " " + (task.category ?? "")).toLocaleLowerCase("pt-BR").includes(taskSearch.toLocaleLowerCase("pt-BR"));
-    return matchesView && matchesCategory && matchesSearch;
-  }).sort((a, b) => (a.done === b.done ? (PRIORITY_RANK[a.tag] - PRIORITY_RANK[b.tag]) || ((a.due_at ?? "9999").localeCompare(b.due_at ?? "9999")) : a.done ? 1 : -1));
   const householdTasks = tasks.filter((task) => task.category === "Casa" || /limpar|lavar|roupa|louça|louca|mercado|compras|manutenção|manutencao|consert|organizar a casa/i.test(task.title));
   const healthHabits = habits.filter((habit) => /água|agua|mente|sa[uú]de|descanso|sono|medit|terapia|along|respira|pausa|autocuidado/i.test(habit.title + " " + habit.icon));
   const fitnessHabits = habits.filter((habit) => /treino|corrida|correr|caminhada|caminhar|academia|muscula|boxe|exerc[ií]cio|fitness|bike|pedal|along/i.test(habit.title + " " + habit.icon));
@@ -186,22 +179,7 @@ export function WorkspacePages(props: Props) {
   const primaryAdd = (prefill: string, label = "Adicionar") => <button className="primary workspace-main-add" onClick={() => onAddCapture(prefill)}><Plus size={15}/>{label}</button>;
 
   if (active === "Tarefas") {
-    const doneCount = tasks.filter((task) => task.done).length;
-    const openCount = tasks.length - doneCount;
-    const completion = tasks.length ? Math.round(doneCount / tasks.length * 100) : 0;
-    return <section className="workspace-screen">
-      {topHeader("Um lugar claro para decidir o que vem primeiro e tirar o peso da cabeça.", primaryAdd("Tarefa: ", "Nova tarefa"))}
-      {localNotice && <div className="workspace-notice"><CircleCheck size={14}/>{localNotice}<button onClick={() => setLocalNotice("")}><X size={13}/></button></div>}
-      <div className="workspace-stat-grid four"><MiniStat label="Em aberto" value={String(openCount)} detail="Ainda precisam de atenção" tone="coral" icon={<Target size={16}/>} /><MiniStat label="Vencidas" value={String(overdueTasks.length)} detail="Vale rever ou reagendar" tone={overdueTasks.length ? "rose" : "mint"} icon={<Clock3 size={16}/>} /><MiniStat label="Para hoje" value={String(todayTasks.length)} detail="Com prazo marcado para hoje" tone="lavender" icon={<CalendarDays size={16}/>} /><MiniStat label="Concluídas" value={completion + "%"} detail={doneCount + " de " + tasks.length + " tarefas"} tone="mint" icon={<Check size={16}/>} /></div>
-      <article className="workspace-card workspace-task-card"><div className="workspace-card-top"><div><span className="eyebrow">SUA LISTA</span><h2>O que merece atenção</h2><p>Prioridade primeiro; o restante pode esperar.</p></div><span className="workspace-count">{filteredTasks.length} itens</span></div>
-        <div className="workspace-toolbar"><div className="workspace-filter-pills">{["Abertas","Hoje","Atrasadas","Concluídas","Todas"].map((view) => <button key={view} className={taskView === view ? "active" : ""} onClick={() => setTaskView(view)}>{view}</button>)}</div><div className="workspace-search"><Search size={13}/><input value={taskSearch} onChange={(event) => setTaskSearch(event.target.value)} placeholder="Buscar tarefa"/></div></div>
-        <div className="workspace-select-row"><label>Área <select value={taskCategory} onChange={(event) => setTaskCategory(event.target.value)}>{taskCategories.map((item) => <option key={item}>{item}</option>)}</select></label><small>Ordenadas por prioridade e prazo</small></div>
-        <div className="workspace-task-list">{filteredTasks.map((task) => <div key={task.id} className={"workspace-task-row" + (task.done ? " complete" : "")}><button className={"workspace-check" + (task.done ? " checked" : "")} onClick={() => void safely(() => onToggleTask(task), task.done ? "Tarefa reaberta." : "Tarefa concluída. Boa!") } disabled={busyAction} aria-label={task.done ? "Reabrir tarefa" : "Concluir tarefa"}>{task.done && <Check size={13}/>}</button><div className="workspace-task-copy"><strong>{task.title.replace(/^DEMO\s*·\s*/i, "")}</strong><div><span>{task.category || "Pessoal"}</span><i/><span className={"workspace-priority " + task.tag.toLowerCase().replace("é","e")}>{task.tag}</span></div></div><div className="workspace-task-due">{task.done ? "Concluída" : !task.due_at ? "Sem prazo" : (dayDiff(task.due_at.slice(0,10)) ?? 0) < 0 ? "Atrasada · " + fmtDate(task.due_at.slice(0,10)) : task.due_at.slice(0,10) === todayIso() ? "Hoje" : fmtDate(task.due_at.slice(0,10))}</div></div>)}
-          {filteredTasks.length === 0 && <EmptyState icon={<CircleCheck size={23}/>} title={taskView === "Atrasadas" ? "Nada atrasado por aqui." : taskView === "Hoje" ? "Sem tarefas marcadas para hoje." : "Sua lista está leve."} text="Você pode aproveitar esse espaço ou adicionar uma nova tarefa." action={primaryAdd("Tarefa: ", "Criar tarefa")}/>}
-        </div>
-      </article>
-      <div className="workspace-tip"><Sparkles size={14}/><span><strong>Dica prática:</strong> tente escolher no máximo três prioridades reais por dia. Uma lista menor também é produtividade.</span></div>
-    </section>;
+    return <TaskPlanner tasks={tasks} loading={loading} onToggleTask={onToggleTask} onCreateTask={onCreateTask} onUpdateTask={onUpdateTask} />;
   }
 
   if (active === "Saúde") {
