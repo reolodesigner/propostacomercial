@@ -621,7 +621,6 @@ export default function Page() {
   useEffect(() => {
     if (active !== "Início" || !homeLayoutReady) return;
     const attached: Array<{ element: HTMLElement; start: (event: DragEvent) => void; over: (event: DragEvent) => void; drop: (event: DragEvent) => void; end: () => void }> = [];
-    const knownGroups = new Set(HOME_CARD_GROUPS.map((item) => item.key));
     HOME_CARD_GROUPS.forEach((group) => {
       const grid = document.querySelector<HTMLElement>("." + group.key);
       if (!grid) return;
