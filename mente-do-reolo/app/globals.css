@@ -2214,3 +2214,54 @@ input:focus, textarea:focus, select:focus {
   .agenda-month-events > i { display:none; }
   .agenda-month-count { position:static; }
 }
+
+
+/* Ready-to-use routines — reusable task packs are explicit and editable afterwards. */
+.routine-screen { padding-bottom:10px; }
+.routine-setup-card {
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 14px; padding:14px 15px;
+  border:1px solid #e8e2d7; border-radius:14px; background:#fffefa;
+}
+.routine-setup-icon { display:grid; place-items:center; width:35px; height:35px; flex:0 0 35px; border-radius:10px; background:#f4e6dc; color:#a56649; }
+.routine-setup-copy { flex:1; min-width:190px; }
+.routine-setup-copy strong { display:block; color:#37342c; font-size:11px; }
+.routine-setup-copy p { margin:4px 0 0; color:#8b8578; font-size:9px; line-height:1.45; }
+.routine-destination-toggle { display:flex; align-items:center; gap:3px; padding:3px; border:1px solid #e8e2d7; border-radius:10px; background:#f2eee6; }
+.routine-destination-toggle button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:31px; padding:0 10px; border:1px solid transparent; border-radius:7px; background:transparent; color:#847c6e; font-size:9px; font-weight:700; white-space:nowrap; }
+.routine-destination-toggle button.active { border-color:#d8cbb9; background:#fffefa; color:#9e6047; box-shadow:0 1px 2px rgba(49,43,31,.04); }
+.routine-notice { margin-bottom:12px; }
+.routine-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
+.routine-card { display:flex; flex-direction:column; min-width:0; padding:17px; border:1px solid #e8e2d7; border-radius:17px; background:#fffefa; box-shadow:0 2px 5px rgba(49,43,31,.018); }
+.routine-card-head { display:flex; align-items:center; gap:9px; min-width:0; }
+.routine-card-icon { display:grid; place-items:center; width:34px; height:34px; flex:0 0 34px; border-radius:10px; background:#f4e6dc; color:#a56649; }
+.routine-eyebrow { flex:1; color:#9a725b; font-size:8px; letter-spacing:.12em; font-weight:800; }
+.routine-duration { display:inline-flex; align-items:center; gap:4px; color:#8a8276; font-size:9px; white-space:nowrap; }
+.routine-card h2 { margin:15px 0 5px; color:#333129; font-size:18px; line-height:1.15; letter-spacing:-.05em; font-weight:750; }
+.routine-card > p { min-height:32px; margin:0; color:#898274; font-size:10px; line-height:1.5; }
+.routine-step-list { display:flex; flex-direction:column; gap:0; margin:13px 0 15px; border-top:1px solid #eee8de; }
+.routine-step { display:flex; align-items:flex-start; gap:10px; padding:10px 0; border-bottom:1px solid #eee8de; }
+.routine-step > span { display:grid; place-items:center; width:23px; height:23px; flex:0 0 23px; border-radius:7px; background:#f5f0e7; color:#9a725b; font-size:8px; font-weight:800; }
+.routine-step > div { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.routine-step strong { color:#403b32; font-size:10px; line-height:1.35; font-weight:650; }
+.routine-step small { color:#948b7d; font-size:8px; line-height:1.25; }
+.routine-use-button { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; margin-top:auto; min-height:37px; }
+.routine-use-button > svg:last-child { margin-left:auto; }
+.routine-use-button:disabled { opacity:.55; cursor:wait; transform:none; }
+.routine-sage .routine-card-icon { color:#6d8466; background:#eaf0e5; }
+.routine-sage .routine-eyebrow, .routine-sage .routine-step > span { color:#6f8467; }
+.routine-sage .routine-step > span { background:#edf2e9; }
+.routine-blue .routine-card-icon { color:#6d8299; background:#e8eef4; }
+.routine-blue .routine-eyebrow, .routine-blue .routine-step > span { color:#6e8298; }
+.routine-blue .routine-step > span { background:#edf1f6; }
+.routine-plum .routine-card-icon { color:#8c7c9d; background:#f0eaf4; }
+.routine-plum .routine-eyebrow, .routine-plum .routine-step > span { color:#8b7b9b; }
+.routine-plum .routine-step > span { background:#f1edf4; }
+.routine-footnote { display:flex; align-items:flex-start; gap:8px; margin:13px 2px 0; color:#8b8375; font-size:9px; line-height:1.55; }
+.routine-footnote svg { flex:0 0 14px; margin-top:1px; color:#a56c50; }
+.routine-footnote strong { color:#65594b; }
+@media(max-width:760px) {
+  .routine-grid { grid-template-columns:minmax(0,1fr); }
+  .routine-setup-card { align-items:flex-start; }
+  .routine-destination-toggle { width:100%; }
+  .routine-destination-toggle button { flex:1; }
+}
