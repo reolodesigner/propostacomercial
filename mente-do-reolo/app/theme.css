@@ -4055,3 +4055,100 @@ html[data-theme="dark"] .dashboard-home .tasks-card .task-circle svg {
   stroke: var(--accent) !important;
   fill: none !important;
 }
+
+
+/* Extend the same dark surface system to the rest of the app, not only Home. */
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .module-card,
+html[data-theme="dark"] .workspace-card:not(.workspace-media-card),
+html[data-theme="dark"] .workspace-stat,
+html[data-theme="dark"] .agenda-calendar-card,
+html[data-theme="dark"] .agenda-selected-day,
+html[data-theme="dark"] .goals-focus-card,
+html[data-theme="dark"] .goals-insight-card,
+html[data-theme="dark"] .goals-chart-card,
+html[data-theme="dark"] .goals-coach-card,
+html[data-theme="dark"] .task-planner-stat,
+html[data-theme="dark"] .task-planner-calendar,
+html[data-theme="dark"] .task-planner-list,
+html[data-theme="dark"] .routine-card,
+html[data-theme="dark"] .routine-step,
+html[data-theme="dark"] .integration-card,
+html[data-theme="dark"] .integration-card-muted,
+html[data-theme="dark"] .module-search,
+html[data-theme="dark"] .calendar-card,
+html[data-theme="dark"] .expense-card,
+html[data-theme="dark"] .tasks-card,
+html[data-theme="dark"] .reading-card,
+html[data-theme="dark"] .goal-card,
+html[data-theme="dark"] .info-card,
+html[data-theme="dark"] .home-panel,
+html[data-theme="dark"] .home-panel-empty,
+html[data-theme="dark"] .finance-summary > div,
+html[data-theme="dark"] .greet-stat,
+html[data-theme="dark"] .greet-inspiration,
+html[data-theme="dark"] .sidebar-capture {
+  background-color: var(--surface) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .agenda-selected-item,
+html[data-theme="dark"] .workspace-filter-pills,
+html[data-theme="dark"] .task-planner-tabs,
+html[data-theme="dark"] .task-planner-list-head,
+html[data-theme="dark"] .task-planner-calendar-head,
+html[data-theme="dark"] .routine-setup,
+html[data-theme="dark"] .integration-current,
+html[data-theme="dark"] .google-setup,
+html[data-theme="dark"] .sheet-preview,
+html[data-theme="dark"] .diagnostic-results {
+  background-color: var(--surface-2) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  background-color: var(--surface-2) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: var(--muted) !important;
+  opacity: .82;
+}
+html[data-theme="dark"] .workspace-card-top,
+html[data-theme="dark"] .workspace-section-head,
+html[data-theme="dark"] .module-header,
+html[data-theme="dark"] .task-planner-list-head,
+html[data-theme="dark"] .task-planner-calendar-head,
+html[data-theme="dark"] .task-planner-calendar-foot,
+html[data-theme="dark"] .routine-step,
+html[data-theme="dark"] .journal-module,
+html[data-theme="dark"] .module-row {
+  border-color: var(--line) !important;
+}
+html[data-theme="dark"] .module-row,
+html[data-theme="dark"] .task-row,
+html[data-theme="dark"] .journal-module {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .module-row-copy small,
+html[data-theme="dark"] .workspace-card-top p,
+html[data-theme="dark"] .workspace-section-head p,
+html[data-theme="dark"] .module-header p,
+html[data-theme="dark"] .integration-help,
+html[data-theme="dark"] .routine-step small,
+html[data-theme="dark"] .task-planner-stat > small {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .sidebar-collapse-toggle {
+  background: var(--surface-2) !important;
+  border-color: var(--line) !important;
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .sidebar-collapse-toggle:hover {
+  background: var(--surface-hover) !important;
+  color: var(--text) !important;
+}
