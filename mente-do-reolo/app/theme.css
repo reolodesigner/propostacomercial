@@ -4152,3 +4152,57 @@ html[data-theme="dark"] .sidebar-collapse-toggle:hover {
   background: var(--surface-hover) !important;
   color: var(--text) !important;
 }
+
+/* Consistent home-card heading icons — restrained orange accent, never a solid orange block. */
+.home-title-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--accent-border);
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.home-card-title,
+.greet-main-title,
+.mood-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.home-card-title > strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.greet-main-title { gap: 12px; }
+.greet-main-title > div { min-width: 0; }
+.greet-main-title .home-title-icon { width: 38px; height: 38px; flex-basis: 38px; }
+.habit-card-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.habit-card-title > div { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.habit-card-title strong { color: var(--text); font-size: 13px; font-weight: 700; }
+.habit-card-title > div > span { color: var(--muted) !important; font-size: 10px !important; white-space: normal !important; }
+.habit-card-title > .home-title-icon { color: var(--accent) !important; font-size: initial !important; white-space: normal !important; }
+.mood-title-group { gap: 10px; }
+.mood-title-group > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.reading-card-heading { margin: 0 0 12px; }
+.reading-card-heading > strong { color: var(--text); font-size: 13px; font-weight: 700; letter-spacing: -.02em; }
+.goal-title-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.goal-title-group > div { min-width: 0; }
+.calendar-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.calendar-card-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.calendar-card-title strong { color: var(--text); font-size: 13px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+.calendar-card-head .calendar-arrows { flex: 0 0 auto; gap: 5px; margin: 0; }
+.info-card .home-card-title { gap: 10px; }
+@media (max-width: 680px) {
+  .home-title-icon { width: 31px; height: 31px; flex-basis: 31px; border-radius: 10px; }
+  .greet-main-title .home-title-icon { width: 34px; height: 34px; flex-basis: 34px; }
+  .calendar-card-head { gap: 6px; }
+  .calendar-card-title { gap: 7px; }
+  .calendar-card-title strong { font-size: 12px; }
+  .reading-card-heading { margin-bottom: 10px; }
+}

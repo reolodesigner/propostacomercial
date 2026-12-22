@@ -1238,7 +1238,7 @@ export default function Page() {
           <section className="top-grid">
             <article data-home-card="greeting" className="card greet-card">
               <div className="greet-head">
-                <div><span className="eyebrow">VISÃO DE HOJE</span><h1>Seu dia<span>.</span></h1></div>
+                <div className="greet-main-title"><span className="home-title-icon" aria-hidden="true"><House size={17}/></span><div><span className="eyebrow">VISÃO DE HOJE</span><h1>Seu dia<span>.</span></h1></div></div>
                 <div className="date-box"><span>{todayLabel()}</span></div>
               </div>
               <div className="greet-intro">
@@ -1262,7 +1262,7 @@ export default function Page() {
 
             <article data-home-card="habits" className="card habits-card">
               <div className="card-head">
-                <div className="habit-card-title"><strong>Hábitos</strong><span>{habitCount}/{habits.length} feitos hoje</span></div>
+                <div className="habit-card-title"><span className="home-title-icon" aria-hidden="true"><Activity size={17}/></span><div><strong>Hábitos</strong><span>{habitCount}/{habits.length} feitos hoje</span></div></div>
                 <button type="button" onClick={()=>setActive("Saúde")}>Ver tudo <ArrowRight size={13}/></button>
               </div>
               <div className="habits-list">
@@ -1281,7 +1281,7 @@ export default function Page() {
 
             <article data-home-card="mood" className="mood-card">
               <div className="mood-head">
-                <div><strong>Mood</strong><p>Como você está hoje?</p></div>
+                <div className="mood-title-group"><span className="home-title-icon" aria-hidden="true"><Heart size={17}/></span><div><strong>Mood</strong><p>Como você está hoje?</p></div></div>
                 <span>{shortDate(new Date())}</span>
               </div>
               <div className="mood-current" aria-live="polite">
@@ -1383,7 +1383,7 @@ export default function Page() {
 
           <section className="middle-grid">
             <article data-home-card="spending" className="card expense-card">
-              <div className="card-head compact"><strong>Gastos do mês</strong><button onClick={()=>openComposer("Gasto: ")}><Plus size={11}/> Gasto</button></div>
+              <div className="card-head compact"><div className="home-card-title"><span className="home-title-icon" aria-hidden="true"><WalletCards size={17}/></span><strong>Gastos do mês</strong></div><button onClick={()=>openComposer("Gasto: ")}><Plus size={11}/> Gasto</button></div>
               <div className="money-big">{moneyShort(expenseTotal)} <small>{monthBudget ? "/ "+monthBudget.toLocaleString("pt-BR") : ""}</small></div>
               <div className="expense-bar">{expenseLegend.map(([category,value],index)=><span key={category} style={{width:Math.max(2,value/Math.max(expenseTotal,1)*100)+"%",background:expenseColors[index%expenseColors.length]}} title={category}/>)}</div>
               <div className="expense-legend">{expenseLegend.map(([category,value],index)=><div key={category}><i style={{background:expenseColors[index%expenseColors.length]}}/><span>{category}<small>{moneyShort(value)}</small></span></div>)}</div>
@@ -1418,6 +1418,7 @@ export default function Page() {
 
           <section className="bottom-grid">
             <article data-home-card="reading" className="card reading-card">
+              <div className="home-card-title reading-card-heading"><span className="home-title-icon" aria-hidden="true"><BookOpen size={17}/></span><strong>Leitura e repertório</strong></div>
               <div className="segmented">{(["Livro","Série","Filme"] as const).map((tab)=><button key={tab} className={bookTab===tab?"active":""} onClick={()=>setBookTab(tab)}>{tab}</button>)}</div>
               <div className="reading-swap"><button aria-label="Anterior" onClick={()=>setBooksIndex((index)=>index-1)}><ChevronLeft size={13}/></button><span>•</span><button aria-label="Próximo" onClick={()=>setBooksIndex((index)=>index+1)}><ChevronRight size={13}/></button></div>
               <h3>{bookTab==="Livro"?bookFallbackTitle:bookTab==="Série"?"The Bear": "Perfect Days"}</h3>
@@ -1427,13 +1428,13 @@ export default function Page() {
             </article>
 
             <article data-home-card="goals" className="card goal-card">
-              <div className="goal-head"><div><span className="eyebrow">Foco do mês</span><h2>Metas de <em>{monthName}</em></h2></div><div className="goal-meta-top"><span>{goals.filter((goal)=>goal.progress>=100).length}/{goals.length} concluídas</span><button onClick={()=>setActive("Metas")}>Ver metas <ArrowRight size={12}/></button></div></div>
+              <div className="goal-head"><div className="goal-title-group"><span className="home-title-icon" aria-hidden="true"><Target size={17}/></span><div><span className="eyebrow">Foco do mês</span><h2>Metas de <em>{monthName}</em></h2></div></div><div className="goal-meta-top"><span>{goals.filter((goal)=>goal.progress>=100).length}/{goals.length} concluídas</span><button onClick={()=>setActive("Metas")}>Ver metas <ArrowRight size={12}/></button></div></div>
               {goals[0]?<div className="featured-goal"><div className="goal-art"><span>✦</span><small>PLANO<br/>DO MÊS</small></div><div className="goal-detail"><div className="goal-meta"><span>◇ {goals[0].area}</span><small>{goals[0].target_date? "até "+shortDate(goals[0].target_date):"sem prazo"}</small></div><strong>{cleanTitle(goals[0].title)}</strong><div className="goal-progress"><span style={{width:goals[0].progress+"%"}}/></div><div className="goal-bottom"><span>➤ Próxima ação:</span><strong>{goals[0].next_action??"Escolher o próximo passo."}</strong></div></div></div>:<div className="empty-inline">Ainda não tem meta por aqui. <button onClick={()=>openComposer("Meta: ")}>Criar meta</button></div>}
               <button className="goal-add" onClick={()=>openComposer("Meta: ")}><Plus size={12}/> Nova meta</button>
             </article>
 
             <article data-home-card="calendar" className="card calendar-card">
-              <div className="calendar-arrows"><button onClick={()=>{const prev=new Date(selectedDate);prev.setDate(prev.getDate()-7);setSelectedDate(prev);}} aria-label="Semana anterior"><ChevronLeft size={15}/></button><button onClick={()=>{const next=new Date(selectedDate);next.setDate(next.getDate()+7);setSelectedDate(next);}} aria-label="Próxima semana"><ChevronRight size={15}/></button></div>
+              <div className="calendar-card-head"><div className="calendar-card-title"><span className="home-title-icon" aria-hidden="true"><CalendarDays size={17}/></span><strong>Calendário da semana</strong></div><div className="calendar-arrows"><button onClick={()=>{const prev=new Date(selectedDate);prev.setDate(prev.getDate()-7);setSelectedDate(prev);}} aria-label="Semana anterior"><ChevronLeft size={15}/></button><button onClick={()=>{const next=new Date(selectedDate);next.setDate(next.getDate()+7);setSelectedDate(next);}} aria-label="Próxima semana"><ChevronRight size={15}/></button></div></div>
               <div className="week-days">{week.map((date,index)=><button key={date.toISOString()} className={date.toDateString()===selectedDate.toDateString()?"selected":""} onClick={()=>setSelectedDate(date)}><small>{new Intl.DateTimeFormat("pt-BR",{month:"short",timeZone:"America/Sao_Paulo"}).format(date).replace(".","").toUpperCase()}</small><strong>{date.getDate()}</strong><span>{weekdays[date.getDay()]}</span><i className={events.some((event)=>new Date(event.starts_at).toDateString()===date.toDateString())?"event":""}/></button>)}</div>
               <div className="calendar-today"><div><strong>{selectedDate.toDateString()===new Date().toDateString()?"Hoje":longDate(selectedDate).split(" de ")[0]}</strong><span>{selectedEvents.length} compromissos</span></div><button className="add-block" onClick={()=>openComposer("Evento: ")}>+ Bloco</button><button className="agenda-link" onClick={()=>setActive("Agenda")}>Agenda <ArrowRight size={12}/></button></div>
               <div className="calendar-events">{selectedEvents.slice(0,2).map((event)=><div key={event.id}><Clock3 size={12}/><span>{timeLabel(event.starts_at)} · {cleanTitle(event.title)}</span></div>)}{selectedEvents.length===0&&<p className="muted-small">Sem compromisso neste dia.</p>}</div>
@@ -1441,7 +1442,7 @@ export default function Page() {
           </section>
 
           <section className="lower-grid" aria-label="Notas recentes">
-            <article data-home-card="recent-notes" className="card info-card"><div className="card-head"><strong>Notas recentes</strong><button type="button" onClick={()=>setActive("Diário")}>Abrir diário <ArrowRight size={13}/></button></div>{journal.slice(0,3).map((entry)=><div key={entry.id} className="recent-note"><small>{shortDate(entry.entry_date)}</small><strong>{cleanTitle(entry.title)}</strong></div>)}{journal.length===0&&<p className="muted-small">Suas ideias salvas aparecem aqui.</p>}</article>
+            <article data-home-card="recent-notes" className="card info-card"><div className="card-head"><div className="home-card-title"><span className="home-title-icon" aria-hidden="true"><NotebookPen size={17}/></span><strong>Notas recentes</strong></div><button type="button" onClick={()=>setActive("Diário")}>Abrir diário <ArrowRight size={13}/></button></div>{journal.slice(0,3).map((entry)=><div key={entry.id} className="recent-note"><small>{shortDate(entry.entry_date)}</small><strong>{cleanTitle(entry.title)}</strong></div>)}{journal.length===0&&<p className="muted-small">Suas ideias salvas aparecem aqui.</p>}</article>
           </section>
         </> : active==="Rotinas" ? (
           <RoutineTemplates onCreateTask={createPlannerTask} />
