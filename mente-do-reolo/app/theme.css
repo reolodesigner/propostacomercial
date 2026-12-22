@@ -1518,3 +1518,421 @@ html[data-theme="dark"] .sheet-preview tr:first-child td {
   background: var(--surface-elevated) !important;
   color: var(--text) !important;
 }
+
+
+/* Visual adaptation: Estilo Mongarde (Matheus Mongarde / ZapFlow OS, MIT).
+   Palette is adapted to Mente do Reolo; no ZapFlow branding or lime signature. */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --card-soft: #f2f3f6;
+  --card-dark: #e9ebef;
+  --text: #111318;
+  --muted: #747987;
+  --line: rgba(17, 19, 24, .07);
+  --line-strong: #d9dce3;
+  --accent: #ff795e;
+  --accent-hover: #e96149;
+  --accent-soft: #fff0eb;
+  --accent-ink: #933b2a;
+  --accent-border: #ffd0c5;
+  --surface: #ffffff;
+  --surface-2: #f5f6f8;
+  --surface-elevated: #ffffff;
+  --surface-hover: #eef0f4;
+  --focus-ring: rgba(255, 121, 94, .28);
+  --success-soft: #e8f0fb;
+  --success-ink: #355e9a;
+  --danger-soft: #fff0ee;
+  --danger-ink: #a4493d;
+  --sidebar-bg: #f3f4f7;
+  --sidebar-muted: #858a98;
+  --shadow: 0 1px 0 rgba(17,19,24,.025), 0 12px 28px -18px rgba(17,19,24,.16);
+  --radius-xl: 26px;
+  --radius-lg: 22px;
+  --radius-md: 14px;
+  --radius-sm: 11px;
+}
+
+html, body {
+  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+.app-shell {
+  padding: 18px 24px 30px 278px !important;
+}
+.top-nav {
+  inset: 16px auto 16px 16px !important;
+  height: auto !important;
+  width: 244px !important;
+  padding: 24px 14px 16px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 26px !important;
+  background: var(--sidebar-bg) !important;
+  box-shadow: 0 16px 40px -30px rgba(17,19,24,.32) !important;
+}
+.sidebar-brand { padding: 0 7px 24px !important; }
+.sidebar-brand-copy strong {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.04em;
+}
+.sidebar-brand-copy span {
+  font-size: 10px !important;
+  color: var(--muted) !important;
+}
+.sidebar-section-label,
+.sidebar-group-label {
+  color: var(--muted) !important;
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  letter-spacing: .13em !important;
+}
+.nav-track {
+  border: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  gap: 4px !important;
+}
+.sidebar-nav-group { gap: 3px !important; margin-bottom: 12px !important; }
+.nav-chip {
+  min-height: 41px !important;
+  height: 41px !important;
+  padding: 0 12px !important;
+  border-radius: 14px !important;
+  gap: 11px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #656b78 !important;
+}
+.nav-chip svg { width: 17px; height: 17px; }
+.nav-chip:hover {
+  background: #e9ebf0 !important;
+  color: #111318 !important;
+}
+.nav-chip-active,
+.nav-chip-active:hover {
+  background: #111318 !important;
+  color: #ffffff !important;
+  border-color: #111318 !important;
+  box-shadow: 0 5px 12px -8px rgba(17,19,24,.65) !important;
+}
+.nav-chip-active svg { color: #ffffff !important; }
+.nav-active-indicator { display: none !important; }
+.sidebar-capture {
+  border: 1px solid var(--line) !important;
+  border-radius: 16px !important;
+  background: #fff !important;
+  color: var(--text) !important;
+}
+.sidebar-capture-icon {
+  background: #111318 !important;
+  color: #fff !important;
+  border-radius: 11px !important;
+}
+.sidebar-footnote {
+  border-top: 1px solid var(--line) !important;
+  color: var(--muted) !important;
+}
+.dashboard { max-width: 1440px !important; }
+.dashboard-home { gap: 16px !important; }
+.card,
+.module-card,
+.workspace-card,
+.workspace-stat,
+.agenda-calendar-card,
+.agenda-selected-day,
+.agenda-selected-item,
+.goals-focus-card,
+.goals-insight-card,
+.goals-chart-card,
+.goals-coach-card,
+.task-planner-stat,
+.task-planner-calendar,
+.task-planner-list-card,
+.routine-card,
+.routine-setup-card,
+.routine-footnote,
+.workspace-journal-card,
+.workspace-project-card,
+.workspace-media-card,
+.integration-card,
+.calendar-card,
+.expense-card,
+.tasks-card,
+.reading-card,
+.goal-card,
+.info-card {
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow) !important;
+}
+.card:hover,
+.workspace-card:hover,
+.task-planner-stat:hover,
+.workspace-journal-card:hover,
+.workspace-project-card:hover,
+.workspace-media-card:hover {
+  box-shadow: 0 14px 32px -24px rgba(17,19,24,.24) !important;
+  transform: translateY(-1px);
+}
+.greet-card {
+  border-radius: 28px !important;
+  padding: 26px 27px 22px !important;
+}
+.greet-head h1 {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-size: clamp(32px, 3vw, 42px) !important;
+  font-weight: 500 !important;
+  letter-spacing: -.075em !important;
+  color: var(--text) !important;
+}
+.greet-head h1 span { color: var(--accent) !important; }
+.greet-card .greet-text {
+  color: var(--muted) !important;
+  font-size: 18px !important;
+  line-height: 1.6 !important;
+}
+.greet-card .greet-text strong { color: var(--text) !important; }
+.home-customize-copy strong,
+.card-head strong,
+.workspace-page-heading h1,
+.agenda-page-heading h1,
+.goals-page-heading h1,
+.module-header h1 {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  letter-spacing: -.055em !important;
+  font-weight: 600 !important;
+}
+.home-panel,
+.home-panel-empty,
+.home-finance-metric,
+.finance-summary > div,
+.greet-stat,
+.greet-inspiration {
+  border-radius: 18px !important;
+}
+.primary,
+button.primary,
+a.primary {
+  min-height: 40px !important;
+  border-radius: 999px !important;
+  border-color: #111318 !important;
+  background: #111318 !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  padding-inline: 17px !important;
+}
+.primary:hover,
+button.primary:hover,
+a.primary:hover {
+  border-color: #30333a !important;
+  background: #30333a !important;
+}
+.secondary,
+button.secondary,
+a.secondary {
+  min-height: 38px !important;
+  border-radius: 999px !important;
+  border-color: var(--line-strong) !important;
+  color: var(--text) !important;
+  background: var(--surface) !important;
+}
+.task-planner-tabs,
+.task-tabs {
+  border-radius: 999px !important;
+  padding: 4px !important;
+  background: #eceef2 !important;
+}
+.task-planner-tabs button.active,
+.task-tabs button.selected,
+.segmented button.active,
+.goals-period-tab.active {
+  border-radius: 999px !important;
+  background: #111318 !important;
+  color: #fff !important;
+  border-color: #111318 !important;
+}
+.theme-toggle-fab {
+  min-height: 46px !important;
+  padding-inline: 17px !important;
+  border-radius: 999px !important;
+  border-color: var(--line) !important;
+  box-shadow: 0 12px 28px -16px rgba(17,19,24,.32) !important;
+}
+.mood-card {
+  background: linear-gradient(145deg, #191b21, #252831) !important;
+  border: 1px solid rgba(17,19,24,.14) !important;
+  border-radius: 26px !important;
+}
+.mood-save-dot { background: var(--accent) !important; }
+.mood-range::-webkit-slider-runnable-track,
+.mood-range::-moz-range-track {
+  background: linear-gradient(90deg, #abb2c2 0%, #ffb6a3 52%, #ff795e 100%) !important;
+}
+.mood-option.selected {
+  border-color: var(--accent) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+}
+.demo-banner {
+  border-color: var(--line) !important;
+  border-radius: 18px !important;
+  background: var(--surface) !important;
+  color: var(--muted) !important;
+}
+.demo-banner strong,
+.demo-banner p { color: var(--text) !important; }
+.demo-banner .demo-pill {
+  border-radius: 999px !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+  border-color: var(--accent-border) !important;
+}
+.workspace-modal,
+.task-planner-modal,
+.agenda-event-modal,
+.goals-form-modal,
+.modal,
+.auth-panel {
+  border-radius: 26px !important;
+  border-color: var(--line) !important;
+  box-shadow: 0 20px 70px -35px rgba(17,19,24,.3) !important;
+}
+
+/* Dark mode in the spirit of Mongarde's neutral surfaces and floating depth. */
+html[data-theme="dark"] {
+  --bg: #111216;
+  --card: #1a1c22;
+  --card-soft: #202228;
+  --card-dark: #25272e;
+  --text: #f1f2f4;
+  --muted: #a0a5ae;
+  --line: rgba(255,255,255,.07);
+  --line-strong: #3d424c;
+  --accent: #ff876d;
+  --accent-hover: #ffa18d;
+  --accent-soft: #3d2823;
+  --accent-ink: #ffc7b5;
+  --accent-border: #694335;
+  --surface: #1a1c22;
+  --surface-2: #202228;
+  --surface-elevated: #24262d;
+  --surface-hover: #2b2e36;
+  --sidebar-bg: #17191f;
+  --focus-ring: rgba(255,135,109,.34);
+  --success-soft: #25313d;
+  --success-ink: #a9c5e2;
+  --danger-soft: #3a2425;
+  --danger-ink: #ffb3a9;
+  --shadow: 0 10px 30px -20px rgba(0,0,0,.7);
+}
+html[data-theme="dark"] .top-nav {
+  background: var(--sidebar-bg) !important;
+  border-color: var(--line) !important;
+  box-shadow: 0 18px 40px -24px rgba(0,0,0,.65) !important;
+}
+html[data-theme="dark"] .nav-chip { color: var(--muted) !important; }
+html[data-theme="dark"] .nav-chip:hover {
+  background: #292c34 !important;
+  color: #fff !important;
+}
+html[data-theme="dark"] .nav-chip-active,
+html[data-theme="dark"] .nav-chip-active:hover {
+  background: #f3f4f6 !important;
+  color: #111318 !important;
+  border-color: #f3f4f6 !important;
+}
+html[data-theme="dark"] .nav-chip-active svg { color: #111318 !important; }
+html[data-theme="dark"] .sidebar-capture {
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .sidebar-capture-icon {
+  background: #f3f4f6 !important;
+  color: #111318 !important;
+}
+html[data-theme="dark"] .primary,
+html[data-theme="dark"] button.primary,
+html[data-theme="dark"] a.primary {
+  background: #f3f4f6 !important;
+  color: #111318 !important;
+  border-color: #f3f4f6 !important;
+}
+html[data-theme="dark"] .primary:hover {
+  background: #fff !important;
+  border-color: #fff !important;
+}
+html[data-theme="dark"] .task-planner-tabs button.active,
+html[data-theme="dark"] .task-tabs button.selected,
+html[data-theme="dark"] .segmentado button.active,
+html[data-theme="dark"] .goals-period-tab.active {
+  background: #f3f4f6 !important;
+  color: #111318 !important;
+  border-color: #f3f4f6 !important;
+}
+html[data-theme="dark"] .mood-card {
+  background: linear-gradient(145deg, #202228, #15171c) !important;
+}
+html[data-theme="dark"] .demo-banner {
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .demo-banner strong,
+html[data-theme="dark"] .demo-banner p { color: var(--text) !important; }
+
+@media (max-width: 1100px) {
+  .app-shell { padding-left: 262px !important; padding-right: 16px !important; }
+  .top-nav { width: 228px !important; }
+}
+@media (max-width: 760px) {
+  .app-shell { padding: 0 10px 0 !important; }
+  .top-nav {
+    inset: auto 8px 8px !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: 74px !important;
+    padding: 7px 9px calc(7px + env(safe-area-inset-bottom)) !important;
+    border-radius: 22px !important;
+    border: 1px solid var(--line) !important;
+    background: var(--surface-elevated) !important;
+    box-shadow: 0 16px 40px -24px rgba(17,19,24,.35) !important;
+  }
+  .theme-toggle-fab {
+    right: 14px !important;
+    bottom: calc(94px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* Neutral temporary brand mark replaces the personal portrait in the app shell. */
+.brand-monogram {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #111318;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.09em;
+  line-height: 1;
+}
+.brand-monogram span { color: var(--accent); }
+.auth-mark .brand-monogram {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  font-size: 20px;
+}
+html[data-theme="dark"] .brand-monogram {
+  background: #f3f4f6;
+  color: #111318;
+  border-color: var(--line);
+}
