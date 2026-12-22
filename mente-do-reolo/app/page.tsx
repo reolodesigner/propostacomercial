@@ -289,6 +289,14 @@ export default function Page() {
   const [previewDemoMode, setPreviewDemoMode] = useState(true);
   const demoMode = !isSupabaseConfigured || previewDemoMode;
   const [active, setActive] = useState("Início");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem("mente-do-reolo-sidebar-collapsed") === "true") setSidebarCollapsed(true);
+    } catch {}
+  }, []);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [homeEditMode, setHomeEditMode] = useState(false);
   const [homeCardOrder, setHomeCardOrder] = useState<Record<string, string[]>>({});
   const [hiddenHomeCards, setHiddenHomeCards] = useState<string[]>([]);
@@ -645,6 +653,12 @@ export default function Page() {
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "Não consegui autenticar agora.");
     } finally { setAuthBusy(false); }
+  }
+
+  function toggleSidebar() {
+    const next = !sidebarCollapsed;
+    setSidebarCollapsed(next);
+    try { window.localStorage.setItem("mente-do-reolo-sidebar-collapsed", String(next)); } catch {}
   }
 
   async function signOut() {
@@ -1177,14 +1191,15 @@ export default function Page() {
   })();
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
       <ThemeToggle />
       <aside className="top-nav" aria-label="Navegação principal">
         <div className="sidebar-brand">
           <button type="button" className="brand-avatar" onClick={() => setActive("Início")} aria-label="Ir para o início" title="Mente do Reolo"><span className="brand-monogram" aria-hidden="true">M<span>.</span></span></button>
           <div className="sidebar-brand-copy"><strong>Mente do Reolo</strong><span>Seu espaço, no seu ritmo</span></div>
+          <button type="button" className="sidebar-collapse-toggle" onClick={toggleSidebar} aria-label={sidebarCollapsed ? "Expandir menu lateral" : "Recolher menu lateral"} title={sidebarCollapsed ? "Expandir menu lateral" : "Recolher menu lateral"} aria-expanded={!sidebarCollapsed} aria-controls="sidebar-navigation"><ChevronLeft size={15} /></button>
         </div>
-        <div className="nav-track">
+        <div className="nav-track" id="sidebar-navigation">
           {navGroups.map((group, index) => (
             <div className="sidebar-nav-group" key={group.title || `repertorio-${index}`}>
               {group.title && <div className="sidebar-group-label">{group.title}</div>}
