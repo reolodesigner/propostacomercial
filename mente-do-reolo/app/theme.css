@@ -49,7 +49,7 @@ html,
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: 'Poppins', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 ::selection {
@@ -1554,7 +1554,7 @@ html[data-theme="dark"] .sheet-preview tr:first-child td {
 }
 
 html, body {
-  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: 'Poppins', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
 }
 .app-shell {
   padding: 18px 24px 30px 278px !important;
@@ -1680,7 +1680,7 @@ html, body {
   padding: 26px 27px 22px !important;
 }
 .greet-head h1 {
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: 'Poppins', sans-serif !important;
   font-size: clamp(32px, 3vw, 42px) !important;
   font-weight: 500 !important;
   letter-spacing: -.075em !important;
@@ -1699,7 +1699,7 @@ html, body {
 .agenda-page-heading h1,
 .goals-page-heading h1,
 .module-header h1 {
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: 'Poppins', sans-serif !important;
   letter-spacing: -.055em !important;
   font-weight: 600 !important;
 }
@@ -2061,7 +2061,7 @@ h6 {
 .module-card .module-row,
 .module-card .module-empty h3 {
   font-size: 1rem !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   line-height: 1.4 !important;
   letter-spacing: -0.02em !important;
   color: var(--text) !important;
@@ -2185,7 +2185,7 @@ a.secondary {
 button,
 .primary,
 a.primary {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 input,
