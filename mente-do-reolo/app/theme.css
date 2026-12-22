@@ -3585,3 +3585,174 @@ html[data-theme="dark"] .nav-chip-active:focus-visible svg {
     transition: none !important;
   }
 }
+
+
+/* Home tasks card — explicit hierarchy, predictable controls and resilient rows. */
+.dashboard-home .tasks-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+  min-width: 0 !important;
+}
+.tasks-card-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 0 14px !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+.tasks-card-title {
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  min-width: 0 !important;
+}
+.tasks-card-title > div {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+}
+.tasks-card-title strong {
+  display: block !important;
+  color: var(--text) !important;
+  font-size: 16px !important;
+  font-weight: 650 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.025em !important;
+}
+.tasks-card-title small {
+  display: block !important;
+  color: var(--muted) !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}
+.tasks-card .task-circle {
+  display: inline-flex !important;
+  flex: 0 0 40px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  border: 1px solid var(--accent-border) !important;
+  border-radius: 14px !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+}
+.tasks-card .task-summary-tools {
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  gap: 7px !important;
+}
+.tasks-card .task-summary-tools button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  padding: 0 !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 50% !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+  transition: background .17s ease, border-color .17s ease, transform .17s ease !important;
+}
+.tasks-card .task-summary-tools button:hover {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+  transform: translateY(-1px);
+}
+.tasks-card .tasks-summary {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 14px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+.tasks-card .tasks-number {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  font-size: 28px !important;
+  line-height: 1 !important;
+}
+.tasks-card .tasks-number strong {
+  white-space: nowrap !important;
+}
+.tasks-card .task-tabs {
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+  max-width: 100% !important;
+}
+.tasks-card .task-tabs button {
+  white-space: nowrap !important;
+}
+.tasks-card .task-list {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+.tasks-card .task-row {
+  grid-template-columns: 22px max-content minmax(0, 1fr) max-content !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+.tasks-card .task-row .task-title {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+  text-overflow: ellipsis !important;
+}
+.tasks-card .task-when {
+  max-width: 100px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.tasks-card .empty-inline {
+  margin: 0 !important;
+  padding: 10px 0 !important;
+}
+.tasks-card .view-more {
+  align-self: flex-start !important;
+}
+
+@media (max-width: 760px) {
+  .dashboard-home .tasks-card { gap: 12px !important; }
+  .tasks-card-head { padding-bottom: 12px !important; }
+  .tasks-card .tasks-summary { gap: 10px !important; }
+  .tasks-card .task-row { gap: 8px !important; }
+}
+
+@media (max-width: 520px) {
+  .tasks-card-title small { display: none !important; }
+  .tasks-card .tasks-summary {
+    align-items: center !important;
+    flex-wrap: wrap !important;
+  }
+  .tasks-card .task-tabs { margin-left: 0 !important; }
+  .tasks-card .task-row {
+    grid-template-columns: 22px minmax(0, 1fr) max-content !important;
+  }
+  .tasks-card .task-row .priority { display: none !important; }
+  .tasks-card .task-when { max-width: 82px !important; font-size: 11px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tasks-card .task-summary-tools button { transition: none !important; }
+}
