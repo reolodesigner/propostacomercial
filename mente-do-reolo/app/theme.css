@@ -4206,3 +4206,9 @@ html[data-theme="dark"] .sidebar-collapse-toggle:hover {
   .calendar-card-title strong { font-size: 12px; }
   .reading-card-heading { margin-bottom: 10px; }
 }
+/* Keep icon/title groups centered inside legacy card-head wrappers. */
+.card-head > .home-card-title,
+.card-head > .habit-card-title {
+  align-items: center;
+  gap: 10px;
+}
