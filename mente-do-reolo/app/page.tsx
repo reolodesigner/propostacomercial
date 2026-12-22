@@ -1392,7 +1392,23 @@ export default function Page() {
             </article>
 
             <article data-home-card="tasks" className="card tasks-card">
-              <div className="tasks-summary"><button className="task-circle" onClick={()=>setActive("Tarefas")} aria-label="Abrir tarefas"><ListTodo size={20}/></button><div className="tasks-number">{taskCount}<strong>Em aberto</strong></div><div className="task-tabs"><button className={!showAllTasks?"selected":""} onClick={()=>setShowAllTasks(false)}>Em aberto</button><button className={showAllTasks?"selected":""} onClick={()=>setShowAllTasks(true)}>Todas</button></div><div className="task-summary-tools"><button onClick={()=>openComposer("Tarefa: ")} aria-label="Nova tarefa"><Plus size={14}/></button><button onClick={()=>setActive("Tarefas")} aria-label="Ver tarefas"><ArrowUpRight size={14}/></button></div></div>
+              <div className="tasks-card-head">
+                <div className="tasks-card-title">
+                  <button type="button" className="task-circle" onClick={()=>setActive("Tarefas")} aria-label="Abrir tarefas"><ListTodo size={18}/></button>
+                  <div><strong>Tarefas</strong><small>Seu próximo passo começa aqui</small></div>
+                </div>
+                <div className="task-summary-tools">
+                  <button type="button" onClick={()=>openComposer("Tarefa: ")} aria-label="Nova tarefa" title="Nova tarefa"><Plus size={14}/></button>
+                  <button type="button" onClick={()=>setActive("Tarefas")} aria-label="Ver todas as tarefas" title="Ver todas as tarefas"><ArrowUpRight size={14}/></button>
+                </div>
+              </div>
+              <div className="tasks-summary">
+                <div className="tasks-number">{taskCount}<strong>Em aberto</strong></div>
+                <div className="task-tabs" role="group" aria-label="Filtrar tarefas">
+                  <button type="button" className={!showAllTasks?"selected":""} aria-pressed={!showAllTasks} onClick={()=>setShowAllTasks(false)}>Em aberto</button>
+                  <button type="button" className={showAllTasks?"selected":""} aria-pressed={showAllTasks} onClick={()=>setShowAllTasks(true)}>Todas</button>
+                </div>
+              </div>
               <div className="task-list">{taskList((showAllTasks?tasks:openTasks).slice(0,4))}{(showAllTasks?tasks:openTasks).length===0&&<p className="empty-inline">Tudo em dia por aqui. <button onClick={()=>openComposer("Tarefa: ")}>Adicionar tarefa</button></p>}</div>
               {(showAllTasks?tasks:openTasks).length>4&&<button className="view-more" onClick={()=>setActive("Tarefas")}>Ver todas as tarefas <ArrowRight size={13}/></button>}
             </article>
