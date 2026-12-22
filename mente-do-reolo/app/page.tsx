@@ -61,23 +61,23 @@ const navGroups = [
   ]},
 ];
 const HOME_CARD_GROUPS = [
-  { key: "top-grid", title: "Visão de hoje", cards: [
-    { id: "greeting", label: "Resumo do dia" }, { id: "habits", label: "Hábitos" }, { id: "mood", label: "Mood" },
+  { key: "top-grid", title: "Seu dia", cards: [
+    { id: "greeting", label: "Visão de hoje" }, { id: "mood", label: "Mood" }, { id: "habits", label: "Hábitos" },
   ]},
-  { key: "middle-grid", title: "Planejamento", cards: [
+  { key: "middle-grid", title: "Fazer acontecer", cards: [
     { id: "tasks", label: "Tarefas" }, { id: "spending", label: "Gastos do mês" },
   ]},
-  { key: "bottom-grid", title: "Calendário e metas", cards: [
+  { key: "home-highlights-grid", title: "Acompanhar", cards: [
+    { id: "upcoming", label: "Próximos compromissos" }, { id: "inbox", label: "Caixa de entrada" }, { id: "finance", label: "Seu financeiro" },
+  ]},
+  { key: "bottom-grid", title: "Planejar e cultivar", cards: [
     { id: "calendar", label: "Calendário" }, { id: "goals", label: "Metas do mês" }, { id: "reading", label: "Leitura e repertório" },
   ]},
-  { key: "home-highlights-grid", title: "Visão conectada", cards: [
-    { id: "upcoming", label: "Compromissos" }, { id: "finance", label: "Seu financeiro" }, { id: "inbox", label: "Caixa de entrada" },
-  ]},
-  { key: "lower-grid", title: "Atalhos", cards: [
-    { id: "space", label: "Seu espaço" }, { id: "quick-capture", label: "Captura rápida" }, { id: "recent-notes", label: "Notas recentes" },
+  { key: "lower-grid", title: "Seu repertório", cards: [
+    { id: "recent-notes", label: "Notas recentes" },
   ]},
 ];
-const HOME_LAYOUT_KEY = "mente-do-reolo-home-layout-v4";
+const HOME_LAYOUT_KEY = "mente-do-reolo-home-layout-v5";
 
 const isPreviewShowcaseAllowed = () => {
   if (typeof window === "undefined") return false;
@@ -691,8 +691,8 @@ export default function Page() {
         const groupOffset: Record<string, number> = {
           "top-grid": 0,
           "middle-grid": 10,
-          "bottom-grid": 20,
-          "home-highlights-grid": 30,
+          "home-highlights-grid": 20,
+          "bottom-grid": 30,
           "lower-grid": 40,
         };
         element.style.order = String((groupOffset[group.key] ?? 100) + (position < 0 ? defaults.indexOf(id) : position));
@@ -1206,8 +1206,9 @@ export default function Page() {
 
         {active==="Início" ? <>
           <section className="home-customize-bar">
-            <div className="home-customize-copy"><span className="eyebrow">SEU PLANNER</span><strong>Hoje, sem excesso de informação.</strong><small>Organize o que aparece primeiro para combinar com a sua rotina.</small></div>
-            <button className={homeEditMode ? "primary" : "secondary"} onClick={() => setHomeEditMode((value) => !value)}><SlidersHorizontal size={14}/>{homeEditMode ? "Concluir edição" : "Personalizar cards"}</button>
+            <div className="home-customize-copy"><span className="eyebrow">{todayLabel()}</span><strong>{greeting()}, Reolo.</strong><small>Qual é o próximo passo mais importante? Você não precisa resolver tudo de uma vez.</small></div>
+            <button type="button" className={homeEditMode ? "secondary" : "primary"} onClick={() => openComposer()}><Plus size={15}/>Captura rápida</button>
+            <button type="button" className={homeEditMode ? "primary" : "secondary"} onClick={() => setHomeEditMode((value) => !value)}><SlidersHorizontal size={14}/>{homeEditMode ? "Concluir edição" : "Personalizar cards"}</button>
             {homeEditMode && <div className="home-card-manager">
               <div className="home-card-manager-head"><div><strong>Monte sua tela</strong><p>Arraste os cards para reorganizar no computador ou use as setas. As preferências ficam salvas neste navegador.</p></div><button type="button" className="secondary" onClick={restoreHomeLayout}>Restaurar padrão</button></div>
               <div className="home-card-manager-groups">
@@ -1223,20 +1224,23 @@ export default function Page() {
           </section>
           <section className="top-grid">
             <article data-home-card="greeting" className="card greet-card">
-              <div className="greet-head"><h1>{titleCase(new Intl.DateTimeFormat("pt-BR",{weekday:"short",timeZone:"America/Sao_Paulo"}).format(new Date()).replace(".","").slice(0,3))}<span>•</span></h1><div className="date-box"><span>{todayLabel()}</span></div></div>
+              <div className="greet-head">
+                <div><span className="eyebrow">VISÃO DE HOJE</span><h1>Seu dia<span>.</span></h1></div>
+                <div className="date-box"><span>{todayLabel()}</span></div>
+              </div>
               <div className="greet-intro">
-                <p className="greet-text">{greeting()}, <strong>Reolo.</strong></p>
-                <p className="greet-subtext">Seu dia começa com</p>
+                <p className="greet-text">Vamos com calma. <strong>Um passo de cada vez.</strong></p>
+                <p className="greet-subtext">{taskCount === 0 ? "Sem pendências abertas. Aproveite o espaço para escolher com intenção." : `Você tem ${taskCount} ${taskCount === 1 ? "tarefa" : "tarefas"} em aberto. Escolha uma para começar.`}</p>
               </div>
               <div className="greet-stats" aria-label="Resumo de hoje">
-                <div className="greet-stat"><strong>{dayEvents.length}</strong><span>{dayEvents.length===1?"Compromisso":"Compromissos"}</span></div>
-                <div className="greet-stat"><strong>{taskCount}</strong><span>{taskCount===1?"Tarefa":"Tarefas"}</span></div>
-                <div className="greet-stat"><strong>{habitCount}</strong><span>{habitCount===1?"Hábito":"Hábitos"}</span></div>
+                <div className="greet-stat"><strong>{taskCount}</strong><span>Em aberto</span></div>
+                <div className="greet-stat"><strong>{dayEvents.length}</strong><span>Hoje na agenda</span></div>
+                <div className="greet-stat"><strong>{habitCount}</strong><span>Hábitos feitos</span></div>
               </div>
               {(() => { const inspiration = getDailyInspiration(); return <div className="greet-inspiration">
                 <span className="greet-inspiration-icon"><Sparkles size={16}/></span>
                 <div className="greet-inspiration-copy">
-                  <span className="greet-inspiration-label">{inspiration.kind} para hoje</span>
+                  <span className="greet-inspiration-label">Um lembrete para hoje</span>
                   <p>{inspiration.text}</p>
                   <small>{inspiration.source}</small>
                 </div>
@@ -1244,12 +1248,22 @@ export default function Page() {
             </article>
 
             <article data-home-card="habits" className="card habits-card">
-              <div className="card-head"><strong>Hábitos</strong><button onClick={()=>setActive("Saúde")}>Ver tudo <ArrowRight size={12}/></button></div>
-              <div className="habits-grid">
-                {habits.slice(0,7).map((habit,index)=>{const Icon=iconForHabit(habit.icon);return <button key={habit.id} className="habit-ring" title={cleanTitle(habit.title)} aria-label={cleanTitle(habit.title)} onClick={()=>void toggleHabit(habit)} disabled={saving}><span className="habit-ring-core" style={{borderColor:habitColors[index%habitColors.length],background:habitColors[index%habitColors.length]+"22"}}><Icon size={19}/></span>{habit.done&&<i><Check size={9}/></i>}</button>;})}
-                <button className="add-circle" onClick={()=>openComposer("Hábito: ")} aria-label="Adicionar hábito"><Plus size={17}/></button>
+              <div className="card-head">
+                <div className="habit-card-title"><strong>Hábitos</strong><span>{habitCount}/{habits.length} feitos hoje</span></div>
+                <button type="button" onClick={()=>setActive("Saúde")}>Ver tudo <ArrowRight size={13}/></button>
               </div>
-              <div className="quick-chips"><button onClick={()=>openComposer("Tarefa: ")}>Tarefa</button><button onClick={()=>openComposer("Evento: ")}>Evento</button><button onClick={()=>openComposer("Gasto: ")}>Gasto</button><button onClick={()=>openComposer("Ideia: ")}>Ideia</button></div>
+              <div className="habits-list">
+                {habits.slice(0,4).map((habit)=>{const Icon=iconForHabit(habit.icon);return <button type="button" key={habit.id} className={`habit-row ${habit.done ? "done" : ""}`} title={cleanTitle(habit.title)} aria-label={cleanTitle(habit.title)} onClick={()=>void toggleHabit(habit)} disabled={saving}>
+                  <span className="habit-row-icon"><Icon size={16}/></span>
+                  <span className="habit-row-label">{cleanTitle(habit.title)}</span>
+                  <span className="habit-row-state" aria-label={habit.done ? "Feito hoje" : "Pendente"}>{habit.done ? <Check size={14}/> : <span aria-hidden="true"/>}</span>
+                </button>;})}
+                {habits.length===0&&<div className="habit-empty"><p>Nenhum hábito cadastrado ainda. Comece por algo pequeno.</p></div>}
+              </div>
+              <div className="habit-actions">
+                <button type="button" className="habit-add-action" onClick={()=>openComposer("Hábito: ")}><Plus size={14}/>Novo hábito</button>
+                {habits.length>4&&<button type="button" className="habit-more" onClick={()=>setActive("Saúde")}>Ver todos os {habits.length} hábitos <ArrowRight size={13}/></button>}
+              </div>
             </article>
 
             <article data-home-card="mood" className="mood-card">
@@ -1365,7 +1379,7 @@ export default function Page() {
             </article>
 
             <article data-home-card="tasks" className="card tasks-card">
-              <div className="tasks-summary"><button className="task-circle" onClick={()=>setActive("Tarefas")} aria-label="Abrir tarefas"><ListTodo size={20}/></button><div className="tasks-number">{taskCount}<strong>Tarefas</strong></div><div className="task-tabs"><button className={!showAllTasks?"selected":""} onClick={()=>setShowAllTasks(false)}>Hoje</button><button className={showAllTasks?"selected":""} onClick={()=>setShowAllTasks(true)}>Todas</button></div><div className="task-summary-tools"><button onClick={()=>openComposer("Tarefa: ")} aria-label="Nova tarefa"><Plus size={13}/></button><button onClick={()=>setActive("Tarefas")} aria-label="Ver tarefas"><ArrowUpRight size={13}/></button></div></div>
+              <div className="tasks-summary"><button className="task-circle" onClick={()=>setActive("Tarefas")} aria-label="Abrir tarefas"><ListTodo size={20}/></button><div className="tasks-number">{taskCount}<strong>Em aberto</strong></div><div className="task-tabs"><button className={!showAllTasks?"selected":""} onClick={()=>setShowAllTasks(false)}>Em aberto</button><button className={showAllTasks?"selected":""} onClick={()=>setShowAllTasks(true)}>Todas</button></div><div className="task-summary-tools"><button onClick={()=>openComposer("Tarefa: ")} aria-label="Nova tarefa"><Plus size={14}/></button><button onClick={()=>setActive("Tarefas")} aria-label="Ver tarefas"><ArrowUpRight size={14}/></button></div></div>
               <div className="task-list">{taskList((showAllTasks?tasks:openTasks).slice(0,4))}{(showAllTasks?tasks:openTasks).length===0&&<p className="empty-inline">Tudo em dia por aqui. <button onClick={()=>openComposer("Tarefa: ")}>Adicionar tarefa</button></p>}</div>
               {(showAllTasks?tasks:openTasks).length>4&&<button className="view-more" onClick={()=>setActive("Tarefas")}>Ver todas as tarefas <ArrowRight size={13}/></button>}
             </article>
@@ -1395,10 +1409,8 @@ export default function Page() {
             </article>
           </section>
 
-          <section className="lower-grid">
-            <article data-home-card="space" className="card info-card"><span className="eyebrow">Seu espaço</span><h2>Feito pra sua rotina.</h2><p>Seu trabalho, suas ideias, seus compromissos — tudo num só lugar, sem precisar inventar moda.</p><button onClick={()=>setActive("Ajustes")}>Ver conexão e ajustes</button></article>
-            <article data-home-card="quick-capture" className="card info-card"><span className="eyebrow">Atalhos</span><h2>Resolver rapidinho.</h2><p>Joga o que tá na cabeça. Eu classifico a entrada e mando pra área mais provável.</p><button onClick={()=>openComposer()}>Abrir captura rápida</button></article>
-            <article data-home-card="recent-notes" className="card info-card"><span className="eyebrow">Notas recentes</span><h2>O que guardei.</h2>{journal.slice(0,3).map((entry)=><div key={entry.id} className="recent-note"><small>{shortDate(entry.entry_date)}</small><strong>{cleanTitle(entry.title)}</strong></div>)}{journal.length===0&&<p className="muted-small">Suas ideias salvas aparecem aqui.</p>}<button onClick={()=>setActive("Diário")}>Abrir diário</button></article>
+          <section className="lower-grid" aria-label="Notas recentes">
+            <article data-home-card="recent-notes" className="card info-card"><div className="card-head"><strong>Notas recentes</strong><button type="button" onClick={()=>setActive("Diário")}>Abrir diário <ArrowRight size={13}/></button></div>{journal.slice(0,3).map((entry)=><div key={entry.id} className="recent-note"><small>{shortDate(entry.entry_date)}</small><strong>{cleanTitle(entry.title)}</strong></div>)}{journal.length===0&&<p className="muted-small">Suas ideias salvas aparecem aqui.</p>}</article>
           </section>
         </> : active==="Rotinas" ? (
           <RoutineTemplates onCreateTask={createPlannerTask} />
