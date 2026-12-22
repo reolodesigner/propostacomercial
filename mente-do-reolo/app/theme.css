@@ -1136,3 +1136,385 @@ html[data-theme="dark"] .theme-toggle-fab:hover {
     transition: none !important;
   }
 }
+
+
+/* Legacy components now use the same neutral surfaces and non-green accent tokens. */
+.greet-stat,
+.greet-inspiration,
+.greet-inspiration-icon,
+.greet-inspiration-label,
+.home-finance-advice,
+.home-panel-empty,
+.workspace-settings-note,
+.workspace-sheet-advice,
+.workspace-house-hero,
+.workspace-house-progress,
+.workspace-finance-advice,
+.workspace-nutrition-tips,
+.workspace-empty,
+.classification-box,
+.integration-current,
+.sheet-preview-title,
+.google-setup,
+.task-planner-modal-note,
+.agenda-event-note {
+  border-color: var(--line);
+}
+
+.greet-stat,
+.workspace-settings-note,
+.workspace-sheet-advice,
+.workspace-house-progress,
+.workspace-finance-advice,
+.workspace-nutrition-tips,
+.workspace-empty,
+.classification-box,
+.integration-current,
+.sheet-preview-title,
+.google-setup,
+.task-planner-modal-note,
+.agenda-event-note {
+  background: var(--surface-2) !important;
+  color: var(--text);
+}
+
+.greet-inspiration {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+}
+.greet-inspiration-icon,
+.greet-inspiration-label,
+.workspace-settings-note > span,
+.workspace-settings-note strong,
+.workspace-sheet-symbol,
+.workspace-sheet-advice svg,
+.workspace-empty > span,
+.workspace-nutrition-tips svg,
+.workspace-log-icon.nutrition,
+.goal-art,
+.workspace-house-hero > span,
+.workspace-house-progress strong,
+.workspace-card .workspace-empty > span {
+  color: var(--accent) !important;
+}
+.greet-inspiration-icon,
+.workspace-sheet-symbol,
+.workspace-log-icon.nutrition,
+.goal-art,
+.workspace-house-hero > span {
+  background: var(--accent-soft) !important;
+}
+.greet-inspiration-copy p,
+.workspace-house-hero h2 {
+  color: var(--text) !important;
+}
+.greet-inspiration-copy small,
+.workspace-house-progress small,
+.workspace-finance-advice p,
+.workspace-house-hero p {
+  color: var(--muted) !important;
+}
+.greet-stat strong {
+  color: var(--text) !important;
+}
+.greet-stat span {
+  color: var(--muted) !important;
+}
+
+.habit-ring i,
+.add-circle:hover,
+.task-check.checked,
+.task-circle-check.checked,
+.workspace-check.checked,
+.workspace-house-progress > span,
+.goal-progress > span,
+.goal-item-card.is-complete .goal-item-progress-track span,
+.reading-bar > span,
+.workspace-task-progress > span {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+}
+
+.add-circle {
+  border-color: var(--line-strong) !important;
+  color: var(--muted) !important;
+  background: var(--surface) !important;
+}
+.quick-chips button {
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+}
+.quick-chips button:hover {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+}
+.task-check:hover {
+  border-color: var(--accent) !important;
+}
+.task-circle-check.checked,
+.workspace-check.checked {
+  color: #fff !important;
+}
+.segmented button.active,
+.workspace-filter-pills button.active,
+.routine-destination-toggle button.active,
+.agenda-filter-chip.is-active,
+.agenda-view-toggle button.active,
+.goals-period-tab.active,
+.task-planner-tabs button.active {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+
+.goal-item-status.complete,
+.goal-item-actions .goal-complete,
+.workspace-notice,
+.routine-notice,
+.agenda-created-notice {
+  border-color: #d8e3ef !important;
+  background: var(--success-soft) !important;
+  color: var(--success-ink) !important;
+}
+.goals-notice {
+  border-color: #d8e3ef !important;
+  background: var(--success-soft) !important;
+  color: var(--success-ink) !important;
+}
+.goals-error {
+  border-color: #f0c4be !important;
+  background: var(--danger-soft) !important;
+  color: var(--danger-ink) !important;
+}
+.goal-item-status.complete,
+.goal-item-actions .goal-complete {
+  border-color: var(--line) !important;
+}
+.workspace-priority.baixa {
+  background: var(--surface-2) !important;
+  color: var(--muted) !important;
+  border-color: var(--line) !important;
+}
+.workspace-habit-chip.done > span,
+.workspace-habit-row.done > span,
+.workspace-project-status.active,
+.workspace-saved-label,
+.workspace-transaction-icon.income,
+.workspace-transaction > b.positive,
+.income-value {
+  color: var(--success-ink) !important;
+}
+.workspace-habit-chip.done > span,
+.workspace-habit-row.done > span,
+.workspace-project-status.active,
+.workspace-saved-label,
+.workspace-transaction-icon.income {
+  background: var(--success-soft) !important;
+}
+.workspace-habit-chip.done > small,
+.workspace-habit-row.done > strong,
+.workspace-habit-row.done > small {
+  color: var(--success-ink) !important;
+}
+.workspace-finance-bar.income {
+  background: linear-gradient(90deg, #8aa9cb, #6c88a7) !important;
+}
+.workspace-category-dot.tone-3 {
+  background: var(--violet) !important;
+}
+.workspace-media-card.media-tone-1 .workspace-media-cover {
+  background: #eee9f4 !important;
+  color: #79698c !important;
+}
+.home-finance-metric > strong {
+  color: var(--text) !important;
+}
+.home-finance-advice > span,
+.home-agenda-index,
+.home-agenda-index.next,
+.home-agenda-open {
+  color: var(--accent-ink) !important;
+  background: var(--accent-soft) !important;
+}
+.home-live-dot,
+.agenda-live-dot,
+.sidebar-status-dot,
+.sync-line > span {
+  background: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--focus-ring) !important;
+}
+.workspace-stat-icon,
+.goals-area-icon.mint,
+.goal-item-icon.mint,
+.workspace-stat.mint .workspace-stat-icon {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+
+/* Keep category identity without turning whole schedule cards green. */
+.agenda-filter-dot.study { background: var(--teal) !important; }
+.agenda-filter-dot.health { background: var(--accent) !important; }
+.agenda-event-card.study,
+.agenda-all-day-event.study {
+  border-color: var(--line) !important;
+  border-left: 3px solid var(--teal) !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+.agenda-event-card.health,
+.agenda-all-day-event.health {
+  border-color: var(--line) !important;
+  border-left: 3px solid var(--accent) !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+.agenda-selected-mark.study { background: var(--teal) !important; }
+.agenda-selected-mark.health { background: var(--accent) !important; }
+.agenda-month-day.is-today {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+}
+.agenda-month-day.is-today .agenda-month-day-number {
+  color: var(--accent-ink) !important;
+}
+.agenda-month-day.is-selected .agenda-month-day-number {
+  color: var(--accent) !important;
+}
+.agenda-event-title,
+.agenda-range-label,
+.agenda-selected-heading strong,
+.agenda-selected-copy strong,
+.routine-step strong,
+.workspace-project-status {
+  color: var(--text);
+}
+.agenda-event-meta,
+.agenda-count-pill,
+.agenda-filter-chip,
+.agenda-view-toggle button {
+  color: var(--muted);
+}
+.agenda-date-controls button:hover,
+.agenda-icon-button:hover,
+.agenda-today-button:hover,
+.agenda-selected-link:hover {
+  color: var(--accent) !important;
+}
+
+/* Integration feedback uses blue for success; brand identity is kept neutral. */
+.integration-status,
+.integration-message,
+.diagnostic-ok {
+  border-color: #d8e3ef !important;
+  background: var(--success-soft) !important;
+  color: var(--success-ink) !important;
+}
+.diagnostic-row > svg { color: var(--success-ink) !important; }
+.integration-services span {
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--muted) !important;
+}
+.sheet-preview td {
+  border-color: var(--line) !important;
+}
+.sheet-preview tr:first-child td {
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+
+html[data-theme="dark"] .greet-stat,
+html[data-theme="dark"] .greet-inspiration,
+html[data-theme="dark"] .greet-inspiration-icon,
+html[data-theme="dark"] .workspace-settings-note,
+html[data-theme="dark"] .workspace-sheet-advice,
+html[data-theme="dark"] .workspace-house-progress,
+html[data-theme="dark"] .workspace-finance-advice,
+html[data-theme="dark"] .workspace-nutrition-tips,
+html[data-theme="dark"] .workspace-empty,
+html[data-theme="dark"] .workspace-habit-chip.done > span,
+html[data-theme="dark"] .workspace-habit-row.done > span,
+html[data-theme="dark"] .workspace-project-status.active,
+html[data-theme="dark"] .workspace-saved-label,
+html[data-theme="dark"] .workspace-transaction-icon.income,
+html[data-theme="dark"] .classification-box,
+html[data-theme="dark"] .integration-current,
+html[data-theme="dark"] .sheet-preview-title,
+html[data-theme="dark"] .google-setup,
+html[data-theme="dark"] .task-planner-modal-note,
+html[data-theme="dark"] .agenda-event-note {
+  border-color: var(--line) !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .greet-inspiration {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+}
+html[data-theme="dark"] .workspace-habit-chip.done > small,
+html[data-theme="dark"] .workspace-habit-row.done > strong,
+html[data-theme="dark"] .workspace-habit-row.done > small,
+html[data-theme="dark"] .workspace-project-status.active,
+html[data-theme="dark"] .workspace-saved-label,
+html[data-theme="dark"] .workspace-transaction > b.positive,
+html[data-theme="dark"] .income-value,
+html[data-theme="dark"] .goal-item-status.complete,
+html[data-theme="dark"] .goal-item-actions .goal-complete,
+html[data-theme="dark"] .workspace-notice,
+html[data-theme="dark"] .routine-notice,
+html[data-theme="dark"] .goals-notice,
+html[data-theme="dark"] .agenda-created-notice,
+html[data-theme="dark"] .integration-status,
+html[data-theme="dark"] .integration-message,
+html[data-theme="dark"] .diagnostic-ok {
+  color: var(--success-ink) !important;
+}
+html[data-theme="dark"] .goal-item-status.complete,
+html[data-theme="dark"] .goal-item-actions .goal-complete,
+html[data-theme="dark"] .workspace-notice,
+html[data-theme="dark"] .routine-notice,
+html[data-theme="dark"] .goals-notice,
+html[data-theme="dark"] .agenda-created-notice,
+html[data-theme="dark"] .integration-status,
+html[data-theme="dark"] .integration-message,
+html[data-theme="dark"] .diagnostic-ok {
+  border-color: var(--line-strong) !important;
+  background: var(--success-soft) !important;
+}
+html[data-theme="dark"] .goals-error,
+html[data-theme="dark"] .integration-error,
+html[data-theme="dark"] .diagnostic-fail {
+  border-color: #694140 !important;
+  background: var(--danger-soft) !important;
+  color: var(--danger-ink) !important;
+}
+html[data-theme="dark"] .agenda-event-card.study,
+html[data-theme="dark"] .agenda-all-day-event.study,
+html[data-theme="dark"] .agenda-event-card.health,
+html[data-theme="dark"] .agenda-all-day-event.health {
+  border-color: var(--line) !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .agenda-event-card.study,
+html[data-theme="dark"] .agenda-all-day-event.study {
+  border-left-color: var(--teal) !important;
+}
+html[data-theme="dark"] .agenda-event-card.health,
+html[data-theme="dark"] .agenda-all-day-event.health {
+  border-left-color: var(--accent) !important;
+}
+html[data-theme="dark"] .workspace-media-card.media-tone-1 .workspace-media-cover {
+  background: #302a38 !important;
+  color: #c4b4d5 !important;
+}
+html[data-theme="dark"] .workspace-finance-bar.income {
+  background: linear-gradient(90deg, #526c8a, #89add1) !important;
+}
+html[data-theme="dark"] .sheet-preview tr:first-child td {
+  background: var(--surface-elevated) !important;
+  color: var(--text) !important;
+}
