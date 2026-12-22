@@ -17,6 +17,7 @@ import { AgendaView } from "./agenda-view";
 import { GoalsView, type GoalDraft, type GoalRow, type GoalUpdate } from "./goals-view";
 import { WorkspacePages } from "./workspace-pages";
 import { RoutineTemplates } from "./routine-templates";
+import { ThemeToggle } from "./theme-toggle";
 
 type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string };
 type Habit = { id: string | number; title: string; done: boolean; icon: string };
@@ -133,7 +134,7 @@ const iconForHabit = (name: string): IconType => ({
   sparkles: Sparkles, walk: Footprints, leaf: Leaf, coffee: Moon,
 }[name] as IconType) ?? Sparkles;
 const habitEmojis = ["💧", "📚", "🏃", "🧠", "📝", "🏋️", "🌿"];
-const habitColors = ["#a8d4c8", "#cfc8e9", "#b8dfe3", "#ecc3cf", "#e2c45d", "#e7b79b", "#68bca9"];
+const habitColors = ["#efb9a9", "#cfc8e9", "#b9cce1", "#ecc3cf", "#e2c45d", "#e7b79b", "#b8bbc3"];
 const cleanTitle = (value: string) => value.replace(/^DEMO\s*·\s*/i, "").trim();
 
 const demoTasks: Task[] = [
@@ -417,7 +418,7 @@ export default function Page() {
     return totals;
   }, {});
   const categories = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
-  const expenseColors = ["#e66c58", "#3978d8", "#e2c45d", "#b8b8b8", "#57aa95", "#9a68cb"];
+  const expenseColors = ["#df6c4d", "#6c88a7", "#c5a25c", "#b8b8b8", "#9989a9", "#b06f7c"];
   const maxCategory = Math.max(1, ...categories.map(([, value]) => value));
   const week = useMemo(() => {
     const [year, month, day] = todayISO().split("-").map(Number);
@@ -1123,10 +1124,10 @@ export default function Page() {
   };
 
   if (isSupabaseConfigured && !authReady) {
-    return <main className="auth-shell"><div className="auth-panel"><div className="auth-mark"><Image src="/reolo-memoji.webp" alt="Memoji do Reolo" width={44} height={44} priority /></div><h1>Preparando sua Mente</h1><p>Conferindo sua sessão com segurança.</p></div></main>;
+    return <main className="auth-shell"><ThemeToggle /><div className="auth-panel"><div className="auth-mark"><Image src="/reolo-memoji.webp" alt="Memoji do Reolo" width={44} height={44} priority /></div><h1>Preparando sua Mente</h1><p>Conferindo sua sessão com segurança.</p></div></main>;
   }
   if (isSupabaseConfigured && authReady && !user && !demoMode) {
-    return <main className="auth-shell"><form className="auth-panel" onSubmit={handleAuth}>
+    return <main className="auth-shell"><ThemeToggle /><form className="auth-panel" onSubmit={handleAuth}>
       <div className="auth-mark"><Image src="/reolo-memoji.webp" alt="Memoji do Reolo" width={44} height={44} priority /></div><span className="eyebrow">MENTE DO REOLO</span>
       <h1>{authMode==="login"?"Bora voltar.":"Criar seu acesso."}</h1>
       <p>{authMode==="login"?"Entra para acessar seus dados pessoais.":"Crie a primeira conta para começar a guardar suas informações."}</p>
@@ -1178,6 +1179,7 @@ export default function Page() {
 
   return (
     <div className="app-shell">
+      <ThemeToggle />
       <aside className="top-nav" aria-label="Navegação principal">
         <div className="sidebar-brand">
           <button type="button" className="brand-avatar" onClick={() => setActive("Início")} aria-label="Ir para o início" title="Mente do Reolo"><Image src="/reolo-memoji.webp" alt="" width={36} height={36} priority /></button>
