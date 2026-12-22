@@ -3467,3 +3467,16 @@ html[data-theme="dark"] .agenda-filter-chip.is-active {
     transform: none !important;
   }
 }
+
+
+/* Explicit row flow for the mobile pill navigation. */
+@media (max-width: 760px) {
+  .top-nav { flex-direction: row !important; }
+  .nav-track {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    width: max-content !important;
+  }
+  .sidebar-nav-group { display: contents !important; }
+}
