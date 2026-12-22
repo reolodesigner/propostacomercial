@@ -77,7 +77,7 @@ const HOME_CARD_GROUPS = [
     { id: "space", label: "Seu espaço" }, { id: "quick-capture", label: "Captura rápida" }, { id: "recent-notes", label: "Notas recentes" },
   ]},
 ];
-const HOME_LAYOUT_KEY = "mente-do-reolo-home-layout-v3";
+const HOME_LAYOUT_KEY = "mente-do-reolo-home-layout-v4";
 
 const isPreviewShowcaseAllowed = () => {
   if (typeof window === "undefined") return false;
@@ -286,7 +286,7 @@ const homeEventDateLabel = (value: string) => {
 };
 
 export default function Page() {
-  const [previewDemoMode, setPreviewDemoMode] = useState(false);
+  const [previewDemoMode, setPreviewDemoMode] = useState(true);
   const demoMode = !isSupabaseConfigured || previewDemoMode;
   const [active, setActive] = useState("Início");
   const [homeEditMode, setHomeEditMode] = useState(false);
@@ -368,7 +368,7 @@ export default function Page() {
   useEffect(() => {
     if (!demoMode) return;
     try {
-      const raw = window.localStorage.getItem("mente-do-reolo-local-v1");
+      const raw = window.localStorage.getItem("mente-do-reolo-showcase-v2");
       if (raw) {
         const saved = JSON.parse(raw);
         if (Array.isArray(saved.tasks)) setTasks(saved.tasks);
@@ -396,7 +396,7 @@ export default function Page() {
   useEffect(() => {
     if (!demoMode || !localSaveReady) return;
     try {
-      window.localStorage.setItem("mente-do-reolo-local-v1", JSON.stringify({
+      window.localStorage.setItem("mente-do-reolo-showcase-v2", JSON.stringify({
         tasks, habits, events, finances, goals, journal, studies, projects, workouts, nutritionLogs, mediaItems, moodLevel: mood, stressLevel: stress, checkinNotes,
       }));
     } catch {
@@ -457,16 +457,14 @@ export default function Page() {
       const sessionUser = data.session?.user ?? null;
       setUser(sessionUser);
       if (!sessionUser) {
-        // Mostra a Home completa com conteúdo de exemplo até a pessoa optar por entrar.
+        // A demonstração já é o modo inicial; os exemplos ficam isolados do banco.
         setPreviewDemoMode(true);
-        loadDemoWorkspace();
       }
       setAuthReady(true);
     }).catch((error: unknown) => {
       if (alive) {
         setAuthError(error instanceof Error ? error.message : "Não consegui verificar sua sessão.");
         setPreviewDemoMode(true);
-        loadDemoWorkspace();
         setAuthReady(true);
       }
     });
@@ -518,7 +516,7 @@ export default function Page() {
 
   const userId = user?.id;
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || !userId) { setLoadingData(false); return; }
+    if (demoMode || !isSupabaseConfigured || !supabase || !userId) { setLoadingData(false); return; }
     const client = supabase;
     let alive = true;
     const load = async () => {
@@ -572,10 +570,10 @@ export default function Page() {
     };
     void load();
     return () => { alive = false; };
-  }, [userId]);
+  }, [userId, demoMode]);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || !userId) {
+    if (demoMode || !isSupabaseConfigured || !supabase || !userId) {
       setHomeGmail(null); setHomeGmailError("");
       setHomeSheet(null); setHomeSheetError("");
       setHomeAgenda(null); setHomeAgendaError("");
@@ -621,7 +619,7 @@ export default function Page() {
     };
     void loadConnectedDashboard();
     return () => { alive = false; };
-  }, [userId, homeDashboardReload]);
+  }, [userId, homeDashboardReload, demoMode]);
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1202,7 +1200,7 @@ export default function Page() {
 
       <main className={active === "Início" ? "dashboard dashboard-home" : "dashboard"}>
         {notice&&<div className={`toast-bar ${isError?"toast-error":""}`} role="status"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
-        {demoMode&&<div className={`demo-banner ${previewDemoMode?"demo-banner-preview":""}`}><span className="demo-pill">{previewDemoMode?"DEMO":"LOCAL"}</span><div><strong>{previewDemoMode?"Home de demonstração com dados fictícios.":"Pronto pra usar neste navegador."}</strong><p>{previewDemoMode?"Tarefas, agenda, hábitos e valores são exemplos para deixar a Home completa. Suas alterações ficam neste navegador e não mexem no banco de dados.":"Suas alterações ficam salvas aqui mesmo. Para acessar os mesmos dados no celular e em outros dispositivos, conecte a sincronização."}</p></div>{previewDemoMode?<button onClick={()=>{const url=new URL(window.location.href);url.searchParams.delete("showcase");window.history.replaceState({}, "", url.pathname + url.search + url.hash);setPreviewDemoMode(false);}}>Entrar na minha conta <ArrowRight size={13}/></button>:<button onClick={()=>setActive("Ajustes")}>Ativar sincronização <ArrowRight size={13}/></button>}</div>}
+        {demoMode&&<div className={`demo-banner ${previewDemoMode?"demo-banner-preview":""}`}><span className="demo-pill">{previewDemoMode?"PRÉVIA":"LOCAL"}</span><div><strong>{previewDemoMode?"Prévia interativa com dados fictícios.":"Pronto pra usar neste navegador."}</strong><p>{previewDemoMode?"Esta versão serve para revisar a interface. As alterações ficam apenas neste navegador e não acessam seu banco de dados.":"Suas alterações ficam salvas aqui mesmo. Para acessar os mesmos dados no celular e em outros dispositivos, conecte a sincronização."}</p></div>{previewDemoMode?<button onClick={()=>{const url=new URL(window.location.href);url.searchParams.delete("showcase");window.history.replaceState({}, "", url.pathname + url.search + url.hash);setPreviewDemoMode(false);}}>Sair da prévia <ArrowRight size={13}/></button>:<button onClick={()=>setActive("Ajustes")}>Ativar sincronização <ArrowRight size={13}/></button>}</div>}
         {!demoMode&&loadingData&&<div className="sync-line"><span/> Sincronizando seus dados…</div>}
 
         {active==="Início" ? <>
@@ -1428,7 +1426,7 @@ export default function Page() {
             sheetConnected={Boolean(homeSheet)}
             onOpenIntegrations={() => setActive("Ajustes")}
             integrations={<IntegrationsPanel />}
-            accountEmail={user?.email ?? ""}
+            accountEmail={demoMode ? "" : user?.email ?? ""}
             onSignOut={() => void signOut()}
             onAddCapture={openComposer}
             onCreateTask={createPlannerTask}
