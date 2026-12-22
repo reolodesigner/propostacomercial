@@ -1184,7 +1184,6 @@ export default function Page() {
           <button type="button" className="brand-avatar" onClick={() => setActive("Início")} aria-label="Ir para o início" title="Mente do Reolo"><span className="brand-monogram" aria-hidden="true">M<span>.</span></span></button>
           <div className="sidebar-brand-copy"><strong>Mente do Reolo</strong><span>Seu espaço, no seu ritmo</span></div>
         </div>
-        <div className="sidebar-section-label">ESPAÇO PESSOAL</div>
         <div className="nav-track">
           {navGroups.map((group) => (
             <div className="sidebar-nav-group" key={group.title}>
