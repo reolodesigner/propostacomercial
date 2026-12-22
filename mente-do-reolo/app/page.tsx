@@ -289,6 +289,13 @@ export default function Page() {
   const [previewDemoMode, setPreviewDemoMode] = useState(true);
   const demoMode = !isSupabaseConfigured || previewDemoMode;
   const [active, setActive] = useState("Início");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem("mente-do-reolo-sidebar-collapsed") === "true") setSidebarCollapsed(true);
+    } catch {}
+  }, []);
   const [homeEditMode, setHomeEditMode] = useState(false);
   const [homeCardOrder, setHomeCardOrder] = useState<Record<string, string[]>>({});
   const [hiddenHomeCards, setHiddenHomeCards] = useState<string[]>([]);
@@ -645,6 +652,12 @@ export default function Page() {
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "Não consegui autenticar agora.");
     } finally { setAuthBusy(false); }
+  }
+
+  function toggleSidebar() {
+    const next = !sidebarCollapsed;
+    setSidebarCollapsed(next);
+    try { window.localStorage.setItem("mente-do-reolo-sidebar-collapsed", String(next)); } catch {}
   }
 
   async function signOut() {
@@ -1177,14 +1190,15 @@ export default function Page() {
   })();
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
       <ThemeToggle />
       <aside className="top-nav" aria-label="Navegação principal">
         <div className="sidebar-brand">
           <button type="button" className="brand-avatar" onClick={() => setActive("Início")} aria-label="Ir para o início" title="Mente do Reolo"><span className="brand-monogram" aria-hidden="true">M<span>.</span></span></button>
           <div className="sidebar-brand-copy"><strong>Mente do Reolo</strong><span>Seu espaço, no seu ritmo</span></div>
+          <button type="button" className="sidebar-collapse-toggle" onClick={toggleSidebar} aria-label={sidebarCollapsed ? "Expandir menu lateral" : "Recolher menu lateral"} title={sidebarCollapsed ? "Expandir menu lateral" : "Recolher menu lateral"} aria-expanded={!sidebarCollapsed} aria-controls="sidebar-navigation"><ChevronLeft size={15} /></button>
         </div>
-        <div className="nav-track">
+        <div className="nav-track" id="sidebar-navigation">
           {navGroups.map((group, index) => (
             <div className="sidebar-nav-group" key={group.title || `repertorio-${index}`}>
               {group.title && <div className="sidebar-group-label">{group.title}</div>}
@@ -1378,7 +1392,23 @@ export default function Page() {
             </article>
 
             <article data-home-card="tasks" className="card tasks-card">
-              <div className="tasks-summary"><button className="task-circle" onClick={()=>setActive("Tarefas")} aria-label="Abrir tarefas"><ListTodo size={20}/></button><div className="tasks-number">{taskCount}<strong>Em aberto</strong></div><div className="task-tabs"><button className={!showAllTasks?"selected":""} onClick={()=>setShowAllTasks(false)}>Em aberto</button><button className={showAllTasks?"selected":""} onClick={()=>setShowAllTasks(true)}>Todas</button></div><div className="task-summary-tools"><button onClick={()=>openComposer("Tarefa: ")} aria-label="Nova tarefa"><Plus size={14}/></button><button onClick={()=>setActive("Tarefas")} aria-label="Ver tarefas"><ArrowUpRight size={14}/></button></div></div>
+              <div className="tasks-card-head">
+                <div className="tasks-card-title">
+                  <button type="button" className="task-circle" onClick={()=>setActive("Tarefas")} aria-label="Abrir tarefas"><ListTodo size={18}/></button>
+                  <div><strong>Tarefas</strong><small>Seu próximo passo começa aqui</small></div>
+                </div>
+                <div className="task-summary-tools">
+                  <button type="button" onClick={()=>openComposer("Tarefa: ")} aria-label="Nova tarefa" title="Nova tarefa"><Plus size={14}/></button>
+                  <button type="button" onClick={()=>setActive("Tarefas")} aria-label="Ver todas as tarefas" title="Ver todas as tarefas"><ArrowUpRight size={14}/></button>
+                </div>
+              </div>
+              <div className="tasks-summary">
+                <div className="tasks-number">{taskCount}<strong>Em aberto</strong></div>
+                <div className="task-tabs" role="group" aria-label="Filtrar tarefas">
+                  <button type="button" className={!showAllTasks?"selected":""} aria-pressed={!showAllTasks} onClick={()=>setShowAllTasks(false)}>Em aberto</button>
+                  <button type="button" className={showAllTasks?"selected":""} aria-pressed={showAllTasks} onClick={()=>setShowAllTasks(true)}>Todas</button>
+                </div>
+              </div>
               <div className="task-list">{taskList((showAllTasks?tasks:openTasks).slice(0,4))}{(showAllTasks?tasks:openTasks).length===0&&<p className="empty-inline">Tudo em dia por aqui. <button onClick={()=>openComposer("Tarefa: ")}>Adicionar tarefa</button></p>}</div>
               {(showAllTasks?tasks:openTasks).length>4&&<button className="view-more" onClick={()=>setActive("Tarefas")}>Ver todas as tarefas <ArrowRight size={13}/></button>}
             </article>
