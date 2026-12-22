@@ -1397,13 +1397,15 @@ export default function Page() {
                   <button type="button" className="task-circle" onClick={()=>setActive("Tarefas")} aria-label="Abrir tarefas"><ListTodo size={18}/></button>
                   <div><strong>Tarefas</strong><small>Seu próximo passo começa aqui</small></div>
                 </div>
-                <div className="task-summary-tools">
-                  <button type="button" onClick={()=>openComposer("Tarefa: ")} aria-label="Nova tarefa" title="Nova tarefa"><Plus size={14}/></button>
-                  <button type="button" onClick={()=>setActive("Tarefas")} aria-label="Ver todas as tarefas" title="Ver todas as tarefas"><ArrowUpRight size={14}/></button>
+                <div className="tasks-card-head-actions">
+                  <span className="tasks-open-count"><span className="tasks-open-dot" aria-hidden="true"/>{taskCount} {taskCount===1?"tarefa em aberto":"tarefas em aberto"}</span>
+                  <div className="task-summary-tools">
+                    <button type="button" onClick={()=>openComposer("Tarefa: ")} aria-label="Nova tarefa" title="Nova tarefa"><Plus size={14}/></button>
+                    <button type="button" onClick={()=>setActive("Tarefas")} aria-label="Ver todas as tarefas" title="Ver todas as tarefas"><ArrowUpRight size={14}/></button>
+                  </div>
                 </div>
               </div>
               <div className="tasks-summary">
-                <div className="tasks-number">{taskCount}<strong>Em aberto</strong></div>
                 <div className="task-tabs" role="group" aria-label="Filtrar tarefas">
                   <button type="button" className={!showAllTasks?"selected":""} aria-pressed={!showAllTasks} onClick={()=>setShowAllTasks(false)}>Em aberto</button>
                   <button type="button" className={showAllTasks?"selected":""} aria-pressed={showAllTasks} onClick={()=>setShowAllTasks(true)}>Todas</button>
