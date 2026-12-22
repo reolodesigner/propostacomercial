@@ -1907,3 +1907,32 @@ html[data-theme="dark"] .demo-banner p { color: var(--text) !important; }
     bottom: calc(94px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+/* Neutral temporary brand mark replaces the personal portrait in the app shell. */
+.brand-monogram {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #111318;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.09em;
+  line-height: 1;
+}
+.brand-monogram span { color: var(--accent); }
+.auth-mark .brand-monogram {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  font-size: 20px;
+}
+html[data-theme="dark"] .brand-monogram {
+  background: #f3f4f6;
+  color: #111318;
+  border-color: var(--line);
+}
