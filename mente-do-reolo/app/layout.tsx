@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./integrations.css";
+import "./theme.css";
 
 export const metadata: Metadata = {
   title: "Mente do Reolo",

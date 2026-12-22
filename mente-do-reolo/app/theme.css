@@ -1,0 +1,1520 @@
+/*
+ * Mente do Reolo — design tokens and theme compatibility layer.
+ * Light: paper-white, graphite and a restrained burnt-orange accent.
+ * Dark: ink surfaces, accessible text contrast and the same accent.
+ * Imported after the legacy component styles so every screen shares one palette.
+ */
+
+:root {
+  color-scheme: light;
+  --bg: #f5f5f4;
+  --card: #ffffff;
+  --card-soft: #fafaf9;
+  --card-dark: #efefed;
+  --text: #25262b;
+  --muted: #777b84;
+  --line: #e5e5e3;
+  --line-strong: #d3d5d8;
+  --orange: #df6c4d;
+  --green: #df6c4d;
+  --teal: #7b8fa7;
+  --blue: #6c88a7;
+  --violet: #9989a9;
+  --coral: #d67665;
+  --yellow: #c5a25c;
+  --sidebar-bg: #ffffff;
+  --sidebar-muted: #8c9097;
+  --shadow: 0 2px 8px rgba(24, 28, 34, .035);
+  --accent: #df6c4d;
+  --accent-hover: #c95a3d;
+  --accent-soft: #fff0eb;
+  --accent-ink: #7a3d2b;
+  --accent-border: #f0c8ba;
+  --surface: #ffffff;
+  --surface-2: #f8f8f7;
+  --surface-elevated: #ffffff;
+  --surface-hover: #f3f3f1;
+  --focus-ring: rgba(223, 108, 77, .32);
+  --success-soft: #eef3f8;
+  --success-ink: #4f6f91;
+  --danger-soft: #fff0ee;
+  --danger-ink: #a4493d;
+  --radius-xl: 16px;
+  --radius-lg: 14px;
+  --radius-md: 11px;
+  --radius-sm: 8px;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+::selection {
+  background: #f5d7cd;
+  color: #3c2923;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-shell,
+.dashboard,
+.module-panel {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.top-nav {
+  background: var(--sidebar-bg) !important;
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+
+.nav-track {
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+}
+
+.sidebar-brand .brand-avatar,
+.brand-avatar,
+.auth-mark {
+  border-color: var(--accent-border) !important;
+}
+
+.sidebar-brand-copy strong,
+.sidebar-brand-copy span,
+.sidebar-section-label,
+.sidebar-group-label,
+.sidebar-footnote {
+  color: var(--text);
+}
+
+.nav-chip {
+  color: var(--muted) !important;
+}
+
+.nav-chip svg {
+  color: var(--muted) !important;
+}
+
+.nav-chip:hover {
+  color: var(--text) !important;
+  background: var(--surface-hover) !important;
+}
+
+.nav-chip-active,
+.nav-chip-active:hover {
+  color: var(--accent-ink) !important;
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+}
+
+.nav-chip-active svg,
+.nav-active-indicator {
+  color: var(--accent) !important;
+  background: var(--accent) !important;
+}
+
+.sidebar-status-dot,
+.sync-line > span,
+.home-live-dot,
+.mood-save-dot {
+  background: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--focus-ring) !important;
+}
+
+.card,
+.module-card,
+.workspace-card,
+.workspace-stat,
+.agenda-calendar-card,
+.agenda-selected-day,
+.agenda-selected-item,
+.goals-focus-card,
+.goals-insight-card,
+.goals-chart-card,
+.goals-coach-card,
+.task-planner-stat,
+.task-planner-calendar,
+.task-planner-list-card,
+.routine-card,
+.routine-setup-card,
+.routine-footnote,
+.workspace-journal-card,
+.workspace-project-card,
+.workspace-media-card,
+.integration-card,
+.integration-card-muted,
+.calendar-card,
+.expense-card,
+.tasks-card,
+.reading-card,
+.goal-card,
+.info-card,
+.module-search,
+.home-panel-empty,
+.home-finance-metric,
+.finance-summary > div {
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.card,
+.module-card,
+.workspace-card,
+.workspace-stat,
+.agenda-calendar-card,
+.agenda-selected-day,
+.agenda-selected-item,
+.goals-focus-card,
+.goals-insight-card,
+.goals-chart-card,
+.goals-coach-card,
+.task-planner-stat,
+.task-planner-calendar,
+.task-planner-list-card,
+.routine-card,
+.routine-setup-card,
+.routine-footnote,
+.workspace-journal-card,
+.workspace-project-card,
+.workspace-media-card,
+.integration-card,
+.calendar-card,
+.expense-card,
+.tasks-card,
+.reading-card,
+.goal-card,
+.info-card {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.card:hover,
+.workspace-card:hover,
+.task-planner-stat:hover,
+.workspace-journal-card:hover,
+.workspace-project-card:hover,
+.workspace-media-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow);
+}
+
+.greet-card,
+.habits-card,
+.expense-card,
+.tasks-card,
+.reading-card,
+.goal-card,
+.calendar-card,
+.info-card,
+.home-panel {
+  background: var(--surface) !important;
+}
+
+.card-head strong,
+.home-panel-title strong,
+.greet-head h1,
+.greet-card .greet-text strong,
+.home-customize-copy strong,
+.home-panel-title strong,
+.home-mail-copy strong,
+.home-agenda-copy strong,
+.home-finance-metric > strong,
+.task-row strong,
+.workspace-page-heading h1,
+.agenda-page-heading h1,
+.goals-page-heading h1,
+.workspace-card-top h2,
+.workspace-section-head h2,
+.module-header h1,
+.module-card .module-row,
+.module-card .module-empty h3,
+.task-planner-stat > strong,
+.task-planner-calendar-head h2,
+.task-planner-calendar-foot strong,
+.goals-focus-copy h2,
+.goals-stat strong,
+.routine-setup-copy strong,
+.routine-card h2,
+.integration-heading-copy h3 {
+  color: var(--text);
+}
+
+.card-head > div span,
+.card-head > button,
+.home-panel-title small,
+.home-customize-copy small,
+.home-panel-muted,
+.home-panel-foot,
+.home-sheet-sync,
+.home-mail-copy > small,
+.home-mail-copy > p,
+.home-mail-time,
+.home-agenda-copy small,
+.home-finance-metric > span,
+.home-finance-advice p,
+.task-row small,
+.task-row p,
+.workspace-page-heading p,
+.agenda-page-heading p,
+.goals-page-heading p,
+.workspace-screen .eyebrow,
+.agenda-screen .eyebrow,
+.goals-screen .eyebrow,
+.workspace-stat > small,
+.workspace-stat > p,
+.workspace-card-top p,
+.workspace-section-head p,
+.task-planner-stat > small,
+.task-planner-stat > span,
+.task-planner-calendar-foot > span,
+.routine-setup-copy p,
+.routine-card > p,
+.routine-step small,
+.integration-heading-copy p,
+.integration-help,
+.integration-intro p,
+.module-header p,
+.module-row-copy small,
+.module-bottom-actions,
+.modal-subtitle {
+  color: var(--muted);
+}
+
+.primary,
+button.primary,
+a.primary {
+  border: 1px solid var(--accent) !important;
+  background: var(--accent) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.primary:hover,
+button.primary:hover,
+a.primary:hover {
+  border-color: var(--accent-hover) !important;
+  background: var(--accent-hover) !important;
+}
+
+.secondary,
+button.secondary,
+a.secondary {
+  border: 1px solid var(--line-strong) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+
+.secondary:hover,
+button.secondary:hover,
+a.secondary:hover {
+  background: var(--surface-hover) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--text) !important;
+}
+
+.task-tabs button.selected,
+.task-planner-tabs button.active,
+.goals-period-tab.active {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+  box-shadow: none !important;
+}
+
+.task-planner-tabs {
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+
+.task-planner-tabs button {
+  color: var(--muted);
+}
+
+.task-planner-tabs button.active {
+  border-color: var(--accent-border);
+}
+
+.task-planner-calendar-actions .task-planner-arrow,
+.calendar-arrows button,
+.calendar-today,
+.home-panel-refresh,
+.task-summary-tools button,
+.round-icon {
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--muted) !important;
+}
+
+.task-planner-calendar-actions .task-planner-arrow:hover,
+.calendar-arrows button:hover,
+.calendar-today:hover,
+.home-panel-refresh:hover,
+.task-summary-tools button:hover,
+.round-icon:hover {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+}
+
+.home-customize-copy .eyebrow,
+.workspace-page-heading .eyebrow,
+.agenda-page-heading .eyebrow,
+.goals-page-heading .eyebrow {
+  color: var(--muted) !important;
+}
+
+.home-card-manager-row,
+.home-card-manager-row button {
+  border-color: var(--line) !important;
+}
+
+.home-card-manager-row {
+  background: var(--surface) !important;
+  color: var(--text);
+}
+
+.home-card-manager-row button:hover:not(:disabled) {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+}
+
+.home-card-editable.home-card-drop-target {
+  outline-color: var(--accent) !important;
+}
+
+.brand-avatar,
+.auth-mark {
+  box-shadow: none !important;
+}
+
+.mood-card {
+  border-color: #2b2d33 !important;
+  background: radial-gradient(ellipse at 88% 105%, rgba(223, 108, 77, .17), transparent 48%), linear-gradient(155deg, #23252b, #15171c 72%) !important;
+  color: #f4f4f5 !important;
+}
+
+.mood-current {
+  border-color: rgba(255,255,255,.10);
+  background: rgba(255,255,255,.045);
+}
+
+.mood-range::-webkit-slider-runnable-track,
+.mood-range::-moz-range-track {
+  background: linear-gradient(90deg, #d97580 0%, #e6a461 48%, #e58b69 72%, #df6c4d 100%) !important;
+}
+
+.mood-range::-webkit-slider-thumb,
+.mood-range::-moz-range-thumb {
+  background: #292b31 !important;
+  box-shadow: 0 0 0 3px rgba(223,108,77,.28), 0 2px 8px rgba(0,0,0,.3) !important;
+}
+
+.mood-option.selected {
+  border-color: var(--accent) !important;
+  background: #4a2a24 !important;
+  color: #fff4ef !important;
+  box-shadow: none !important;
+}
+
+.mood-option.selected small {
+  color: #f0b9a8 !important;
+}
+
+.goals-area-icon.mint,
+.goal-item-icon.mint,
+.workspace-stat.mint .workspace-stat-icon,
+.workspace-stat-icon,
+.routine-sage .routine-card-icon,
+.routine-sage .routine-step > span,
+.routine-setup-icon {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+
+.routine-sage .routine-eyebrow {
+  color: var(--accent) !important;
+}
+
+.routine-sage .routine-step > span {
+  background: var(--accent-soft) !important;
+}
+
+.home-panel-icon.mail-icon,
+.home-panel-icon.finance-icon,
+.home-panel-icon.agenda-icon {
+  color: var(--accent) !important;
+  background: var(--accent-soft) !important;
+}
+
+.home-mail-dot,
+.home-agenda-index,
+.home-agenda-index.next,
+.home-agenda-open,
+.home-sheet-sync {
+  color: var(--accent-ink) !important;
+  background: var(--accent-soft) !important;
+}
+
+.home-finance-advice,
+.goals-coach-card,
+.goals-focus-card,
+.home-panel-empty,
+.finance-summary > div {
+  background: var(--surface-2) !important;
+}
+
+.demo-banner,
+.demo-banner-preview {
+  border: 1px solid var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+}
+
+.demo-banner strong,
+.demo-banner p,
+.demo-banner > button {
+  color: var(--accent-ink) !important;
+}
+
+.demo-banner .demo-pill {
+  border: 1px solid var(--accent-border) !important;
+  background: #f8ddd4 !important;
+  color: var(--accent-ink) !important;
+}
+
+.demo-banner > button {
+  border-color: var(--accent-border) !important;
+  background: rgba(255,255,255,.72) !important;
+}
+
+.demo-banner > button:hover {
+  border-color: var(--accent) !important;
+  background: #fff8f5 !important;
+}
+
+.auth-shell {
+  background: radial-gradient(circle at 15% 8%, #ebeef1, transparent 32%), var(--bg) !important;
+}
+
+.auth-panel {
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+  box-shadow: var(--shadow) !important;
+}
+
+.auth-panel label {
+  color: var(--text);
+}
+
+.auth-input,
+.modal input,
+.modal textarea,
+.modal select,
+.workspace-modal input,
+.workspace-modal textarea,
+.workspace-modal select,
+.task-planner-field input,
+.task-planner-field select,
+.task-planner-field textarea,
+.agenda-event-field input,
+.agenda-event-field select,
+.agenda-event-field textarea,
+.integration-field input,
+.module-search input {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.auth-input:focus,
+.modal input:focus,
+.modal textarea:focus,
+.modal select:focus,
+.workspace-modal input:focus,
+.workspace-modal textarea:focus,
+.workspace-modal select:focus,
+.task-planner-field input:focus,
+.task-planner-field select:focus,
+.task-planner-field textarea:focus,
+.agenda-event-field input:focus,
+.agenda-event-field select:focus,
+.agenda-event-field textarea:focus,
+.integration-field input:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--focus-ring) !important;
+}
+
+.integration-card-muted,
+.google-setup,
+.sheet-preview-title,
+.sheet-preview tr:first-child td {
+  background: var(--surface-2);
+}
+
+.integration-icon.whatsapp-icon {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+
+.integration-status,
+.integration-message,
+.diagnostic-ok,
+.habit-status-done {
+  background: var(--success-soft) !important;
+  color: var(--success-ink) !important;
+}
+
+.integration-message {
+  border: 1px solid #d8e3ef;
+}
+
+.diagnostic-row > svg {
+  color: var(--success-ink) !important;
+}
+
+.integration-error,
+.diagnostic-fail,
+.auth-error,
+.toast-error {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
+.sync-line {
+  color: var(--muted);
+}
+
+.module-icon {
+  border-color: var(--line) !important;
+  background: var(--surface-2) !important;
+  color: var(--muted) !important;
+}
+
+.module-card .module-row,
+.module-card .module-row-button,
+.journal-module,
+.finance-summary > div,
+.classification-box {
+  border-color: var(--line);
+}
+
+.classification-box {
+  background: var(--surface-2);
+}
+
+.income-value {
+  color: var(--success-ink) !important;
+}
+
+.expense-value {
+  color: var(--danger-ink) !important;
+}
+
+/* Floating, persistent theme switch. On small screens it stays above the bottom navigation. */
+.theme-toggle-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 43px;
+  padding: 0 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  box-shadow: 0 5px 20px rgba(20, 24, 30, .12);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.theme-toggle-fab svg {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.theme-toggle-fab:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.theme-toggle-fab:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* Dark mode: one cohesive neutral system across every module and modal. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111216;
+  --card: #1a1c22;
+  --card-soft: #202228;
+  --card-dark: #25272e;
+  --text: #f1f2f4;
+  --muted: #a0a5ae;
+  --line: #2e323a;
+  --line-strong: #3d424c;
+  --orange: #f07a56;
+  --green: #f07a56;
+  --teal: #8faac3;
+  --blue: #89add1;
+  --violet: #b3a1c5;
+  --coral: #f08b76;
+  --yellow: #d6b56e;
+  --sidebar-bg: #17191f;
+  --sidebar-muted: #a0a5ae;
+  --shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  --accent: #f07a56;
+  --accent-hover: #ff9271;
+  --accent-soft: #3a2823;
+  --accent-ink: #ffc7b5;
+  --accent-border: #674033;
+  --surface: #1a1c22;
+  --surface-2: #202228;
+  --surface-elevated: #24262d;
+  --surface-hover: #2b2e36;
+  --focus-ring: rgba(240, 122, 86, .42);
+  --success-soft: #25313d;
+  --success-ink: #a9c5e2;
+  --danger-soft: #3a2425;
+  --danger-ink: #ffb3a9;
+}
+
+html[data-theme="dark"],
+html[data-theme="dark"] body,
+html[data-theme="dark"] .app-shell,
+html[data-theme="dark"] .dashboard,
+html[data-theme="dark"] .module-panel,
+html[data-theme="dark"] .workspace-screen,
+html[data-theme="dark"] .routine-screen,
+html[data-theme="dark"] .task-planner-screen,
+html[data-theme="dark"] .agenda-screen,
+html[data-theme="dark"] .goals-screen {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+html[data-theme="dark"] .top-nav,
+html[data-theme="dark"] .nav-track,
+html[data-theme="dark"] .card:not(.mood-card),
+html[data-theme="dark"] .module-card,
+html[data-theme="dark"] .workspace-card,
+html[data-theme="dark"] .workspace-stat,
+html[data-theme="dark"] .agenda-calendar-card,
+html[data-theme="dark"] .agenda-event-card,
+html[data-theme="dark"] .agenda-selected-day,
+html[data-theme="dark"] .agenda-selected-item,
+html[data-theme="dark"] .goals-period-tab,
+html[data-theme="dark"] .goals-focus-card,
+html[data-theme="dark"] .goals-insight-card,
+html[data-theme="dark"] .goals-chart-card,
+html[data-theme="dark"] .goals-coach-card,
+html[data-theme="dark"] .task-planner-stat,
+html[data-theme="dark"] .task-planner-calendar,
+html[data-theme="dark"] .task-planner-list-card,
+html[data-theme="dark"] .routine-card,
+html[data-theme="dark"] .routine-setup-card,
+html[data-theme="dark"] .routine-footnote,
+html[data-theme="dark"] .workspace-journal-card,
+html[data-theme="dark"] .workspace-project-card,
+html[data-theme="dark"] .workspace-media-card,
+html[data-theme="dark"] .integration-card,
+html[data-theme="dark"] .calendar-card,
+html[data-theme="dark"] .expense-card,
+html[data-theme="dark"] .tasks-card,
+html[data-theme="dark"] .reading-card,
+html[data-theme="dark"] .goal-card,
+html[data-theme="dark"] .info-card,
+html[data-theme="dark"] .home-panel-empty,
+html[data-theme="dark"] .home-finance-metric,
+html[data-theme="dark"] .finance-summary > div,
+html[data-theme="dark"] .module-search,
+html[data-theme="dark"] .auth-panel,
+html[data-theme="dark"] .modal,
+html[data-theme="dark"] .workspace-modal,
+html[data-theme="dark"] .task-planner-modal,
+html[data-theme="dark"] .agenda-event-modal,
+html[data-theme="dark"] .goals-form-modal,
+html[data-theme="dark"] .integration-current,
+html[data-theme="dark"] .google-setup,
+html[data-theme="dark"] .sheet-preview,
+html[data-theme="dark"] .sheet-preview-title,
+html[data-theme="dark"] .callback-copy,
+html[data-theme="dark"] .gmail-row,
+html[data-theme="dark"] .diagnostic-results,
+html[data-theme="dark"] .calendar-today,
+html[data-theme="dark"] .calendar-today button,
+html[data-theme="dark"] .calendar-arrows button,
+html[data-theme="dark"] .home-panel-refresh,
+html[data-theme="dark"] .task-summary-tools button,
+html[data-theme="dark"] .round-icon {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .nav-track {
+  background: var(--surface) !important;
+}
+
+html[data-theme="dark"] .nav-chip {
+  color: var(--muted) !important;
+}
+
+html[data-theme="dark"] .nav-chip svg {
+  color: var(--muted) !important;
+}
+
+html[data-theme="dark"] .nav-chip-active,
+html[data-theme="dark"] .nav-chip-active:hover {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+
+html[data-theme="dark"] .nav-chip-active svg,
+html[data-theme="dark"] .nav-active-indicator {
+  color: var(--accent) !important;
+  background: var(--accent) !important;
+}
+
+html[data-theme="dark"] .card :is(h1, h2, h3, h4, strong, b, label),
+html[data-theme="dark"] .module-card :is(h1, h2, h3, h4, strong, b, label),
+html[data-theme="dark"] .workspace-card :is(h1, h2, h3, h4, strong, b, label),
+html[data-theme="dark"] .workspace-screen :is(h1, h2, h3, h4, strong, b, label),
+html[data-theme="dark"] .module-panel :is(h1, h2, h3, h4, strong, b, label),
+html[data-theme="dark"] .integration-card :is(h1, h2, h3, h4, strong, b, label),
+html[data-theme="dark"] .auth-panel :is(h1, h2, h3, h4, strong, b, label) {
+  color: var(--text) !important;
+}
+
+html[data-theme="dark"] .card :is(p, small, .eyebrow, .muted-small, .greet-text, .date-box, .card-head > div span),
+html[data-theme="dark"] .module-card :is(p, small, .eyebrow, .muted-small, .module-row-copy small),
+html[data-theme="dark"] .workspace-screen :is(p, small, .eyebrow, .muted-small, .workspace-stat > small, .workspace-stat > p, .workspace-card-top p, .workspace-section-head p),
+html[data-theme="dark"] .module-panel :is(p, small, .eyebrow, .module-row-copy small, .module-bottom-actions),
+html[data-theme="dark"] .integration-card :is(p, small, .integration-help, .integration-intro p, .integration-heading-copy p, .google-setup li),
+html[data-theme="dark"] .auth-panel > p,
+html[data-theme="dark"] .modal-subtitle {
+  color: var(--muted) !important;
+}
+
+html[data-theme="dark"] :is(.workspace-page-heading, .agenda-page-heading, .goals-page-heading, .module-header, .home-customize-copy) h1,
+html[data-theme="dark"] .home-customize-copy strong,
+html[data-theme="dark"] .home-panel-title strong,
+html[data-theme="dark"] .home-mail-copy strong,
+html[data-theme="dark"] .home-agenda-copy strong,
+html[data-theme="dark"] .task-row strong,
+html[data-theme="dark"] .module-row-copy strong,
+html[data-theme="dark"] .workspace-card-top h2,
+html[data-theme="dark"] .workspace-section-head h2,
+html[data-theme="dark"] .task-planner-stat > strong,
+html[data-theme="dark"] .task-planner-calendar-head h2,
+html[data-theme="dark"] .task-planner-calendar-foot strong,
+html[data-theme="dark"] .goals-focus-copy h2,
+html[data-theme="dark"] .goals-stat strong,
+html[data-theme="dark"] .routine-card h2,
+html[data-theme="dark"] .integration-heading-copy h3 {
+  color: var(--text) !important;
+}
+
+html[data-theme="dark"] :is(.top-grid, .middle-grid, .bottom-grid, .lower-grid, .home-highlights-grid) {
+  color: var(--text);
+}
+
+html[data-theme="dark"] .home-customize-copy .eyebrow,
+html[data-theme="dark"] .workspace-screen .eyebrow,
+html[data-theme="dark"] .agenda-screen .eyebrow,
+html[data-theme="dark"] .goals-screen .eyebrow,
+html[data-theme="dark"] .module-header p,
+html[data-theme="dark"] .workspace-page-heading p,
+html[data-theme="dark"] .agenda-page-heading p,
+html[data-theme="dark"] .goals-page-heading p,
+html[data-theme="dark"] .card-head > div span,
+html[data-theme="dark"] .home-panel-title small,
+html[data-theme="dark"] .home-customize-copy small,
+html[data-theme="dark"] .task-planner-stat > small,
+html[data-theme="dark"] .task-planner-stat > span {
+  color: var(--muted) !important;
+}
+
+html[data-theme="dark"] .task-planner-tabs {
+  border-color: var(--line) !important;
+  background: var(--surface-2) !important;
+}
+
+html[data-theme="dark"] .task-planner-tabs button {
+  color: var(--muted) !important;
+}
+
+html[data-theme="dark"] .task-planner-tabs button.active,
+html[data-theme="dark"] .task-tabs button.selected,
+html[data-theme="dark"] .goals-period-tab.active {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+}
+
+html[data-theme="dark"] .home-customize-bar,
+html[data-theme="dark"] .home-card-manager,
+html[data-theme="dark"] .task-row,
+html[data-theme="dark"] .module-row,
+html[data-theme="dark"] .journal-module,
+html[data-theme="dark"] .routine-step,
+html[data-theme="dark"] .workspace-card-top,
+html[data-theme="dark"] .workspace-section-head,
+html[data-theme="dark"] .task-planner-calendar-foot,
+html[data-theme="dark"] .task-planner-list-head {
+  border-color: var(--line) !important;
+}
+
+html[data-theme="dark"] .home-panel-icon,
+html[data-theme="dark"] .module-icon,
+html[data-theme="dark"] .workspace-stat-icon,
+html[data-theme="dark"] .routine-card-icon,
+html[data-theme="dark"] .routine-setup-icon,
+html[data-theme="dark"] .goals-area-icon.mint,
+html[data-theme="dark"] .goal-item-icon.mint,
+html[data-theme="dark"] .workspace-stat.mint .workspace-stat-icon,
+html[data-theme="dark"] .routine-sage .routine-card-icon,
+html[data-theme="dark"] .routine-sage .routine-step > span,
+html[data-theme="dark"] .home-panel-icon.mail-icon,
+html[data-theme="dark"] .home-panel-icon.finance-icon,
+html[data-theme="dark"] .home-panel-icon.agenda-icon {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+
+html[data-theme="dark"] .mood-card {
+  border-color: var(--line) !important;
+  background: radial-gradient(ellipse at 88% 105%, rgba(240,122,86,.12), transparent 48%), linear-gradient(155deg, #202228, #16181d 72%) !important;
+  color: var(--text) !important;
+}
+
+html[data-theme="dark"] .mood-current,
+html[data-theme="dark"] .mood-option {
+  border-color: var(--line) !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+
+html[data-theme="dark"] .mood-current small,
+html[data-theme="dark"] .mood-head p,
+html[data-theme="dark"] .mood-head > span,
+html[data-theme="dark"] .mood-option small,
+html[data-theme="dark"] .mood-foot,
+html[data-theme="dark"] .mood-foot-date,
+html[data-theme="dark"] .mood-scale-labels {
+  color: var(--muted) !important;
+}
+
+html[data-theme="dark"] .mood-option.selected {
+  border-color: var(--accent) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+}
+
+html[data-theme="dark"] .demo-banner,
+html[data-theme="dark"] .demo-banner-preview {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+}
+
+html[data-theme="dark"] .demo-banner strong,
+html[data-theme="dark"] .demo-banner p,
+html[data-theme="dark"] .demo-banner > button,
+html[data-theme="dark"] .demo-banner .demo-pill {
+  color: var(--accent-ink) !important;
+}
+
+html[data-theme="dark"] .demo-banner > button {
+  border-color: var(--accent-border) !important;
+  background: var(--surface-elevated) !important;
+}
+
+html[data-theme="dark"] .auth-shell {
+  background: radial-gradient(circle at 15% 8%, #222630, transparent 32%), var(--bg) !important;
+}
+
+html[data-theme="dark"] .auth-input,
+html[data-theme="dark"] .modal input,
+html[data-theme="dark"] .modal textarea,
+html[data-theme="dark"] .modal select,
+html[data-theme="dark"] .workspace-modal input,
+html[data-theme="dark"] .workspace-modal textarea,
+html[data-theme="dark"] .workspace-modal select,
+html[data-theme="dark"] .task-planner-field input,
+html[data-theme="dark"] .task-planner-field select,
+html[data-theme="dark"] .task-planner-field textarea,
+html[data-theme="dark"] .agenda-event-field input,
+html[data-theme="dark"] .agenda-event-field select,
+html[data-theme="dark"] .agenda-event-field textarea,
+html[data-theme="dark"] .integration-field input,
+html[data-theme="dark"] .module-search input {
+  border-color: var(--line-strong) !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #828792 !important;
+  opacity: 1;
+}
+
+html[data-theme="dark"] .secondary,
+html[data-theme="dark"] button.secondary,
+html[data-theme="dark"] a.secondary,
+html[data-theme="dark"] .home-panel-refresh,
+html[data-theme="dark"] .task-summary-tools button,
+html[data-theme="dark"] .calendar-arrows button,
+html[data-theme="dark"] .calendar-today,
+html[data-theme="dark"] .calendar-today button,
+html[data-theme="dark"] .task-planner-calendar-actions .task-planner-arrow,
+html[data-theme="dark"] .round-icon {
+  border-color: var(--line-strong) !important;
+  background: var(--surface-elevated) !important;
+  color: var(--text) !important;
+}
+
+html[data-theme="dark"] .secondary:hover,
+html[data-theme="dark"] button.secondary:hover,
+html[data-theme="dark"] .home-panel-refresh:hover,
+html[data-theme="dark"] .task-summary-tools button:hover,
+html[data-theme="dark"] .calendar-arrows button:hover,
+html[data-theme="dark"] .calendar-today:hover,
+html[data-theme="dark"] .task-planner-calendar-actions .task-planner-arrow:hover,
+html[data-theme="dark"] .round-icon:hover {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+}
+
+html[data-theme="dark"] .integration-status,
+html[data-theme="dark"] .integration-message,
+html[data-theme="dark"] .diagnostic-ok,
+html[data-theme="dark"] .habit-status-done {
+  border-color: var(--line-strong) !important;
+  background: var(--success-soft) !important;
+  color: var(--success-ink) !important;
+}
+
+html[data-theme="dark"] .integration-error,
+html[data-theme="dark"] .diagnostic-fail,
+html[data-theme="dark"] .auth-error,
+html[data-theme="dark"] .toast-error {
+  border-color: #694140 !important;
+  background: var(--danger-soft) !important;
+  color: var(--danger-ink) !important;
+}
+
+html[data-theme="dark"] .integration-icon.whatsapp-icon {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+
+html[data-theme="dark"] .module-icon,
+html[data-theme="dark"] .home-panel-icon {
+  border-color: var(--line) !important;
+}
+
+html[data-theme="dark"] .home-finance-advice,
+html[data-theme="dark"] .home-panel-empty,
+html[data-theme="dark"] .home-finance-metric,
+html[data-theme="dark"] .greet-stat,
+html[data-theme="dark"] .greet-inspiration,
+html[data-theme="dark"] .home-card-manager-row,
+html[data-theme="dark"] .classification-box,
+html[data-theme="dark"] .integration-current,
+html[data-theme="dark"] .integration-card-muted,
+html[data-theme="dark"] .sheet-preview-title,
+html[data-theme="dark"] .google-setup,
+html[data-theme="dark"] .task-planner-modal-note,
+html[data-theme="dark"] .agenda-event-note,
+html[data-theme="dark"] .routine-step > span,
+html[data-theme="dark"] .goals-empty-state,
+html[data-theme="dark"] .goals-chart-empty {
+  border-color: var(--line) !important;
+  background: var(--surface-2) !important;
+  color: var(--text);
+}
+
+html[data-theme="dark"] .home-finance-advice > span,
+html[data-theme="dark"] .task-planner-modal-note svg,
+html[data-theme="dark"] .agenda-event-note svg,
+html[data-theme="dark"] .routine-sage .routine-eyebrow,
+html[data-theme="dark"] .routine-sage .routine-step > span {
+  color: var(--accent) !important;
+}
+
+html[data-theme="dark"] .home-finance-advice p,
+html[data-theme="dark"] .home-panel-empty p,
+html[data-theme="dark"] .greet-inspiration-copy small,
+html[data-theme="dark"] .greet-stat span,
+html[data-theme="dark"] .routine-step small {
+  color: var(--muted) !important;
+}
+
+html[data-theme="dark"] .income-value {
+  color: #a9c5e2 !important;
+}
+
+html[data-theme="dark"] .expense-value {
+  color: #ffb3a9 !important;
+}
+
+html[data-theme="dark"] .primary,
+html[data-theme="dark"] button.primary,
+html[data-theme="dark"] a.primary {
+  border-color: var(--accent) !important;
+  background: var(--accent) !important;
+  color: #171316 !important;
+}
+
+html[data-theme="dark"] .primary:hover,
+html[data-theme="dark"] button.primary:hover,
+html[data-theme="dark"] a.primary:hover {
+  border-color: var(--accent-hover) !important;
+  background: var(--accent-hover) !important;
+  color: #171316 !important;
+}
+
+html[data-theme="dark"] .modal-backdrop,
+html[data-theme="dark"] .workspace-modal-backdrop,
+html[data-theme="dark"] .task-planner-modal-backdrop,
+html[data-theme="dark"] .agenda-event-modal-backdrop {
+  background: rgba(0,0,0,.62) !important;
+}
+
+html[data-theme="dark"] .theme-toggle-fab {
+  border-color: var(--line-strong);
+  background: var(--surface-elevated);
+  color: var(--text);
+  box-shadow: 0 8px 26px rgba(0,0,0,.35);
+}
+
+html[data-theme="dark"] .theme-toggle-fab:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+@media (max-width: 640px) {
+  .theme-toggle-fab {
+    right: 14px;
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    min-height: 41px;
+    padding: 0 12px;
+    gap: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle-fab {
+    transition: none !important;
+  }
+}
+
+
+/* Legacy components now use the same neutral surfaces and non-green accent tokens. */
+.greet-stat,
+.greet-inspiration,
+.greet-inspiration-icon,
+.greet-inspiration-label,
+.home-finance-advice,
+.home-panel-empty,
+.workspace-settings-note,
+.workspace-sheet-advice,
+.workspace-house-hero,
+.workspace-house-progress,
+.workspace-finance-advice,
+.workspace-nutrition-tips,
+.workspace-empty,
+.classification-box,
+.integration-current,
+.sheet-preview-title,
+.google-setup,
+.task-planner-modal-note,
+.agenda-event-note {
+  border-color: var(--line);
+}
+
+.greet-stat,
+.workspace-settings-note,
+.workspace-sheet-advice,
+.workspace-house-progress,
+.workspace-finance-advice,
+.workspace-nutrition-tips,
+.workspace-empty,
+.classification-box,
+.integration-current,
+.sheet-preview-title,
+.google-setup,
+.task-planner-modal-note,
+.agenda-event-note {
+  background: var(--surface-2) !important;
+  color: var(--text);
+}
+
+.greet-inspiration {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+}
+.greet-inspiration-icon,
+.greet-inspiration-label,
+.workspace-settings-note > span,
+.workspace-settings-note strong,
+.workspace-sheet-symbol,
+.workspace-sheet-advice svg,
+.workspace-empty > span,
+.workspace-nutrition-tips svg,
+.workspace-log-icon.nutrition,
+.goal-art,
+.workspace-house-hero > span,
+.workspace-house-progress strong,
+.workspace-card .workspace-empty > span {
+  color: var(--accent) !important;
+}
+.greet-inspiration-icon,
+.workspace-sheet-symbol,
+.workspace-log-icon.nutrition,
+.goal-art,
+.workspace-house-hero > span {
+  background: var(--accent-soft) !important;
+}
+.greet-inspiration-copy p,
+.workspace-house-hero h2 {
+  color: var(--text) !important;
+}
+.greet-inspiration-copy small,
+.workspace-house-progress small,
+.workspace-finance-advice p,
+.workspace-house-hero p {
+  color: var(--muted) !important;
+}
+.greet-stat strong {
+  color: var(--text) !important;
+}
+.greet-stat span {
+  color: var(--muted) !important;
+}
+
+.habit-ring i,
+.add-circle:hover,
+.task-check.checked,
+.task-circle-check.checked,
+.workspace-check.checked,
+.workspace-house-progress > span,
+.goal-progress > span,
+.goal-item-card.is-complete .goal-item-progress-track span,
+.reading-bar > span,
+.workspace-task-progress > span {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+}
+
+.add-circle {
+  border-color: var(--line-strong) !important;
+  color: var(--muted) !important;
+  background: var(--surface) !important;
+}
+.quick-chips button {
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+}
+.quick-chips button:hover {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+}
+.task-check:hover {
+  border-color: var(--accent) !important;
+}
+.task-circle-check.checked,
+.workspace-check.checked {
+  color: #fff !important;
+}
+.segmented button.active,
+.workspace-filter-pills button.active,
+.routine-destination-toggle button.active,
+.agenda-filter-chip.is-active,
+.agenda-view-toggle button.active,
+.goals-period-tab.active,
+.task-planner-tabs button.active {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+
+.goal-item-status.complete,
+.goal-item-actions .goal-complete,
+.workspace-notice,
+.routine-notice,
+.agenda-created-notice {
+  border-color: #d8e3ef !important;
+  background: var(--success-soft) !important;
+  color: var(--success-ink) !important;
+}
+.goals-notice {
+  border-color: #d8e3ef !important;
+  background: var(--success-soft) !important;
+  color: var(--success-ink) !important;
+}
+.goals-error {
+  border-color: #f0c4be !important;
+  background: var(--danger-soft) !important;
+  color: var(--danger-ink) !important;
+}
+.goal-item-status.complete,
+.goal-item-actions .goal-complete {
+  border-color: var(--line) !important;
+}
+.workspace-priority.baixa {
+  background: var(--surface-2) !important;
+  color: var(--muted) !important;
+  border-color: var(--line) !important;
+}
+.workspace-habit-chip.done > span,
+.workspace-habit-row.done > span,
+.workspace-project-status.active,
+.workspace-saved-label,
+.workspace-transaction-icon.income,
+.workspace-transaction > b.positive,
+.income-value {
+  color: var(--success-ink) !important;
+}
+.workspace-habit-chip.done > span,
+.workspace-habit-row.done > span,
+.workspace-project-status.active,
+.workspace-saved-label,
+.workspace-transaction-icon.income {
+  background: var(--success-soft) !important;
+}
+.workspace-habit-chip.done > small,
+.workspace-habit-row.done > strong,
+.workspace-habit-row.done > small {
+  color: var(--success-ink) !important;
+}
+.workspace-finance-bar.income {
+  background: linear-gradient(90deg, #8aa9cb, #6c88a7) !important;
+}
+.workspace-category-dot.tone-3 {
+  background: var(--violet) !important;
+}
+.workspace-media-card.media-tone-1 .workspace-media-cover {
+  background: #eee9f4 !important;
+  color: #79698c !important;
+}
+.home-finance-metric > strong {
+  color: var(--text) !important;
+}
+.home-finance-advice > span,
+.home-agenda-index,
+.home-agenda-index.next,
+.home-agenda-open {
+  color: var(--accent-ink) !important;
+  background: var(--accent-soft) !important;
+}
+.home-live-dot,
+.agenda-live-dot,
+.sidebar-status-dot,
+.sync-line > span {
+  background: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--focus-ring) !important;
+}
+.workspace-stat-icon,
+.goals-area-icon.mint,
+.goal-item-icon.mint,
+.workspace-stat.mint .workspace-stat-icon {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+
+/* Keep category identity without turning whole schedule cards green. */
+.agenda-filter-dot.study { background: var(--teal) !important; }
+.agenda-filter-dot.health { background: var(--accent) !important; }
+.agenda-event-card.study,
+.agenda-all-day-event.study {
+  border-color: var(--line) !important;
+  border-left: 3px solid var(--teal) !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+.agenda-event-card.health,
+.agenda-all-day-event.health {
+  border-color: var(--line) !important;
+  border-left: 3px solid var(--accent) !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+.agenda-selected-mark.study { background: var(--teal) !important; }
+.agenda-selected-mark.health { background: var(--accent) !important; }
+.agenda-month-day.is-today {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+}
+.agenda-month-day.is-today .agenda-month-day-number {
+  color: var(--accent-ink) !important;
+}
+.agenda-month-day.is-selected .agenda-month-day-number {
+  color: var(--accent) !important;
+}
+.agenda-event-title,
+.agenda-range-label,
+.agenda-selected-heading strong,
+.agenda-selected-copy strong,
+.routine-step strong,
+.workspace-project-status {
+  color: var(--text);
+}
+.agenda-event-meta,
+.agenda-count-pill,
+.agenda-filter-chip,
+.agenda-view-toggle button {
+  color: var(--muted);
+}
+.agenda-date-controls button:hover,
+.agenda-icon-button:hover,
+.agenda-today-button:hover,
+.agenda-selected-link:hover {
+  color: var(--accent) !important;
+}
+
+/* Integration feedback uses blue for success; brand identity is kept neutral. */
+.integration-status,
+.integration-message,
+.diagnostic-ok {
+  border-color: #d8e3ef !important;
+  background: var(--success-soft) !important;
+  color: var(--success-ink) !important;
+}
+.diagnostic-row > svg { color: var(--success-ink) !important; }
+.integration-services span {
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--muted) !important;
+}
+.sheet-preview td {
+  border-color: var(--line) !important;
+}
+.sheet-preview tr:first-child td {
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+
+html[data-theme="dark"] .greet-stat,
+html[data-theme="dark"] .greet-inspiration,
+html[data-theme="dark"] .greet-inspiration-icon,
+html[data-theme="dark"] .workspace-settings-note,
+html[data-theme="dark"] .workspace-sheet-advice,
+html[data-theme="dark"] .workspace-house-progress,
+html[data-theme="dark"] .workspace-finance-advice,
+html[data-theme="dark"] .workspace-nutrition-tips,
+html[data-theme="dark"] .workspace-empty,
+html[data-theme="dark"] .workspace-habit-chip.done > span,
+html[data-theme="dark"] .workspace-habit-row.done > span,
+html[data-theme="dark"] .workspace-project-status.active,
+html[data-theme="dark"] .workspace-saved-label,
+html[data-theme="dark"] .workspace-transaction-icon.income,
+html[data-theme="dark"] .classification-box,
+html[data-theme="dark"] .integration-current,
+html[data-theme="dark"] .sheet-preview-title,
+html[data-theme="dark"] .google-setup,
+html[data-theme="dark"] .task-planner-modal-note,
+html[data-theme="dark"] .agenda-event-note {
+  border-color: var(--line) !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .greet-inspiration {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+}
+html[data-theme="dark"] .workspace-habit-chip.done > small,
+html[data-theme="dark"] .workspace-habit-row.done > strong,
+html[data-theme="dark"] .workspace-habit-row.done > small,
+html[data-theme="dark"] .workspace-project-status.active,
+html[data-theme="dark"] .workspace-saved-label,
+html[data-theme="dark"] .workspace-transaction > b.positive,
+html[data-theme="dark"] .income-value,
+html[data-theme="dark"] .goal-item-status.complete,
+html[data-theme="dark"] .goal-item-actions .goal-complete,
+html[data-theme="dark"] .workspace-notice,
+html[data-theme="dark"] .routine-notice,
+html[data-theme="dark"] .goals-notice,
+html[data-theme="dark"] .agenda-created-notice,
+html[data-theme="dark"] .integration-status,
+html[data-theme="dark"] .integration-message,
+html[data-theme="dark"] .diagnostic-ok {
+  color: var(--success-ink) !important;
+}
+html[data-theme="dark"] .goal-item-status.complete,
+html[data-theme="dark"] .goal-item-actions .goal-complete,
+html[data-theme="dark"] .workspace-notice,
+html[data-theme="dark"] .routine-notice,
+html[data-theme="dark"] .goals-notice,
+html[data-theme="dark"] .agenda-created-notice,
+html[data-theme="dark"] .integration-status,
+html[data-theme="dark"] .integration-message,
+html[data-theme="dark"] .diagnostic-ok {
+  border-color: var(--line-strong) !important;
+  background: var(--success-soft) !important;
+}
+html[data-theme="dark"] .goals-error,
+html[data-theme="dark"] .integration-error,
+html[data-theme="dark"] .diagnostic-fail {
+  border-color: #694140 !important;
+  background: var(--danger-soft) !important;
+  color: var(--danger-ink) !important;
+}
+html[data-theme="dark"] .agenda-event-card.study,
+html[data-theme="dark"] .agenda-all-day-event.study,
+html[data-theme="dark"] .agenda-event-card.health,
+html[data-theme="dark"] .agenda-all-day-event.health {
+  border-color: var(--line) !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .agenda-event-card.study,
+html[data-theme="dark"] .agenda-all-day-event.study {
+  border-left-color: var(--teal) !important;
+}
+html[data-theme="dark"] .agenda-event-card.health,
+html[data-theme="dark"] .agenda-all-day-event.health {
+  border-left-color: var(--accent) !important;
+}
+html[data-theme="dark"] .workspace-media-card.media-tone-1 .workspace-media-cover {
+  background: #302a38 !important;
+  color: #c4b4d5 !important;
+}
+html[data-theme="dark"] .workspace-finance-bar.income {
+  background: linear-gradient(90deg, #526c8a, #89add1) !important;
+}
+html[data-theme="dark"] .sheet-preview tr:first-child td {
+  background: var(--surface-elevated) !important;
+  color: var(--text) !important;
+}
