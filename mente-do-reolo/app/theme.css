@@ -4,7 +4,7 @@
  * Dark: ink surfaces, accessible text contrast and the same accent.
  * Imported after the legacy component styles so every screen shares one palette.
  */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Google+Sans:opsz,wght@17..18,400..700&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Doto:ROND,wght@100,400..900&display=swap');
 :root {
   color-scheme: light;
@@ -50,7 +50,7 @@ html,
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: 'Poppins', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Google Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 ::selection {
@@ -1555,7 +1555,7 @@ html[data-theme="dark"] .sheet-preview tr:first-child td {
 }
 
 html, body {
-  font-family: 'Poppins', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: 'Google Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
 }
 .app-shell {
   padding: 18px 24px 30px 278px !important;
@@ -1681,7 +1681,7 @@ html, body {
   padding: 26px 27px 22px !important;
 }
 .greet-head h1 {
-  font-family: 'Poppins', sans-serif !important;
+  font-family: 'Google Sans', sans-serif !important;
   font-size: clamp(32px, 3vw, 42px) !important;
   font-weight: 500 !important;
   letter-spacing: -.075em !important;
@@ -1700,7 +1700,7 @@ html, body {
 .agenda-page-heading h1,
 .goals-page-heading h1,
 .module-header h1 {
-  font-family: 'Poppins', sans-serif !important;
+  font-family: 'Google Sans', sans-serif !important;
   letter-spacing: -.055em !important;
   font-weight: 600 !important;
 }
@@ -1936,9 +1936,9 @@ html[data-theme="dark"] .brand-monogram {
 }
 
 
-/* Typography & accessibility pass — one Poppins family, a deliberate scale, clearer contrast. */
+/* Typography & accessibility pass — one Google Sans family, a deliberate scale, clearer contrast. */
 :root {
-  --font-family-app: 'Poppins', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-family-app: 'Google Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-family-display: 'Doto', ui-monospace, monospace;
   --text: #191b21;
   --muted: #555d6b;
@@ -2359,7 +2359,7 @@ html[data-theme="dark"] a.secondary {
 
 
 /* Doto Rounded: a controlled display accent for numbers and KPI readouts.
-   The ROND axis is set to 100; Poppins remains the sole UI/text family. */
+   The ROND axis is set to 100; Google Sans remains the sole UI/text family. */
 .greet-stat > strong,
 .workspace-stat > strong,
 .task-planner-stat > strong,
