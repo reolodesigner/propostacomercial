@@ -5,6 +5,7 @@
  * Imported after the legacy component styles so every screen shares one palette.
  */
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Doto:ROND,wght@100,400..900&display=swap');
 :root {
   color-scheme: light;
   --bg: #f5f5f4;
@@ -1938,6 +1939,7 @@ html[data-theme="dark"] .brand-monogram {
 /* Typography & accessibility pass — one Poppins family, a deliberate scale, clearer contrast. */
 :root {
   --font-family-app: 'Poppins', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-family-display: 'Doto', ui-monospace, monospace;
   --text: #191b21;
   --muted: #555d6b;
   --line: #e0e3e9;
@@ -2352,5 +2354,58 @@ html[data-theme="dark"] a.secondary {
   }
   .theme-toggle-fab {
     font-size: 0.8125rem !important;
+  }
+}
+
+
+/* Doto Rounded: a controlled display accent for numbers and KPI readouts.
+   The ROND axis is set to 100; Poppins remains the sole UI/text family. */
+.greet-stat > strong,
+.workspace-stat > strong,
+.task-planner-stat > strong,
+.goals-stat strong,
+.home-finance-metric > strong {
+  font-family: var(--font-family-display) !important;
+  font-variation-settings: "ROND" 100 !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1.15 !important;
+  letter-spacing: 0.015em !important;
+  color: var(--text) !important;
+}
+
+/* Primary dashboard counts should feel like instrumentation, not body copy. */
+.greet-stat > strong {
+  display: inline-block;
+  font-size: clamp(1.5rem, 2vw, 1.85rem) !important;
+}
+
+/* Financial amounts are prominent but remain subordinate to page headings. */
+.home-finance-metric > strong {
+  display: block;
+  margin-top: 3px;
+  font-size: clamp(1.125rem, 1.5vw, 1.45rem) !important;
+  overflow-wrap: anywhere;
+}
+
+/* Reuse the display face only for actual KPI values in internal modules. */
+.workspace-stat > strong,
+.task-planner-stat > strong,
+.goals-stat strong {
+  font-size: clamp(1.2rem, 1.7vw, 1.55rem) !important;
+}
+
+/* Doto is intentionally absent from paragraphs, labels, navigation and controls. */
+@media (max-width: 760px) {
+  .greet-stat > strong {
+    font-size: 1.45rem !important;
+  }
+  .home-finance-metric > strong {
+    font-size: 1.1rem !important;
+  }
+  .workspace-stat > strong,
+  .task-planner-stat > strong,
+  .goals-stat strong {
+    font-size: 1.2rem !important;
   }
 }
