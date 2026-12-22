@@ -4041,3 +4041,17 @@ html[data-theme="dark"] .dashboard-home .tasks-open-dot {
     justify-content: flex-end !important;
   }
 }
+
+
+/* Keep the task icon's container neutral in dark mode; only its strokes are orange. */
+html[data-theme="dark"] .dashboard-home .tasks-card .task-circle {
+  background: var(--surface-2) !important;
+  border-color: var(--line) !important;
+  color: var(--accent) !important;
+}
+html[data-theme="dark"] .dashboard-home .tasks-card .task-circle svg {
+  background: transparent !important;
+  color: var(--accent) !important;
+  stroke: var(--accent) !important;
+  fill: none !important;
+}
