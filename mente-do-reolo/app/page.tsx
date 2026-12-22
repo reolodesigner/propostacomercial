@@ -336,14 +336,7 @@ export default function Page() {
   const [showAllTasks, setShowAllTasks] = useState(false);
   const [localSaveReady, setLocalSaveReady] = useState(false);
 
-  // Exibe dados fictícios apenas em deployments de preview explicitamente solicitados.
-  // A produção nunca aceita este modo, mesmo que alguém acrescente ?showcase=1.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("showcase") !== "1" || !isPreviewShowcaseAllowed()) return;
-    setPreviewDemoMode(true);
-    setAuthReady(true);
-    setUser(null);
+  function loadDemoWorkspace() {
     setTasks(demoTasks);
     setHabits(demoHabits);
     setEvents(demoEvents);
@@ -359,6 +352,16 @@ export default function Page() {
     setStress(3);
     setCheckinNotes("");
     setLoadingData(false);
+  }
+
+  // A demonstração é exibida a quem ainda não entrou na conta; ela nunca grava no Supabase.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("showcase") !== "1" || !isPreviewShowcaseAllowed()) return;
+    setPreviewDemoMode(true);
+    setAuthReady(true);
+    setUser(null);
+    loadDemoWorkspace();
   }, []);
 
   // Enquanto o banco não é conectado, mantém os dados deste navegador entre visitas.
@@ -451,10 +454,21 @@ export default function Page() {
     supabase.auth.getSession().then(({ data, error }) => {
       if (!alive) return;
       if (error) setAuthError(error.message);
-      setUser(data.session?.user ?? null);
+      const sessionUser = data.session?.user ?? null;
+      setUser(sessionUser);
+      if (!sessionUser) {
+        // Mostra a Home completa com conteúdo de exemplo até a pessoa optar por entrar.
+        setPreviewDemoMode(true);
+        loadDemoWorkspace();
+      }
       setAuthReady(true);
     }).catch((error: unknown) => {
-      if (alive) { setAuthError(error instanceof Error ? error.message : "Não consegui verificar sua sessão."); setAuthReady(true); }
+      if (alive) {
+        setAuthError(error instanceof Error ? error.message : "Não consegui verificar sua sessão.");
+        setPreviewDemoMode(true);
+        loadDemoWorkspace();
+        setAuthReady(true);
+      }
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
@@ -1188,7 +1202,7 @@ export default function Page() {
 
       <main className={active === "Início" ? "dashboard dashboard-home" : "dashboard"}>
         {notice&&<div className={`toast-bar ${isError?"toast-error":""}`} role="status"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
-        {demoMode&&<div className={`demo-banner ${previewDemoMode?"demo-banner-preview":""}`}><span className="demo-pill">{previewDemoMode?"PRÉVIA":"LOCAL"}</span><div><strong>{previewDemoMode?"Prévia interativa com dados fictícios.":"Pronto pra usar neste navegador."}</strong><p>{previewDemoMode?"Esta versão serve para revisar a interface. As alterações ficam apenas neste navegador e não acessam seu banco de dados.":"Suas alterações ficam salvas aqui mesmo. Para acessar os mesmos dados no celular e em outros dispositivos, conecte a sincronização."}</p></div>{previewDemoMode?<button onClick={()=>{const url=new URL(window.location.href);url.searchParams.delete("showcase");window.location.assign(url.toString());}}>Sair da prévia <ArrowRight size={13}/></button>:<button onClick={()=>setActive("Ajustes")}>Ativar sincronização <ArrowRight size={13}/></button>}</div>}
+        {demoMode&&<div className={`demo-banner ${previewDemoMode?"demo-banner-preview":""}`}><span className="demo-pill">{previewDemoMode?"DEMO":"LOCAL"}</span><div><strong>{previewDemoMode?"Home de demonstração com dados fictícios.":"Pronto pra usar neste navegador."}</strong><p>{previewDemoMode?"Tarefas, agenda, hábitos e valores são exemplos para deixar a Home completa. Suas alterações ficam neste navegador e não mexem no banco de dados.":"Suas alterações ficam salvas aqui mesmo. Para acessar os mesmos dados no celular e em outros dispositivos, conecte a sincronização."}</p></div>{previewDemoMode?<button onClick={()=>{const url=new URL(window.location.href);url.searchParams.delete("showcase");window.history.replaceState({}, "", url.pathname + url.search + url.hash);setPreviewDemoMode(false);}}>Entrar na minha conta <ArrowRight size={13}/></button>:<button onClick={()=>setActive("Ajustes")}>Ativar sincronização <ArrowRight size={13}/></button>}</div>}
         {!demoMode&&loadingData&&<div className="sync-line"><span/> Sincronizando seus dados…</div>}
 
         {active==="Início" ? <>
