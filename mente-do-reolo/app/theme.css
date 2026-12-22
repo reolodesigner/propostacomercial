@@ -3042,3 +3042,441 @@ html[data-theme="dark"] .home-customize-copy small { color: var(--muted) !import
   .dashboard-home [data-home-card],
   .habit-row { transition: none !important; }
 }
+
+
+/* ------------------------------------------------------------------
+   Floating sidebar + deliberate states — final interaction layer.
+   Keep the selected destination neutral; orange is an accent, not an
+   icon-state color. Every tab-like control uses a full pill radius.
+   ------------------------------------------------------------------ */
+:root {
+  --nav-pill-bg: #24272e;
+  --nav-pill-ink: #ffffff;
+  --nav-pill-hover: var(--surface-hover);
+  --nav-pill-hover-ink: var(--text);
+  --card-hover-shadow: 0 22px 48px -30px rgba(20, 24, 32, .27), 0 4px 12px -8px rgba(20, 24, 32, .12);
+}
+html[data-theme="dark"] {
+  --nav-pill-bg: #f2f3f5;
+  --nav-pill-ink: #15171b;
+  --nav-pill-hover: #292d35;
+  --nav-pill-hover-ink: #ffffff;
+  --card-hover-shadow: 0 24px 46px -28px rgba(0, 0, 0, .72), 0 4px 12px -8px rgba(0, 0, 0, .35);
+}
+
+/* Desktop sidebar floats as a separate, tactile surface. */
+@media (min-width: 761px) {
+  .app-shell {
+    padding-left: 278px !important;
+  }
+  .top-nav {
+    inset: 14px auto 14px 14px !important;
+    width: 248px !important;
+    height: auto !important;
+    max-height: calc(100vh - 28px) !important;
+    padding: 22px 12px 16px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    border: 1px solid color-mix(in srgb, var(--line) 86%, transparent) !important;
+    border-radius: 30px !important;
+    background: color-mix(in srgb, var(--sidebar-bg) 96%, transparent) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: 0 28px 70px -32px rgba(17, 19, 24, .34),
+                0 8px 22px -14px rgba(17, 19, 24, .19),
+                inset 0 1px 0 rgba(255, 255, 255, .72) !important;
+    transition: box-shadow .24s ease, border-color .24s ease !important;
+  }
+  .top-nav:hover,
+  .top-nav:focus-within {
+    border-color: var(--line-strong) !important;
+    box-shadow: 0 32px 78px -34px rgba(17, 19, 24, .39),
+                0 10px 28px -15px rgba(17, 19, 24, .22),
+                inset 0 1px 0 rgba(255, 255, 255, .74) !important;
+  }
+  html[data-theme="dark"] .top-nav {
+    box-shadow: 0 30px 75px -30px rgba(0, 0, 0, .8),
+                0 8px 24px -14px rgba(0, 0, 0, .42),
+                inset 0 1px 0 rgba(255, 255, 255, .035) !important;
+  }
+  html[data-theme="dark"] .top-nav:hover,
+  html[data-theme="dark"] .top-nav:focus-within {
+    box-shadow: 0 34px 82px -32px rgba(0, 0, 0, .88),
+                0 10px 28px -15px rgba(0, 0, 0, .5),
+                inset 0 1px 0 rgba(255, 255, 255, .045) !important;
+  }
+}
+.sidebar-section-label {
+  display: none !important;
+}
+.sidebar-brand {
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 4px 8px 22px !important;
+}
+.sidebar-brand .brand-avatar {
+  border-radius: 15px !important;
+  box-shadow: 0 8px 18px -12px rgba(17, 19, 24, .45) !important;
+}
+.sidebar-brand-copy {
+  gap: 4px !important;
+}
+.sidebar-brand-copy strong {
+  color: var(--text) !important;
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.025em !important;
+}
+.sidebar-brand-copy span {
+  color: var(--muted) !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+.sidebar-group-label {
+  padding: 15px 12px 8px !important;
+  color: var(--muted) !important;
+  font-size: 10px !important;
+  line-height: 1.3 !important;
+  font-weight: 650 !important;
+  letter-spacing: .055em !important;
+  text-transform: none !important;
+}
+.sidebar-nav-group {
+  margin-bottom: 5px;
+}
+.nav-track {
+  gap: 2px !important;
+  padding: 0 1px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.nav-chip {
+  position: relative !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
+  height: 44px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  padding: 0 14px !important;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  font-size: 13px !important;
+  font-weight: 550 !important;
+  line-height: 1.3 !important;
+  text-align: left !important;
+  white-space: nowrap;
+  transform: translateX(0);
+  box-shadow: none !important;
+  transition: background .18s ease, color .18s ease, border-color .18s ease,
+              transform .18s ease, box-shadow .18s ease !important;
+}
+.nav-chip svg {
+  flex: 0 0 18px !important;
+  width: 18px !important;
+  height: 18px !important;
+  color: currentColor !important;
+  stroke-width: 1.8 !important;
+  filter: none !important;
+  transition: color .18s ease, transform .18s ease !important;
+}
+.nav-chip:hover,
+.nav-chip:focus-visible {
+  background: var(--nav-pill-hover) !important;
+  border-color: var(--line) !important;
+  color: var(--nav-pill-hover-ink) !important;
+  transform: translateX(3px);
+  box-shadow: 0 8px 18px -15px rgba(17, 19, 24, .36) !important;
+}
+.nav-chip:hover svg,
+.nav-chip:focus-visible svg {
+  color: currentColor !important;
+  transform: scale(1.04);
+}
+.nav-chip-active,
+.nav-chip-active:hover,
+.nav-chip-active:focus-visible,
+html[data-theme="dark"] .nav-chip-active,
+html[data-theme="dark"] .nav-chip-active:hover,
+html[data-theme="dark"] .nav-chip-active:focus-visible {
+  border-color: var(--nav-pill-bg) !important;
+  background: var(--nav-pill-bg) !important;
+  color: var(--nav-pill-ink) !important;
+  font-weight: 650 !important;
+  box-shadow: 0 9px 20px -14px rgba(17, 19, 24, .62),
+              inset 0 1px 0 rgba(255, 255, 255, .08) !important;
+}
+.nav-chip-active svg,
+.nav-chip-active:hover svg,
+html[data-theme="dark"] .nav-chip-active svg,
+html[data-theme="dark"] .nav-chip-active:hover svg {
+  color: currentColor !important;
+  stroke: currentColor !important;
+  filter: none !important;
+  transform: none !important;
+}
+.nav-active-indicator {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.sidebar-capture {
+  min-height: 56px !important;
+  padding: 10px 11px !important;
+  border-radius: 20px !important;
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--text) !important;
+  transition: transform .18s ease, box-shadow .18s ease,
+              background .18s ease, border-color .18s ease !important;
+}
+.sidebar-capture:hover {
+  transform: translateY(-2px) !important;
+  background: var(--surface-elevated) !important;
+  border-color: var(--line-strong) !important;
+  box-shadow: 0 14px 24px -20px rgba(17, 19, 24, .5) !important;
+}
+.sidebar-capture-icon {
+  border-radius: 50% !important;
+  background: var(--nav-pill-bg) !important;
+  color: var(--nav-pill-ink) !important;
+}
+.sidebar-footnote {
+  padding: 17px 8px 0 !important;
+  border-top-color: var(--line) !important;
+  color: var(--muted) !important;
+  font-size: 11px !important;
+}
+.sidebar-footnote > svg { color: var(--muted) !important; }
+
+/* Cards receive one consistent hover/preselection treatment. */
+.dashboard-home [data-home-card] {
+  border-radius: 26px !important;
+  transition: transform .22s cubic-bezier(.2,.75,.25,1),
+              box-shadow .22s ease, border-color .22s ease !important;
+}
+.dashboard-home [data-home-card]:hover {
+  transform: translateY(-3px) !important;
+  border-color: var(--line-strong) !important;
+  box-shadow: var(--card-hover-shadow) !important;
+}
+.dashboard-home [data-home-card]:focus-within {
+  border-color: var(--line-strong) !important;
+  box-shadow: 0 0 0 1px var(--line-strong), var(--card-hover-shadow) !important;
+}
+.dashboard-home [data-home-card] button:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 3px !important;
+}
+
+/* Full-pill tabs and filter chips throughout the product. */
+.segmented,
+.task-tabs,
+.task-planner-tabs,
+.agenda-view-toggle,
+.routine-destination-toggle {
+  border-radius: 999px !important;
+  padding: 4px !important;
+  gap: 4px !important;
+  border-color: var(--line) !important;
+  background: var(--surface-2) !important;
+}
+.segmented button,
+.task-tabs button,
+.task-planner-tabs button,
+.agenda-view-toggle button,
+.routine-destination-toggle button,
+.goals-period-tab,
+.workspace-filter-pills button,
+.agenda-filter-chip,
+.home-customize-bar > button {
+  min-height: 34px;
+  border-radius: 999px !important;
+  font-family: var(--font-family-app) !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  line-height: 1.3 !important;
+  transition: background .17s ease, color .17s ease, border-color .17s ease,
+              transform .17s ease, box-shadow .17s ease !important;
+}
+.segmented button,
+.task-tabs button,
+.task-planner-tabs button,
+.agenda-view-toggle button,
+.routine-destination-toggle button {
+  padding: 0 14px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+}
+.segmented button:hover,
+.task-tabs button:hover,
+.task-planner-tabs button:hover,
+.agenda-view-toggle button:hover,
+.routine-destination-toggle button:hover,
+.goals-period-tab:hover,
+.workspace-filter-pills button:hover,
+.agenda-filter-chip:hover {
+  border-color: var(--line) !important;
+  background: var(--surface-hover) !important;
+  color: var(--text) !important;
+  transform: translateY(-1px);
+}
+.segmented button.active,
+.task-tabs button.selected,
+.task-planner-tabs button.active,
+.agenda-view-toggle button.active,
+.routine-destination-toggle button.active,
+.goals-period-tab.active,
+.workspace-filter-pills button.active,
+.agenda-filter-chip.is-active {
+  border: 1px solid var(--nav-pill-bg) !important;
+  background: var(--nav-pill-bg) !important;
+  color: var(--nav-pill-ink) !important;
+  box-shadow: 0 5px 12px -9px rgba(17, 19, 24, .48) !important;
+}
+html[data-theme="dark"] .segmented button.active,
+html[data-theme="dark"] .task-tabs button.selected,
+html[data-theme="dark"] .task-planner-tabs button.active,
+html[data-theme="dark"] .agenda-view-toggle button.active,
+html[data-theme="dark"] .routine-destination-toggle button.active,
+html[data-theme="dark"] .goals-period-tab.active,
+html[data-theme="dark"] .workspace-filter-pills button.active,
+html[data-theme="dark"] .agenda-filter-chip.is-active {
+  border-color: var(--nav-pill-bg) !important;
+  background: var(--nav-pill-bg) !important;
+  color: var(--nav-pill-ink) !important;
+}
+.goals-period-tab {
+  border-radius: 999px !important;
+}
+.workspace-filter-pills {
+  padding: 4px !important;
+  gap: 4px !important;
+  border-radius: 999px !important;
+  background: var(--surface-2) !important;
+}
+.workspace-filter-pills button {
+  padding: 0 13px !important;
+}
+.agenda-filter-chip {
+  padding: 0 13px !important;
+  border: 1px solid var(--line) !important;
+  background: var(--surface-2) !important;
+  color: var(--muted) !important;
+}
+.home-customize-bar > button {
+  padding: 0 17px !important;
+}
+
+/* Small viewports: keep the sidebar floating, not glued to the canvas. */
+@media (min-width: 761px) and (max-width: 1050px) {
+  .app-shell { padding-left: 112px !important; }
+  .top-nav {
+    inset: 14px auto 14px 14px !important;
+    width: 82px !important;
+    padding: 17px 9px 14px !important;
+    border-radius: 25px !important;
+  }
+  .sidebar-brand { justify-content: center !important; padding: 3px 0 22px !important; }
+  .sidebar-brand-copy,
+  .sidebar-section-label,
+  .sidebar-group-label,
+  .nav-chip span:not(.nav-active-indicator),
+  .sidebar-bottom { display: none !important; }
+  .nav-chip {
+    width: 54px !important;
+    min-width: 54px !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    transform: none !important;
+  }
+  .nav-chip:hover { transform: scale(1.04) !important; }
+  .nav-chip svg { width: 19px !important; height: 19px !important; }
+}
+
+/* The mobile nav is its own floating pill; icons inherit the selected state. */
+@media (max-width: 760px) {
+  .app-shell { padding-left: 10px !important; }
+  .top-nav {
+    inset: auto 9px calc(9px + env(safe-area-inset-bottom)) 9px !important;
+    width: auto !important;
+    min-height: 68px !important;
+    max-height: 78px !important;
+    padding: 7px 9px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 999px !important;
+    background: color-mix(in srgb, var(--surface-elevated) 94%, transparent) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    backdrop-filter: blur(18px) saturate(145%);
+    box-shadow: 0 20px 44px -23px rgba(17, 19, 24, .35) !important;
+  }
+  .nav-track {
+    width: max-content !important;
+    max-width: 100%;
+    gap: 5px !important;
+    padding: 0 !important;
+    overflow-x: auto !important;
+  }
+  .nav-chip {
+    width: 48px !important;
+    min-width: 48px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    border-radius: 50% !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    transform: none !important;
+  }
+  .nav-chip:hover { transform: scale(1.035) !important; }
+  .nav-chip span:not(.nav-active-indicator) { display: none !important; }
+  .nav-chip-active, .nav-chip-active:hover { transform: none !important; }
+  .sidebar-brand, .sidebar-section-label, .sidebar-group-label, .sidebar-bottom { display: none !important; }
+  .sidebar-nav-group { margin: 0 !important; }
+  .theme-toggle-fab {
+    right: 14px !important;
+    bottom: calc(98px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-chip,
+  .dashboard-home [data-home-card],
+  .sidebar-capture,
+  .segmented button,
+  .task-tabs button,
+  .task-planner-tabs button,
+  .agenda-view-toggle button,
+  .routine-destination-toggle button,
+  .goals-period-tab,
+  .workspace-filter-pills button,
+  .agenda-filter-chip {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+
+/* Explicit row flow for the mobile pill navigation. */
+@media (max-width: 760px) {
+  .top-nav { flex-direction: row !important; }
+  .nav-track {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    width: max-content !important;
+  }
+  .sidebar-nav-group { display: contents !important; }
+}
