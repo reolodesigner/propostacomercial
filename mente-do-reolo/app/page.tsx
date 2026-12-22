@@ -296,7 +296,6 @@ export default function Page() {
       if (window.localStorage.getItem("mente-do-reolo-sidebar-collapsed") === "true") setSidebarCollapsed(true);
     } catch {}
   }, []);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [homeEditMode, setHomeEditMode] = useState(false);
   const [homeCardOrder, setHomeCardOrder] = useState<Record<string, string[]>>({});
   const [hiddenHomeCards, setHiddenHomeCards] = useState<string[]>([]);
