@@ -3480,3 +3480,108 @@ html[data-theme="dark"] .agenda-filter-chip.is-active {
   }
   .sidebar-nav-group { display: contents !important; }
 }
+
+
+/* Selected navigation icons use the full orange accent while the pill stays neutral. */
+.nav-chip-active svg,
+.nav-chip-active:hover svg,
+.nav-chip-active:focus-visible svg,
+html[data-theme="dark"] .nav-chip-active svg,
+html[data-theme="dark"] .nav-chip-active:hover svg,
+html[data-theme="dark"] .nav-chip-active:focus-visible svg {
+  color: var(--accent) !important;
+  stroke: var(--accent) !important;
+  stroke-width: 2.15 !important;
+  opacity: 1 !important;
+}
+
+/* Sidebar collapse control: visible on wide desktop; compact screens already use an icon rail/dock. */
+.sidebar-collapse-toggle {
+  display: inline-flex;
+  flex: 0 0 30px;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--line) !important;
+  border-radius: 999px !important;
+  background: var(--surface-2) !important;
+  color: var(--muted) !important;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, border-color .18s ease,
+              transform .18s ease !important;
+}
+.sidebar-collapse-toggle:hover,
+.sidebar-collapse-toggle:focus-visible {
+  background: var(--surface-hover) !important;
+  color: var(--text) !important;
+  border-color: var(--line-strong) !important;
+}
+.sidebar-collapse-toggle svg {
+  width: 15px;
+  height: 15px;
+  transition: transform .2s ease !important;
+}
+.app-shell.sidebar-collapsed .sidebar-collapse-toggle svg {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 1050px) {
+  .sidebar-collapse-toggle { display: none !important; }
+}
+
+@media (min-width: 1051px) {
+  .app-shell.sidebar-collapsed {
+    padding-left: 112px !important;
+  }
+  .app-shell.sidebar-collapsed .top-nav {
+    width: 82px !important;
+    padding: 22px 9px 16px !important;
+  }
+  .app-shell.sidebar-collapsed .sidebar-brand {
+    position: relative !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    padding: 4px 0 53px !important;
+  }
+  .app-shell.sidebar-collapsed .sidebar-brand-copy,
+  .app-shell.sidebar-collapsed .sidebar-group-label,
+  .app-shell.sidebar-collapsed .nav-chip span:not(.nav-active-indicator),
+  .app-shell.sidebar-collapsed .sidebar-bottom {
+    display: none !important;
+  }
+  .app-shell.sidebar-collapsed .sidebar-collapse-toggle {
+    position: absolute;
+    top: 50px;
+    left: calc(50% - 15px);
+    width: 30px;
+    height: 30px;
+    margin: 0;
+  }
+  .app-shell.sidebar-collapsed .nav-chip {
+    width: 54px !important;
+    min-width: 54px !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    transform: none !important;
+  }
+  .app-shell.sidebar-collapsed .nav-chip:hover,
+  .app-shell.sidebar-collapsed .nav-chip:focus-visible {
+    transform: scale(1.04) !important;
+  }
+  .app-shell.sidebar-collapsed .sidebar-nav-group {
+    margin-bottom: 5px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-collapse-toggle,
+  .sidebar-collapse-toggle svg {
+    transition: none !important;
+  }
+}
