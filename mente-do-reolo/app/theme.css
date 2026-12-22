@@ -4,7 +4,7 @@
  * Dark: ink surfaces, accessible text contrast and the same accent.
  * Imported after the legacy component styles so every screen shares one palette.
  */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 :root {
   color-scheme: light;
   --bg: #f5f5f4;
@@ -49,7 +49,7 @@ html,
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: 'Poppins', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 ::selection {
@@ -1554,7 +1554,7 @@ html[data-theme="dark"] .sheet-preview tr:first-child td {
 }
 
 html, body {
-  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: 'Poppins', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
 }
 .app-shell {
   padding: 18px 24px 30px 278px !important;
@@ -1680,7 +1680,7 @@ html, body {
   padding: 26px 27px 22px !important;
 }
 .greet-head h1 {
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: 'Poppins', sans-serif !important;
   font-size: clamp(32px, 3vw, 42px) !important;
   font-weight: 500 !important;
   letter-spacing: -.075em !important;
@@ -1699,7 +1699,7 @@ html, body {
 .agenda-page-heading h1,
 .goals-page-heading h1,
 .module-header h1 {
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: 'Poppins', sans-serif !important;
   letter-spacing: -.055em !important;
   font-weight: 600 !important;
 }
@@ -1932,4 +1932,425 @@ html[data-theme="dark"] .brand-monogram {
   background: #f3f4f6;
   color: #111318;
   border-color: var(--line);
+}
+
+
+/* Typography & accessibility pass — one Poppins family, a deliberate scale, clearer contrast. */
+:root {
+  --font-family-app: 'Poppins', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --text: #191b21;
+  --muted: #555d6b;
+  --line: #e0e3e9;
+  --line-strong: #c7ccd5;
+  --sidebar-muted: #5c6370;
+  --accent: #df6246;
+  --accent-hover: #c94f35;
+  --accent-ink: #792d1d;
+  --accent-soft: #fff0eb;
+  --accent-border: #f0c0b2;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.8125rem;
+  --font-size-base: 0.9375rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.375rem;
+}
+
+/* Enforce one type family throughout the app, including form controls and overlays. */
+*,
+*::before,
+*::after {
+  font-family: var(--font-family-app) !important;
+}
+
+html {
+  font-size: 16px;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-family-app) !important;
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+  color: var(--text);
+}
+
+.app-shell,
+.dashboard,
+.module-panel,
+.module-panel p,
+.app-shell p {
+  color: var(--text);
+}
+
+p,
+li,
+dd,
+dt {
+  line-height: 1.6;
+}
+
+/* Predictable heading hierarchy: display, page, section, card, supporting copy. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--text);
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+h1 {
+  font-size: clamp(2rem, 3.2vw, 2.5rem);
+  letter-spacing: -0.045em;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 2.3vw, 1.875rem);
+  letter-spacing: -0.035em;
+}
+
+h3 {
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+}
+
+h4,
+h5,
+h6 {
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.greet-head h1 {
+  font-size: clamp(2rem, 3.2vw, 2.5rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.045em !important;
+  line-height: 1.14 !important;
+}
+
+.workspace-page-heading h1,
+.agenda-page-heading h1,
+.goals-page-heading h1,
+.module-header h1 {
+  font-size: clamp(1.85rem, 2.5vw, 2.25rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+  line-height: 1.2 !important;
+}
+
+.card-head strong,
+.home-panel-title strong,
+.home-customize-copy strong,
+.home-mail-copy strong,
+.home-agenda-copy strong,
+.home-finance-metric > strong,
+.task-row strong,
+.workspace-card-top h2,
+.workspace-section-head h2,
+.task-planner-stat > strong,
+.task-planner-calendar-head h2,
+.goals-focus-copy h2,
+.goals-stat strong,
+.routine-setup-copy strong,
+.routine-card h2,
+.integration-heading-copy h3,
+.module-card .module-row,
+.module-card .module-empty h3 {
+  font-size: 1rem !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--text) !important;
+}
+
+.greet-card .greet-text {
+  font-size: 1rem !important;
+  line-height: 1.65 !important;
+}
+
+.workspace-page-heading p,
+.agenda-page-heading p,
+.goals-page-heading p,
+.module-header p,
+.workspace-card-top p,
+.workspace-section-head p,
+.home-panel-muted,
+.home-panel-foot,
+.home-mail-copy > p,
+.home-finance-advice p,
+.task-row p,
+.integration-intro p,
+.routine-setup-copy p,
+.modal-subtitle {
+  font-size: 0.875rem !important;
+  line-height: 1.65 !important;
+  color: var(--muted) !important;
+}
+
+/* Raise the tiny labels from the previous theme without making them compete with titles. */
+.sidebar-brand-copy strong {
+  font-size: 0.9375rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+}
+
+.sidebar-brand-copy span {
+  font-size: 0.75rem !important;
+  line-height: 1.45 !important;
+  color: var(--muted) !important;
+}
+
+.sidebar-section-label,
+.sidebar-group-label,
+.sidebar-footnote,
+.home-customize-copy .eyebrow,
+.workspace-page-heading .eyebrow,
+.agenda-page-heading .eyebrow,
+.goals-page-heading .eyebrow,
+.workspace-screen .eyebrow,
+.agenda-screen .eyebrow,
+.goals-screen .eyebrow,
+.routine-eyebrow {
+  font-size: 0.75rem !important;
+  line-height: 1.4 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+}
+
+.sidebar-section-label,
+.sidebar-group-label,
+.workspace-page-heading .eyebrow,
+.agenda-page-heading .eyebrow,
+.goals-page-heading .eyebrow,
+.workspace-screen .eyebrow,
+.agenda-screen .eyebrow,
+.goals-screen .eyebrow {
+  text-transform: uppercase;
+}
+
+.nav-chip {
+  font-size: 0.8125rem !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+}
+
+.theme-toggle-fab {
+  font-size: 0.8125rem !important;
+  font-weight: 600 !important;
+}
+
+.card-head > div span,
+.home-panel-title small,
+.home-customize-copy small,
+.home-sheet-sync,
+.home-mail-copy > small,
+.home-mail-time,
+.home-agenda-copy small,
+.home-finance-metric > span,
+.task-row small,
+.workspace-stat > small,
+.workspace-stat > p,
+.workspace-card-top p,
+.workspace-section-head p,
+.task-planner-stat > small,
+.task-planner-stat > span,
+.task-planner-calendar-foot > span,
+.routine-step small,
+.integration-heading-copy p,
+.integration-help,
+.module-row-copy small,
+.module-bottom-actions,
+.modal-subtitle {
+  font-size: 0.8125rem !important;
+  line-height: 1.55 !important;
+}
+
+input,
+select,
+textarea,
+label,
+button,
+.primary,
+.secondary,
+a.primary,
+a.secondary {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+button,
+.primary,
+a.primary {
+  font-weight: 600;
+}
+
+input,
+select,
+textarea {
+  color: var(--text) !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted) !important;
+  opacity: 1 !important;
+}
+
+.eyebrow {
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.08em !important;
+}
+
+.badge,
+.pill,
+.tag,
+.status-badge,
+.demo-pill {
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+}
+
+/* Explicit minimums for dense utility text, metadata, and secondary actions. */
+.sidebar-footnote,
+.sidebar-status,
+.sync-line,
+.integration-status,
+.diagnostic-ok,
+.diagnostic-fail,
+.integration-error,
+.habit-status-done,
+.workspace-saved-label,
+.home-panel-empty,
+.home-card-manager-row,
+.home-card-manager-row button,
+.task-planner-tabs button,
+.task-tabs button,
+.goals-period-tab,
+.segmented button {
+  font-size: max(0.75rem, 12px) !important;
+}
+
+/* Light theme: increase the contrast of body copy and muted/supporting information. */
+html:not([data-theme="dark"]) {
+  --text: #191b21;
+  --muted: #555d6b;
+  --line: #e0e3e9;
+  --line-strong: #c7ccd5;
+  --sidebar-muted: #5c6370;
+}
+
+html:not([data-theme="dark"]) .sidebar-section-label,
+html:not([data-theme="dark"]) .sidebar-group-label,
+html:not([data-theme="dark"]) .sidebar-footnote,
+html:not([data-theme="dark"]) .nav-chip,
+html:not([data-theme="dark"]) .card-head > div span,
+html:not([data-theme="dark"]) .home-panel-title small,
+html:not([data-theme="dark"]) .home-customize-copy small,
+html:not([data-theme="dark"]) .home-panel-muted,
+html:not([data-theme="dark"]) .home-panel-foot,
+html:not([data-theme="dark"]) .home-mail-copy > p,
+html:not([data-theme="dark"]) .home-mail-time,
+html:not([data-theme="dark"]) .home-agenda-copy small,
+html:not([data-theme="dark"]) .home-finance-metric > span,
+html:not([data-theme="dark"]) .task-row small,
+html:not([data-theme="dark"]) .task-row p,
+html:not([data-theme="dark"]) .workspace-page-heading p,
+html:not([data-theme="dark"]) .agenda-page-heading p,
+html:not([data-theme="dark"]) .goals-page-heading p,
+html:not([data-theme="dark"]) .workspace-stat > small,
+html:not([data-theme="dark"]) .workspace-stat > p,
+html:not([data-theme="dark"]) .workspace-card-top p,
+html:not([data-theme="dark"]) .workspace-section-head p,
+html:not([data-theme="dark"]) .task-planner-stat > small,
+html:not([data-theme="dark"]) .task-planner-stat > span,
+html:not([data-theme="dark"]) .routine-step small,
+html:not([data-theme="dark"]) .integration-help,
+html:not([data-theme="dark"]) .integration-heading-copy p,
+html:not([data-theme="dark"]) .module-header p,
+html:not([data-theme="dark"]) .module-row-copy small,
+html:not([data-theme="dark"]) .module-bottom-actions {
+  color: var(--muted) !important;
+}
+
+/* Dark theme: keep secondary text readable instead of fading into the surface. */
+html[data-theme="dark"] {
+  --text: #f4f5f7;
+  --muted: #c0c5cf;
+  --line: #363b45;
+  --line-strong: #4b515d;
+  --sidebar-muted: #bdc2cc;
+  --accent: #ff937b;
+  --accent-hover: #ffad9a;
+  --accent-soft: #3d2823;
+  --accent-ink: #ffd0c3;
+  --accent-border: #775044;
+  --surface: #1a1c22;
+  --surface-2: #202228;
+  --surface-elevated: #24262d;
+  --surface-hover: #2b2e36;
+}
+
+html[data-theme="dark"] .sidebar-section-label,
+html[data-theme="dark"] .sidebar-group-label,
+html[data-theme="dark"] .sidebar-footnote,
+html[data-theme="dark"] .nav-chip,
+html[data-theme="dark"] .card-head > div span,
+html[data-theme="dark"] .home-panel-title small,
+html[data-theme="dark"] .home-customize-copy small,
+html[data-theme="dark"] .home-panel-muted,
+html[data-theme="dark"] .home-panel-foot,
+html[data-theme="dark"] .home-mail-copy > p,
+html[data-theme="dark"] .home-mail-time,
+html[data-theme="dark"] .home-agenda-copy small,
+html[data-theme="dark"] .home-finance-metric > span,
+html[data-theme="dark"] .task-row small,
+html[data-theme="dark"] .task-row p,
+html[data-theme="dark"] .workspace-page-heading p,
+html[data-theme="dark"] .agenda-page-heading p,
+html[data-theme="dark"] .goals-page-heading p,
+html[data-theme="dark"] .workspace-stat > small,
+html[data-theme="dark"] .workspace-stat > p,
+html[data-theme="dark"] .workspace-card-top p,
+html[data-theme="dark"] .workspace-section-head p,
+html[data-theme="dark"] .task-planner-stat > small,
+html[data-theme="dark"] .task-planner-stat > span,
+html[data-theme="dark"] .routine-step small,
+html[data-theme="dark"] .integration-help,
+html[data-theme="dark"] .integration-heading-copy p,
+html[data-theme="dark"] .module-header p,
+html[data-theme="dark"] .module-row-copy small,
+html[data-theme="dark"] .module-bottom-actions {
+  color: var(--muted) !important;
+}
+
+html[data-theme="dark"] .theme-toggle-fab,
+html[data-theme="dark"] .secondary,
+html[data-theme="dark"] button.secondary,
+html[data-theme="dark"] a.secondary {
+  color: var(--text) !important;
+}
+
+@media (max-width: 760px) {
+  body {
+    font-size: 14px !important;
+  }
+  .greet-head h1 {
+    font-size: clamp(1.85rem, 8vw, 2.25rem) !important;
+  }
+  .workspace-page-heading h1,
+  .agenda-page-heading h1,
+  .goals-page-heading h1,
+  .module-header h1 {
+    font-size: clamp(1.7rem, 7vw, 2rem) !important;
+  }
+  .theme-toggle-fab {
+    font-size: 0.8125rem !important;
+  }
 }
