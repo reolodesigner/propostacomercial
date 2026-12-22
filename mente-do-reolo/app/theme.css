@@ -4,7 +4,7 @@
  * Dark: ink surfaces, accessible text contrast and the same accent.
  * Imported after the legacy component styles so every screen shares one palette.
  */
-
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 :root {
   color-scheme: light;
   --bg: #f5f5f4;
@@ -1137,7 +1137,6 @@ html[data-theme="dark"] .theme-toggle-fab:hover {
   }
 }
 
-
 /* Legacy components now use the same neutral surfaces and non-green accent tokens. */
 .greet-stat,
 .greet-inspiration,
@@ -1519,10 +1518,8 @@ html[data-theme="dark"] .sheet-preview tr:first-child td {
   color: var(--text) !important;
 }
 
-
 /* Visual adaptation: Estilo Mongarde (Matheus Mongarde / ZapFlow OS, MIT).
    Palette is adapted to Mente do Reolo; no ZapFlow branding or lime signature. */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
   --bg: #f6f7f9;
