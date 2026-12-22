@@ -50,7 +50,7 @@ const navGroups = [
     { label: "Finanças", value: "Finanças", icon: WalletCards },
     { label: "Casa", value: "Casa", icon: House },
   ]},
-  { title: "ESPAÇO PESSOAL", items: [
+  { title: "", items: [
     { label: "Caderno", value: "Diário", icon: NotebookPen },
     { label: "Estudos", value: "Estudos", icon: GraduationCap },
     { label: "Carreira", value: "Carreira", icon: BriefcaseBusiness },
@@ -1185,9 +1185,9 @@ export default function Page() {
           <div className="sidebar-brand-copy"><strong>Mente do Reolo</strong><span>Seu espaço, no seu ritmo</span></div>
         </div>
         <div className="nav-track">
-          {navGroups.map((group) => (
-            <div className="sidebar-nav-group" key={group.title}>
-              <div className="sidebar-group-label">{group.title}</div>
+          {navGroups.map((group, index) => (
+            <div className="sidebar-nav-group" key={group.title || `repertorio-${index}`}>
+              {group.title && <div className="sidebar-group-label">{group.title}</div>}
               {group.items.map(({label, value, icon: Icon}) => <button key={value} aria-current={active===value ? "page" : undefined} className={`nav-chip ${active===value ? "nav-chip-active" : ""}`} onClick={() => setActive(value)} title={label}><Icon size={16}/><span>{label}</span>{active===value && <span className="nav-active-indicator" />}</button>)}
             </div>
           ))}
