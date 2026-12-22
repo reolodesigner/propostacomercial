@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
-  Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, CalendarDays,
+  Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, Brain, CalendarDays,
   Check, ChevronLeft, ChevronRight, Clock3, Droplets, Dumbbell, FileSpreadsheet, Film, Mail, RefreshCw,
   Footprints, GraduationCap, Heart, House, Leaf, ListTodo, LockKeyhole, LogOut,
   Moon, NotebookPen, Plus, Search, Settings, SlidersHorizontal, Sparkles, Eye, EyeOff,
@@ -1136,11 +1136,11 @@ export default function Page() {
   };
 
   if (isSupabaseConfigured && !authReady) {
-    return <main className="auth-shell"><ThemeToggle /><div className="auth-panel"><div className="auth-mark"><span className="brand-monogram" aria-hidden="true">M<span>.</span></span></div><h1>Preparando sua Mente</h1><p>Conferindo sua sessão com segurança.</p></div></main>;
+    return <main className="auth-shell"><ThemeToggle /><div className="auth-panel"><div className="auth-mark"><Brain className="brand-brain-mark" size={24} strokeWidth={1.8} aria-hidden="true" /></div><h1>Preparando sua Mente</h1><p>Conferindo sua sessão com segurança.</p></div></main>;
   }
   if (isSupabaseConfigured && authReady && !user && !demoMode) {
     return <main className="auth-shell"><ThemeToggle /><form className="auth-panel" onSubmit={handleAuth}>
-      <div className="auth-mark"><span className="brand-monogram" aria-hidden="true">M<span>.</span></span></div><span className="eyebrow">MENTE DO REOLO</span>
+      <div className="auth-mark"><Brain className="brand-brain-mark" size={24} strokeWidth={1.8} aria-hidden="true" /></div><span className="eyebrow">MENTE DO REOLO</span>
       <h1>{authMode==="login"?"Bora voltar.":"Criar seu acesso."}</h1>
       <p>{authMode==="login"?"Entra para acessar seus dados pessoais.":"Crie a primeira conta para começar a guardar suas informações."}</p>
       <label>E-mail<input className="auth-input" type="email" autoComplete="email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} required placeholder="voce@exemplo.com"/></label>
@@ -1194,7 +1194,7 @@ export default function Page() {
       <ThemeToggle />
       <aside className="top-nav" aria-label="Navegação principal">
         <div className="sidebar-brand">
-          <button type="button" className="brand-avatar" onClick={() => setActive("Início")} aria-label="Ir para o início" title="Mente do Reolo"><span className="brand-monogram" aria-hidden="true">M<span>.</span></span></button>
+          <button type="button" className="brand-avatar" onClick={() => setActive("Início")} aria-label="Ir para o início" title="Mente do Reolo"><Brain className="brand-brain-mark" size={24} strokeWidth={1.8} aria-hidden="true" /></button>
           <div className="sidebar-brand-copy"><strong>Mente do Reolo</strong><span>Seu espaço, no seu ritmo</span></div>
           <button type="button" className="sidebar-collapse-toggle" onClick={toggleSidebar} aria-label={sidebarCollapsed ? "Expandir menu lateral" : "Recolher menu lateral"} title={sidebarCollapsed ? "Expandir menu lateral" : "Recolher menu lateral"} aria-expanded={!sidebarCollapsed} aria-controls="sidebar-navigation"><ChevronLeft size={15} /></button>
         </div>
