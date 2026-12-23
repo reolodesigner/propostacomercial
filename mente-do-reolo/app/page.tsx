@@ -1343,19 +1343,17 @@ export default function Page() {
 
             <article data-home-card="finance" className="card home-panel home-finance-panel">
               <div className="home-panel-head">
-                <div className="home-panel-title"><span className="home-panel-icon finance-icon"><FileSpreadsheet size={17}/></span><div><strong>Seu financeiro</strong><small>Direto da planilha MEI &amp; pessoal</small></div></div>
+                <div className="home-panel-title"><span className="home-panel-icon finance-icon"><Wallet size={17}/></span><div><strong>Saldo PF disponível</strong><small>Valor livre para uso pessoal</small></div></div>
                 <button className="home-panel-refresh" onClick={()=>setHomeDashboardReload((value)=>value+1)} aria-label="Atualizar resumo financeiro" title="Atualizar resumo"><RefreshCw size={13}/></button>
               </div>
               {homeGoogleLoading&&!homeSheet&&!homeSheetError&&<p className="home-panel-muted">Lendo os indicadores da planilha…</p>}
               {!homeSheet&&homeSheetError&&<div className="home-panel-empty"><p>{/conecte|conexão|connect|409/i.test(homeSheetError)?"Conecte o Google e salve a planilha financeira em Ajustes para ver seus números aqui.":homeSheetError}</p><button onClick={()=>setActive("Ajustes")}>Abrir ajustes financeiros <ArrowRight size={12}/></button></div>}
               {!homeSheet&&!homeSheetError&&!homeGoogleLoading&&<div className="home-panel-empty"><p>Ainda não há uma planilha financeira conectada nesta sessão.</p><button onClick={()=>setActive("Ajustes")}>Conectar planilha <ArrowRight size={12}/></button></div>}
               {homeSheet&&<>
-                <div className="home-sheet-sync"><span className="home-live-dot"/>Leitura direta do Google Sheets <span>· {homeSheet.range||"intervalo salvo"}</span></div>
                 <div className="home-finance-metrics home-finance-single-metric">
                   {sheetFinanceMetrics.map((metric)=><div className="home-finance-metric" key={metric.key}><span>{metric.label}</span><strong>{moneyPrecise(metric.value)}</strong></div>)}
                 </div>
-                {sheetFinanceMetrics.length===0&&<p className="home-panel-muted">Não encontrei o campo “Saldo PF disponível” na planilha. Confira esse indicador em Ajustes.</p>}
-                <div className="home-panel-foot"><span>Somente leitura · nada foi alterado</span><button onClick={()=>setActive("Ajustes")}>Ver planilha <ArrowRight size={12}/></button></div>
+                {sheetFinanceMetrics.length===0&&<p className="home-panel-muted">Não encontrei o saldo PF disponível na planilha. Confira o indicador em Ajustes.</p>}
               </>}
             </article>
 
