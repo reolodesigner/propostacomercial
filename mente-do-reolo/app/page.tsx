@@ -1346,8 +1346,10 @@ export default function Page() {
             <article data-home-card="finance" className="card home-panel home-finance-panel">
               <div className="home-panel-head">
                 <div className="home-panel-title"><span className="home-panel-icon finance-icon"><Wallet size={17}/></span><div><strong>Saldo PF disponível</strong><small>Valor livre para uso pessoal</small></div></div>
+                <div className="home-finance-actions">
                 <button className="home-panel-refresh" onClick={()=>{const next=!hideHomeFinanceValue;setHideHomeFinanceValue(next);try{window.localStorage.setItem("mente-do-reolo-hide-home-finance-value",String(next));}catch{}}} aria-label={hideHomeFinanceValue ? "Mostrar saldo disponível" : "Ocultar saldo disponível"} aria-pressed={hideHomeFinanceValue} title={hideHomeFinanceValue ? "Mostrar saldo" : "Ocultar saldo"}>{hideHomeFinanceValue ? <Eye size={14}/> : <EyeOff size={14}/>}</button>
                 <button className="home-panel-refresh" onClick={()=>setHomeDashboardReload((value)=>value+1)} aria-label="Atualizar resumo financeiro" title="Atualizar resumo"><RefreshCw size={13}/></button>
+                </div>
               </div>
               {homeGoogleLoading&&!homeSheet&&!homeSheetError&&<p className="home-panel-muted">Lendo os indicadores da planilha…</p>}
               {!homeSheet&&homeSheetError&&<div className="home-panel-empty"><p>{/conecte|conexão|connect|409/i.test(homeSheetError)?"Conecte o Google e salve a planilha financeira em Ajustes para ver seus números aqui.":homeSheetError}</p><button onClick={()=>setActive("Ajustes")}>Abrir ajustes financeiros <ArrowRight size={12}/></button></div>}
