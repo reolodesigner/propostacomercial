@@ -1231,8 +1231,11 @@ export default function Page() {
         {active==="Início" ? <>
           <section className="home-customize-bar">
             <div className="home-customize-copy"><span className="eyebrow">{todayLabel()}</span><strong>{greeting()}, Reolo.</strong><small>Qual é o próximo passo mais importante? Você não precisa resolver tudo de uma vez.</small></div>
-            <button type="button" className={homeEditMode ? "secondary" : "primary"} onClick={() => openComposer()}><Plus size={15}/>Captura rápida</button>
-            <button type="button" className={homeEditMode ? "primary" : "secondary"} onClick={() => setHomeEditMode((value) => !value)}><SlidersHorizontal size={14}/>{homeEditMode ? "Concluir edição" : "Personalizar cards"}</button>
+            <div className="home-quick-actions">
+              <button type="button" className="home-quick-action" onClick={() => openComposer()}><Plus size={16}/><span><strong>Nova tarefa</strong><small>Adicionar à lista</small></span></button>
+              <button type="button" className="home-quick-action" onClick={() => { setActive("Hábitos"); }}><CheckCircle2 size={16}/><span><strong>Novo hábito</strong><small>Rotina e consistência</small></span></button>
+              <button type="button" className={"home-quick-action home-quick-action-quiet" + (homeEditMode ? " is-editing" : "")} onClick={() => setHomeEditMode((value) => !value)}><SlidersHorizontal size={15}/><span><strong>{homeEditMode ? "Concluir edição" : "Personalizar"}</strong><small>{homeEditMode ? "Salvar organização" : "Organizar cards"}</small></span></button>
+            </div>
             {homeEditMode && <div className="home-card-manager">
               <div className="home-card-manager-head"><div><strong>Monte sua tela</strong><p>Arraste os cards para reorganizar no computador ou use as setas. As preferências ficam salvas neste navegador.</p></div><button type="button" className="secondary" onClick={restoreHomeLayout}>Restaurar padrão</button></div>
               <div className="home-card-manager-groups">

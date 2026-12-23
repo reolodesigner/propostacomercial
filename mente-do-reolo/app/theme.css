@@ -4393,3 +4393,49 @@ html[data-theme="dark"] .nav-chip-active svg {
     box-shadow: 0 -8px 26px rgba(0,0,0,.24) !important;
   }
 }
+/* Home quick actions: compact, consistent and touch-friendly. */
+.home-quick-actions {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.home-quick-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line, #dededb);
+  border-radius: 12px;
+  background: var(--card, #fff);
+  color: var(--text, #202124);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, transform .16s ease;
+}
+.home-quick-action > svg { flex: 0 0 auto; color: var(--accent, #df6c4d); }
+.home-quick-action > span { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.home-quick-action strong { font-size: 12px; line-height:1.25; font-weight:650; white-space:nowrap; }
+.home-quick-action small { color: var(--muted, #85858b); font-size:10px; line-height:1.25; white-space:nowrap; }
+.home-quick-action:hover { border-color:var(--accent, #df6c4d); background:var(--surface-hover, #f7f7f5); }
+.home-quick-action:active { transform:scale(.98); }
+.home-quick-action-quiet { background:transparent; }
+.home-quick-action-quiet.is-editing { border-color:var(--accent, #df6c4d); }
+@media (max-width: 760px) {
+  .home-customize-bar { align-items:stretch; gap:12px; }
+  .home-customize-copy { width:100%; min-width:0; }
+  .home-quick-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; width:100%; }
+  .home-quick-action { width:100%; min-width:0; min-height:48px; padding:9px 8px; gap:6px; border-radius:11px; }
+  .home-quick-action > svg { width:15px; height:15px; }
+  .home-quick-action > span { overflow:hidden; }
+  .home-quick-action strong { font-size:11px; overflow:hidden; text-overflow:ellipsis; }
+  .home-quick-action small { font-size:9px; overflow:hidden; text-overflow:ellipsis; }
+}
+@media (max-width: 360px) {
+  .home-quick-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .home-quick-action-quiet { grid-column:1 / -1; }
+}
