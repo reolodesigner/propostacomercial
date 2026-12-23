@@ -4686,3 +4686,12 @@ html[data-theme="dark"] .nav-chip-active svg {
   .finance-flow-row { grid-template-columns: 58px minmax(35px, 1fr) auto; gap: 7px; }
   .finance-flow-row > strong { font-size: .74rem; }
 }
+
+
+/* Keep hide/show and refresh controls aligned as one compact group. */
+.home-finance-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
