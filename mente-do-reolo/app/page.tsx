@@ -286,7 +286,7 @@ const homeEventDateLabel = (value: string) => {
 };
 
 export default function Page() {
-  const [previewDemoMode, setPreviewDemoMode] = useState(true);
+  const [previewDemoMode, setPreviewDemoMode] = useState(false);
   const demoMode = !isSupabaseConfigured || previewDemoMode;
   const [active, setActive] = useState("Início");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -334,6 +334,7 @@ export default function Page() {
   const [homeAgendaError, setHomeAgendaError] = useState("");
   const [homeGoogleLoading, setHomeGoogleLoading] = useState(false);
   const [homeDashboardReload, setHomeDashboardReload] = useState(0);
+  const [dataReloadKey, setDataReloadKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [showComposer, setShowComposer] = useState(false);
   const [composeDraft, setComposeDraft] = useState("");
@@ -463,15 +464,10 @@ export default function Page() {
       if (error) setAuthError(error.message);
       const sessionUser = data.session?.user ?? null;
       setUser(sessionUser);
-      if (!sessionUser) {
-        // A demonstração já é o modo inicial; os exemplos ficam isolados do banco.
-        setPreviewDemoMode(true);
-      }
       setAuthReady(true);
     }).catch((error: unknown) => {
       if (alive) {
         setAuthError(error instanceof Error ? error.message : "Não consegui verificar sua sessão.");
-        setPreviewDemoMode(true);
         setAuthReady(true);
       }
     });
@@ -577,6 +573,21 @@ export default function Page() {
     };
     void load();
     return () => { alive = false; };
+  }, [userId, demoMode, dataReloadKey]);
+
+  // Atualiza automaticamente as telas abertas quando este usuário altera dados em outro dispositivo.
+  useEffect(() => {
+    if (demoMode || !isSupabaseConfigured || !supabase || !userId) return;
+    const client = supabase;
+    const tables = ["entries", "tasks", "events", "habits", "habit_logs", "goals", "finances", "projects", "journal_entries", "study_items", "daily_checkins", "workout_sessions", "nutrition_logs", "media_items"];
+    let channel = client.channel("workspace-sync-" + userId);
+    for (const table of tables) {
+      channel = channel.on("postgres_changes", {
+        event: "*", schema: "public", table, filter: "user_id=eq." + userId,
+      }, () => setDataReloadKey((current) => current + 1));
+    }
+    channel.subscribe();
+    return () => { void client.removeChannel(channel); };
   }, [userId, demoMode]);
 
   useEffect(() => {
