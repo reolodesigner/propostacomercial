@@ -41,6 +41,7 @@ type Props = {
   sheetConnected?: boolean;
   onOpenIntegrations?: () => void;
   integrations?: ReactNode;
+  settingsContent?: ReactNode;
   accountEmail?: string;
   onSignOut?: () => void;
   onAddCapture: (prefill: string) => void;
@@ -101,7 +102,7 @@ export function WorkspacePages(props: Props) {
     active, tasks, habits, finances, journal, studies, projects, workouts, nutritionLogs, mediaItems,
     mood, stress, checkinNotes, loading = false,
     sheetFinanceMetrics = [], sheetFinanceAdvice = "", sheetConnected = false, onOpenIntegrations,
-    integrations, accountEmail, onSignOut,
+    integrations, settingsContent, accountEmail, onSignOut,
     onAddCapture, onCreateTask, onUpdateTask, onToggleTask, onToggleHabit, onSaveCheckin, onUpdateStudy, onUpdateProject,
     onCreateWorkout, onDeleteWorkout, onCreateNutrition, onCreateMedia, onUpdateMedia, onDeleteMedia,
   } = props;
@@ -304,6 +305,7 @@ export function WorkspacePages(props: Props) {
       {topHeader("Conexões, privacidade e acesso — sem misturar configurações com suas listas do dia a dia.", null)}
       <div className="workspace-settings-intro"><span><Zap size={19}/></span><div><span className="eyebrow">CONEXÕES DA CENTRAL</span><h2>Suas ferramentas, no mesmo lugar.</h2><p>As integrações são opcionais. Os dados só aparecem quando a conexão e a sessão estão válidas.</p></div></div>
       <div className="workspace-settings-account"><span><LockIcon/></span><div><small>CONTA ATIVA</small><strong>{accountEmail || "Modo local neste navegador"}</strong><p>Os registros sincronizados ficam associados à sua conta e protegidos pelas políticas do banco.</p></div>{onSignOut && accountEmail && <button className="secondary" onClick={onSignOut}>Sair da conta</button>}</div>
+      {settingsContent}
       <div className="workspace-integrations">{integrations}</div>
       <article className="workspace-card workspace-settings-note"><span><Sparkles size={15}/></span><div><strong>Dica de organização</strong><p>Conecte só as ferramentas que realmente ajudam sua rotina. Revise as permissões sempre que deixar de usar uma integração.</p></div></article>
     </section>;
