@@ -4314,3 +4314,82 @@ html[data-theme="dark"] .dashboard-home .tasks-card .task-circle svg {
     transition: none !important;
   }
 }
+/* Contrast pass: black navigation and clearer card separation. */
+:root {
+  --bg: #ededeb;
+  --card: #ffffff;
+  --card-soft: #f7f7f5;
+  --card-dark: #e4e4e1;
+  --sidebar-bg: #050505;
+  --sidebar-muted: #a3a3a3;
+  --line: #dededb;
+  --line-strong: #c9c9c5;
+}
+html[data-theme="dark"] {
+  --bg: #0d0e11;
+  --card: #191b20;
+  --card-soft: #1e2026;
+  --card-dark: #262930;
+  --sidebar-bg: #050505;
+  --sidebar-muted: #a3a6ad;
+  --line: #30333a;
+  --line-strong: #424650;
+  --surface: #191b20;
+  --surface-2: #1e2026;
+  --surface-elevated: #24262d;
+  --surface-hover: #2a2d34;
+}
+html,
+body,
+.app-shell,
+.dashboard,
+.module-panel,
+.workspace-screen,
+.routine-screen,
+.task-planner-screen,
+.agenda-screen,
+.goals-screen {
+  background-color: var(--bg);
+}
+.top-nav {
+  background: #050505 !important;
+  color: #f4f4f5 !important;
+  border-color: #242424 !important;
+}
+.nav-track {
+  background: #111113 !important;
+  border-color: #29292c !important;
+  box-shadow: none !important;
+}
+.nav-chip {
+  color: #a7a7ad !important;
+}
+.nav-chip svg {
+  color: #929299 !important;
+}
+.nav-chip:hover {
+  background: #202023 !important;
+  color: #ffffff !important;
+}
+.nav-chip:hover svg {
+  color: var(--accent) !important;
+}
+.nav-chip-active,
+.nav-chip-active:hover,
+html[data-theme="dark"] .nav-chip-active,
+html[data-theme="dark"] .nav-chip-active:hover {
+  background: #28201d !important;
+  border-color: #50372f !important;
+  color: #fff1ec !important;
+}
+.nav-chip-active svg,
+html[data-theme="dark"] .nav-chip-active svg {
+  color: var(--accent) !important;
+}
+@media (max-width: 680px) {
+  .top-nav {
+    background: #050505 !important;
+    border-top: 1px solid #242424 !important;
+    box-shadow: 0 -8px 26px rgba(0,0,0,.24) !important;
+  }
+}
