@@ -4455,3 +4455,138 @@ html[data-theme="dark"] .nav-chip-active svg {
   .workspace-settings-preferences > .theme-toggle-fab { align-self:flex-start; }
   .home-card-manager-head { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Android/mobile layout polish: safe areas, consistent page gutters and non-overlapping navigation. */
+@media (max-width: 640px) {
+  html, body {
+    min-height: 100%;
+    width: 100%;
+    overflow-x: clip;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 100%;
+    min-height: 100dvh;
+    padding: 0 16px calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+    overflow-x: clip;
+  }
+
+  .dashboard,
+  .dashboard-home,
+  .workspace-screen,
+  .agenda-screen,
+  .goals-screen,
+  .module-panel {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .dashboard {
+    padding-top: 12px !important;
+    padding-bottom: 20px !important;
+  }
+
+  .dashboard-home {
+    gap: 12px !important;
+  }
+
+  .dashboard-home [data-home-card],
+  .workspace-screen > *,
+  .agenda-screen > *,
+  .goals-screen > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .top-nav {
+    position: fixed !important;
+    inset: auto 0 0 !important;
+    z-index: 1000 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    border: 0 !important;
+    border-top: 1px solid rgba(255,255,255,.12) !important;
+    border-radius: 0 !important;
+    background: rgba(13,13,14,.97) !important;
+    box-shadow: 0 -8px 24px rgba(0,0,0,.16) !important;
+    backdrop-filter: blur(16px);
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+
+  .nav-track {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  .sidebar-nav-group { flex: 0 0 auto; }
+  .nav-chip {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+  }
+
+  .nav-chip-active,
+  .nav-chip-active:hover {
+    background: rgba(223,108,77,.16) !important;
+    border: 1px solid rgba(223,108,77,.28) !important;
+    color: var(--accent) !important;
+  }
+
+  .nav-chip-active svg { color: var(--accent) !important; }
+  .nav-active-indicator { display: none !important; }
+
+  .greet-card,
+  .habits-card,
+  .mood-card,
+  .tasks-card,
+  .reading-card,
+  .goal-card,
+  .calendar-card,
+  .info-card,
+  .home-panel,
+  .module-card,
+  .workspace-card,
+  .agenda-calendar-card,
+  .goals-focus-card,
+  .goals-insight-card {
+    min-width: 0;
+    border-radius: 22px !important;
+  }
+
+  .home-quick-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 380px) {
+  .app-shell {
+    padding-right: 12px !important;
+    padding-left: 12px !important;
+  }
+
+  .dashboard-home { gap: 10px !important; }
+  .greet-card { padding: 20px 18px !important; }
+  .home-quick-action { padding-right: 6px !important; padding-left: 6px !important; }
+  .top-nav { padding-right: 8px !important; padding-left: 8px !important; }
+  .nav-track { gap: 5px !important; }
+}
