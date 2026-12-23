@@ -1,4 +1,5 @@
 name: Build Mente do Reolo APK
+# Rebuilds the Android shell from the current app dependencies.
 
 on:
   workflow_dispatch:
