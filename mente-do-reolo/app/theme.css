@@ -4439,3 +4439,19 @@ html[data-theme="dark"] .nav-chip-active svg {
   .home-quick-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .home-quick-action-quiet { grid-column:1 / -1; }
 }
+
+
+/* Settings: keep appearance and home-layout controls grouped with app preferences. */
+.workspace-settings-preferences { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:20px; }
+.workspace-settings-preferences-copy { min-width:0; }
+.workspace-settings-preferences-copy h3 { margin:5px 0 6px; font-size:16px; letter-spacing:-.02em; }
+.workspace-settings-preferences-copy p { margin:0; color:var(--muted); font-size:12px; line-height:1.55; }
+.workspace-settings-preferences > .theme-toggle-fab { position:static; flex:0 0 auto; box-shadow:none; }
+.workspace-settings-preferences .home-card-manager { width:100%; margin-top:16px; }
+.workspace-settings-preferences:has(.home-card-manager) { display:block; }
+@media (max-width:600px) {
+  .workspace-settings-preferences { align-items:flex-start; gap:14px; padding:16px; }
+  .workspace-settings-preferences:has(.home-card-manager) { display:block; }
+  .workspace-settings-preferences > .theme-toggle-fab { align-self:flex-start; }
+  .home-card-manager-head { align-items:flex-start; flex-direction:column; }
+}
