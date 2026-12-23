@@ -1232,7 +1232,7 @@ export default function Page() {
             <div className="home-customize-copy"><span className="eyebrow">{todayLabel()}</span><strong>{greeting()}, Reolo.</strong><small>Qual é o próximo passo mais importante? Você não precisa resolver tudo de uma vez.</small></div>
             <div className="home-quick-actions">
               <button type="button" className="home-quick-action" onClick={() => openComposer()}><Plus size={16}/><span><strong>Nova tarefa</strong><small>Adicionar à lista</small></span></button>
-              <button type="button" className="home-quick-action" onClick={() => { setActive("Hábitos"); }}><CheckCircle2 size={16}/><span><strong>Novo hábito</strong><small>Rotina e consistência</small></span></button>
+              <button type="button" className="home-quick-action" onClick={() => { setActive("Hábitos"); }}><Check size={16}/><span><strong>Novo hábito</strong><small>Rotina e consistência</small></span></button>
               <button type="button" className="home-quick-action home-quick-action-quiet" onClick={() => openComposer("Ideia: ")}><Sparkles size={15}/><span><strong>Nova ideia</strong><small>Guardar um insight</small></span></button>
             </div>
           </section>
