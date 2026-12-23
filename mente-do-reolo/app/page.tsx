@@ -1202,7 +1202,6 @@ export default function Page() {
 
   return (
     <div className={`app-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
-      <ThemeToggle />
       <aside className="top-nav" aria-label="Navegação principal">
         <div className="sidebar-brand">
           <button type="button" className="brand-avatar" onClick={() => setActive("Início")} aria-label="Ir para o início" title="Mente do Reolo"><Brain className="brand-brain-mark" size={24} strokeWidth={1.8} aria-hidden="true" /></button>
@@ -1234,20 +1233,8 @@ export default function Page() {
             <div className="home-quick-actions">
               <button type="button" className="home-quick-action" onClick={() => openComposer()}><Plus size={16}/><span><strong>Nova tarefa</strong><small>Adicionar à lista</small></span></button>
               <button type="button" className="home-quick-action" onClick={() => { setActive("Hábitos"); }}><CheckCircle2 size={16}/><span><strong>Novo hábito</strong><small>Rotina e consistência</small></span></button>
-              <button type="button" className={"home-quick-action home-quick-action-quiet" + (homeEditMode ? " is-editing" : "")} onClick={() => setHomeEditMode((value) => !value)}><SlidersHorizontal size={15}/><span><strong>{homeEditMode ? "Concluir edição" : "Personalizar"}</strong><small>{homeEditMode ? "Salvar organização" : "Organizar cards"}</small></span></button>
+              <button type="button" className="home-quick-action home-quick-action-quiet" onClick={() => openComposer("Ideia: ")}><Lightbulb size={15}/><span><strong>Nova ideia</strong><small>Guardar um insight</small></span></button>
             </div>
-            {homeEditMode && <div className="home-card-manager">
-              <div className="home-card-manager-head"><div><strong>Monte sua tela</strong><p>Arraste os cards para reorganizar no computador ou use as setas. As preferências ficam salvas neste navegador.</p></div><button type="button" className="secondary" onClick={restoreHomeLayout}>Restaurar padrão</button></div>
-              <div className="home-card-manager-groups">
-                {HOME_CARD_GROUPS.map((group) => <div className="home-card-manager-group" key={group.key}><span className="home-card-manager-group-title">{group.title}</span>
-                  {group.cards.map((card, index) => { const isHidden = hiddenHomeCards.includes(card.id); const order = homeCardOrder[group.key] ?? group.cards.map((item) => item.id); const position = order.indexOf(card.id); return <div className={"home-card-manager-row" + (isHidden ? " hidden" : "")} key={card.id}>
-                    <button type="button" className="home-card-visibility" onClick={() => toggleHomeCard(card.id)} aria-label={(isHidden ? "Mostrar " : "Ocultar ") + card.label} title={isHidden ? "Mostrar card" : "Ocultar card"}>{isHidden ? <EyeOff size={14}/> : <Eye size={14}/>}</button>
-                    <span>{card.label}</span>
-                    <div><button type="button" onClick={() => moveHomeCard(group.key, card.id, -1)} disabled={position <= 0} aria-label={"Mover " + card.label + " para cima"}>↑</button><button type="button" onClick={() => moveHomeCard(group.key, card.id, 1)} disabled={position < 0 || position >= group.cards.length - 1} aria-label={"Mover " + card.label + " para baixo"}>↓</button></div>
-                  </div>; })}
-                </div>)}
-              </div>
-            </div>}
           </section>
           <section className="top-grid">
             <article data-home-card="greeting" className="card greet-card">
@@ -1485,6 +1472,27 @@ export default function Page() {
             sheetConnected={Boolean(homeSheet)}
             onOpenIntegrations={() => setActive("Ajustes")}
             integrations={<IntegrationsPanel />}
+            settingsContent={<>
+              <article className="workspace-card workspace-settings-preferences">
+                <div className="workspace-settings-preferences-copy"><span className="eyebrow">APARÊNCIA</span><h3>Deixe a central com a sua cara.</h3><p>Escolha como prefere visualizar o app. A opção fica salva neste navegador.</p></div>
+                <ThemeToggle />
+              </article>
+              <article className="workspace-card workspace-settings-preferences">
+                <div className="workspace-settings-preferences-copy"><span className="eyebrow">INÍCIO</span><h3>Personalizar cards</h3><p>Escolha o que aparece na página inicial e organize a ordem dos blocos.</p></div>
+                <div className="home-card-manager">
+                  <div className="home-card-manager-head"><div><strong>Monte sua tela</strong><p>Arraste os cards para reorganizar no computador ou use as setas. As preferências ficam salvas neste navegador.</p></div><button type="button" className="secondary" onClick={restoreHomeLayout}>Restaurar padrão</button></div>
+                  <div className="home-card-manager-groups">
+                    {HOME_CARD_GROUPS.map((group) => <div className="home-card-manager-group" key={group.key}><span className="home-card-manager-group-title">{group.title}</span>
+                      {group.cards.map((card) => { const isHidden = hiddenHomeCards.includes(card.id); const order = homeCardOrder[group.key] ?? group.cards.map((item) => item.id); const position = order.indexOf(card.id); return <div className={"home-card-manager-row" + (isHidden ? " hidden" : "")} key={card.id}>
+                        <button type="button" className="home-card-visibility" onClick={() => toggleHomeCard(card.id)} aria-label={(isHidden ? "Mostrar " : "Ocultar ") + card.label} title={isHidden ? "Mostrar card" : "Ocultar card"}>{isHidden ? <EyeOff size={14}/> : <Eye size={14}/>}</button>
+                        <span>{card.label}</span>
+                        <div><button type="button" onClick={() => moveHomeCard(group.key, card.id, -1)} disabled={position <= 0} aria-label={"Mover " + card.label + " para cima"}>↑</button><button type="button" onClick={() => moveHomeCard(group.key, card.id, 1)} disabled={position < 0 || position >= group.cards.length - 1} aria-label={"Mover " + card.label + " para baixo"}>↓</button></div>
+                      </div>; })}
+                    </div>)}
+                  </div>
+                </div>
+              </article>
+            </>}
             accountEmail={demoMode ? "" : user?.email ?? ""}
             onSignOut={() => void signOut()}
             onAddCapture={openComposer}
