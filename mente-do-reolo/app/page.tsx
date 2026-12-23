@@ -32,7 +32,7 @@ type HomeGmailMessage = { id: string; threadId: string; from: string; subject: s
 type HomeGmailData = { count?: number; totalEstimate?: number; messages?: HomeGmailMessage[]; error?: string };
 type HomeSheetData = { rows?: string[][]; range?: string; rowCountPreview?: number; error?: string };
 type HomeCalendarEvent = { id: string | number; title: string; starts_at: string; ends_at?: string | null; location?: string; url?: string; category?: string };
-type SheetFinanceSummary = { balance: number | null; revenue: number | null; withdrawals: number | null; monthlyLimit: number | null };
+type SheetFinanceSummary = { pfAvailable: number | null; revenue: number | null; withdrawals: number | null; monthlyLimit: number | null };
 type IconType = typeof House;
 
 const navGroups = [
@@ -258,7 +258,7 @@ const findSheetMoney = (rows: string[][], labelPattern: RegExp): number | null =
 };
 
 const summarizeSheetFinance = (rows: string[][]): SheetFinanceSummary => ({
-  balance: findSheetMoney(rows, /saldo atual\s*(?:PJ)?|saldo PJ|caixa atual/i),
+  pfAvailable: findSheetMoney(rows, /saldo\s*(?:dispon[ií]vel\s*)?PF|PF\s*(?:dispon[ií]vel|livre)|dispon[ií]vel\s*(?:para\s*)?pessoal|saldo pessoal/i),
   revenue: findSheetMoney(rows, /faturamento.*m[eê]s|receita bruta/i),
   withdrawals: findSheetMoney(rows, /retiradas?\s*CPF|retirada.*pessoal|pr[oó]-labore/i),
   monthlyLimit: findSheetMoney(rows, /teto mensal or[cç]ado|limite mensal.*retirada/i),
@@ -1132,7 +1132,7 @@ export default function Page() {
     if (active === "Agenda") return <>{events.slice().sort((a,b)=>a.starts_at.localeCompare(b.starts_at)).map((event) => <div className="module-row" key={event.id}><span className="module-icon"><CalendarDays size={17}/></span><div className="module-row-copy"><strong>{cleanTitle(event.title)}</strong><small>{longDate(event.starts_at)} · {timeLabel(event.starts_at)} · {event.category}</small></div></div>)}{events.length===0&&<p className="empty-copy">Agenda vazia por enquanto. Adiciona um compromisso ou joga no chat.</p>}</>;
     if (active === "Tarefas") return <>{tasks.map((task) => <div key={task.id} className="module-row"><button className={`check ${task.done ? "checked" : ""}`} onClick={() => void toggleTask(task)}>{task.done&&<Check size={12}/>}</button><div className="module-row-copy"><strong className={task.done?"line-through":""}>{cleanTitle(task.title)}</strong><small>{task.category ?? "Pessoal"} · {task.done?"Concluída":task.when} · prioridade {task.tag.toLowerCase()}</small></div></div>)}{tasks.length===0&&<p className="empty-copy">Sem tarefas. Bora tirar a primeira da cabeça.</p>}</>;
     if (active === "Metas") return <>{goals.map((goal)=><div key={goal.id} className="module-row goal-module"><span className="module-icon"><Target size={17}/></span><div className="module-row-copy"><strong>{cleanTitle(goal.title)}</strong><small>{goal.area} · {goal.progress}% · {goal.next_action??"Próxima ação pendente"}</small><div className="goal-progress"><span style={{width:goal.progress+"%"}}/></div></div></div>)}{goals.length===0&&<p className="empty-copy">Nenhuma meta registrada ainda.</p>}</>;
-    if (active === "Finanças") return <><div className="finance-summary"><div><small>Entradas no mês</small><strong>{money(income)}</strong></div><div><small>Saídas no mês</small><strong>{money(expenseTotal)}</strong></div><div><small>Saldo registrado</small><strong>{money(income-expenseTotal)}</strong></div></div>{finances.map((item)=><div className="module-row" key={item.id}><span className="module-icon"><Wallet size={17}/></span><div className="module-row-copy"><strong>{cleanTitle(item.title)}</strong><small>{item.category} · {shortDate(item.occurred_on)}</small></div><b className={item.kind==="entrada"?"income-value":"expense-value"}>{item.kind==="entrada"?"+":"−"}{money(item.amount)}</b></div>)}{finances.length===0&&<p className="empty-copy">Sem movimentações registradas neste mês.</p>}</>;
+    if (active === "Finanças") return <><div className="finance-summary"><div><small>Entradas no mês</small><strong className="income-value">{money(income)}</strong></div><div><small>Saídas no mês</small><strong className="expense-value">{money(expenseTotal)}</strong></div><div><small>Saldo do período</small><strong>{money(income-expenseTotal)}</strong></div></div><section className="finance-detail-chart"><div className="finance-chart-heading"><div><span className="eyebrow">VISÃO DO MÊS</span><h3>Entradas e saídas</h3></div><span className="finance-chart-period">Mês atual</span></div><div className="finance-flow-bars"><div className="finance-flow-row"><span>Entradas</span><div className="finance-flow-track"><i className="finance-flow-income" style={{width:(Math.max(0,income,expenseTotal)?income/Math.max(1,income,expenseTotal)*100:0)+"%"}}/></div><strong>{money(income)}</strong></div><div className="finance-flow-row"><span>Saídas</span><div className="finance-flow-track"><i className="finance-flow-expense" style={{width:(Math.max(0,income,expenseTotal)?expenseTotal/Math.max(1,income,expenseTotal)*100:0)+"%"}}/></div><strong>{money(expenseTotal)}</strong></div></div><div className="finance-chart-heading finance-category-heading"><h3>Gastos por categoria</h3><span>{categories.length} categorias</span></div>{categories.length ? <div className="finance-category-bars">{categories.map(([category,value],index)=><div className="finance-category-row" key={category}><div className="finance-category-label"><span>{category||"Outros"}</span><strong>{money(value)}</strong></div><div className="finance-flow-track"><i style={{width:(value/maxCategory*100)+"%",background:expenseColors[index%expenseColors.length]}}/></div></div>)}</div> : <p className="empty-copy">Ainda não há saídas categorizadas neste mês.</p>}</section>{finances.map((item)=><div className="module-row" key={item.id}><span className="module-icon"><Wallet size={17}/></span><div className="module-row-copy"><strong>{cleanTitle(item.title)}</strong><small>{item.category} · {shortDate(item.occurred_on)}</small></div><b className={item.kind==="entrada"?"income-value":"expense-value"}>{item.kind==="entrada"?"+":"−"}{money(item.amount)}</b></div>)}{finances.length===0&&<p className="empty-copy">Sem movimentações registradas neste mês.</p>}</>;
     if (active === "Diário") return <>{journal.map((entry)=><article key={entry.id} className="journal-module"><small>{shortDate(entry.entry_date)} {entry.mood?"· "+entry.mood:""}</small><h3>{cleanTitle(entry.title)}</h3><p>{entry.body}</p></article>)}{journal.length===0&&<p className="empty-copy">Guarda uma ideia aqui quando ela aparecer.</p>}</>;
     if (active === "Estudos") return <>{studies.map((study)=><div className="module-row" key={study.id}><span className="module-icon"><BookOpen size={17}/></span><div className="module-row-copy"><strong>{cleanTitle(study.title)}</strong><small>{study.kind} · {study.status} · {study.progress}%</small><div className="goal-progress"><span style={{width:study.progress+"%"}}/></div></div></div>)}{studies.length===0&&<p className="empty-copy">Nenhum estudo ou leitura salvo ainda.</p>}</>;
     if (active === "Carreira") return <>{projects.map((project)=><div className="module-row" key={project.id}><span className="module-icon"><BriefcaseBusiness size={17}/></span><div className="module-row-copy"><strong>{cleanTitle(project.title)}</strong><small>{project.client??"Projeto pessoal"} · {project.status} {project.due_date?"· "+shortDate(project.due_date):""}</small></div></div>)}{projects.length===0&&<p className="empty-copy">Ainda não tem projeto por aqui.</p>}</>;
@@ -1182,22 +1182,19 @@ export default function Page() {
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
     .slice(0, 4);
   const sheetFinanceMetrics = sheetFinance ? [
-    { key: "balance", label: "Saldo PJ", value: sheetFinance.balance },
-    { key: "revenue", label: "Faturamento do mês", value: sheetFinance.revenue },
-    { key: "withdrawals", label: "Retirado para CPF", value: sheetFinance.withdrawals },
-    { key: "monthlyLimit", label: "Teto de retirada", value: sheetFinance.monthlyLimit },
+    ...(sheetFinance.pfAvailable !== null ? [{ key: "pfAvailable", label: "Saldo PF disponível", value: sheetFinance.pfAvailable }] : []),
   ].filter((item): item is { key: string; label: string; value: number } => item.value !== null) : [];
   const sheetFinanceAdvice = (() => {
     if (!sheetFinance) return "Assim que eu conseguir ler os indicadores da sua planilha, monto uma sugestão baseada nos números reais — sem chutar valores.";
-    const { balance, revenue, withdrawals, monthlyLimit } = sheetFinance;
+    const { pfAvailable } = sheetFinance;
     if (withdrawals !== null && monthlyLimit !== null) {
       const remaining = monthlyLimit - withdrawals;
       if (remaining < 0) return "As retiradas para o CPF passaram " + moneyPrecise(Math.abs(remaining)) + " do teto definido na planilha. Vale segurar novas retiradas e revisar as contas pessoais até fechar o mês.";
       return "Você registrou " + moneyPrecise(withdrawals) + " em retiradas para o CPF, de um teto de " + moneyPrecise(monthlyLimit) + ". Restam " + moneyPrecise(remaining) + " dentro do limite planejado. Como designer freelancer/MEI, preserve o caixa PJ para o DAS, ferramentas e custos dos projetos antes de fazer outra retirada.";
     }
     if (revenue !== null) return "A planilha aponta " + moneyPrecise(revenue) + " de faturamento no mês. Como esse valor é bruto, separe primeiro DAS, ferramentas de trabalho e custos dos projetos; só depois defina quanto realmente pode virar pró-labore.";
-    if (balance !== null) return "O saldo da conta PJ aparece como " + moneyPrecise(balance) + ". Saldo em conta não é a mesma coisa que lucro livre: deixe reservado o dinheiro das próximas contas do MEI e dos custos do estúdio.";
-    return "Ainda não encontrei saldo, faturamento ou retirada no intervalo atual. A planilha está conectada, mas confira se os indicadores aparecem na aba e no intervalo salvos em Ajustes.";
+    if (pfAvailable !== null) return "Este é o valor disponível para uso pessoal, conforme o indicador de saldo PF da sua planilha.";
+    return "Não encontrei um indicador explícito de saldo PF disponível na planilha. Confira o nome do campo em Ajustes para evitar mostrar um saldo incorreto.";
   })();
 
   return (
@@ -1354,11 +1351,10 @@ export default function Page() {
               {!homeSheet&&!homeSheetError&&!homeGoogleLoading&&<div className="home-panel-empty"><p>Ainda não há uma planilha financeira conectada nesta sessão.</p><button onClick={()=>setActive("Ajustes")}>Conectar planilha <ArrowRight size={12}/></button></div>}
               {homeSheet&&<>
                 <div className="home-sheet-sync"><span className="home-live-dot"/>Leitura direta do Google Sheets <span>· {homeSheet.range||"intervalo salvo"}</span></div>
-                <div className="home-finance-metrics">
+                <div className="home-finance-metrics home-finance-single-metric">
                   {sheetFinanceMetrics.map((metric)=><div className="home-finance-metric" key={metric.key}><span>{metric.label}</span><strong>{moneyPrecise(metric.value)}</strong></div>)}
                 </div>
-                {sheetFinanceMetrics.length===0&&<p className="home-panel-muted">Consegui abrir a planilha, mas não encontrei valores em reais nos indicadores. Confira a prévia em Ajustes.</p>}
-                <div className="home-finance-advice"><span><Sparkles size={13}/> Uma sugestão pra você</span><p>{sheetFinanceAdvice}</p></div>
+                {sheetFinanceMetrics.length===0&&<p className="home-panel-muted">Não encontrei o campo “Saldo PF disponível” na planilha. Confira esse indicador em Ajustes.</p>}
                 <div className="home-panel-foot"><span>Somente leitura · nada foi alterado</span><button onClick={()=>setActive("Ajustes")}>Ver planilha <ArrowRight size={12}/></button></div>
               </>}
             </article>
