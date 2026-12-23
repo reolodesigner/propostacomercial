@@ -290,10 +290,12 @@ export default function Page() {
   const demoMode = !isSupabaseConfigured || previewDemoMode;
   const [active, setActive] = useState("Início");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [hideHomeFinanceValue, setHideHomeFinanceValue] = useState(false);
 
   useEffect(() => {
     try {
       if (window.localStorage.getItem("mente-do-reolo-sidebar-collapsed") === "true") setSidebarCollapsed(true);
+      if (window.localStorage.getItem("mente-do-reolo-hide-home-finance-value") === "true") setHideHomeFinanceValue(true);
     } catch {}
   }, []);
   const [homeEditMode, setHomeEditMode] = useState(false);
@@ -1344,6 +1346,7 @@ export default function Page() {
             <article data-home-card="finance" className="card home-panel home-finance-panel">
               <div className="home-panel-head">
                 <div className="home-panel-title"><span className="home-panel-icon finance-icon"><Wallet size={17}/></span><div><strong>Saldo PF disponível</strong><small>Valor livre para uso pessoal</small></div></div>
+                <button className="home-panel-refresh" onClick={()=>{const next=!hideHomeFinanceValue;setHideHomeFinanceValue(next);try{window.localStorage.setItem("mente-do-reolo-hide-home-finance-value",String(next));}catch{}}} aria-label={hideHomeFinanceValue ? "Mostrar saldo disponível" : "Ocultar saldo disponível"} aria-pressed={hideHomeFinanceValue} title={hideHomeFinanceValue ? "Mostrar saldo" : "Ocultar saldo"}><{hideHomeFinanceValue ? "Eye" : "EyeOff"} size={14}/></button>
                 <button className="home-panel-refresh" onClick={()=>setHomeDashboardReload((value)=>value+1)} aria-label="Atualizar resumo financeiro" title="Atualizar resumo"><RefreshCw size={13}/></button>
               </div>
               {homeGoogleLoading&&!homeSheet&&!homeSheetError&&<p className="home-panel-muted">Lendo os indicadores da planilha…</p>}
@@ -1351,7 +1354,7 @@ export default function Page() {
               {!homeSheet&&!homeSheetError&&!homeGoogleLoading&&<div className="home-panel-empty"><p>Ainda não há uma planilha financeira conectada nesta sessão.</p><button onClick={()=>setActive("Ajustes")}>Conectar planilha <ArrowRight size={12}/></button></div>}
               {homeSheet&&<>
                 <div className="home-finance-metrics home-finance-single-metric">
-                  {sheetFinanceMetrics.map((metric)=><div className="home-finance-metric" key={metric.key}><span>{metric.label}</span><strong>{moneyPrecise(metric.value)}</strong></div>)}
+                  {sheetFinanceMetrics.map((metric)=><div className="home-finance-metric" key={metric.key}><span>{metric.label}</span><strong>{hideHomeFinanceValue ? "R$ ••••••" : moneyPrecise(metric.value)}</strong></div>)}
                 </div>
                 {sheetFinanceMetrics.length===0&&<p className="home-panel-muted">Não encontrei o saldo PF disponível na planilha. Confira o indicador em Ajustes.</p>}
               </>}
