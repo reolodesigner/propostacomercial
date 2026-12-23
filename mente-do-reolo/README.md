@@ -49,3 +49,14 @@ Sem as duas variáveis Supabase, a interface fica em modo demonstração local. 
 6. Faça um teste de ponta a ponta: crie uma tarefa pela captura rápida, recarregue o app e confirme que ela continua lá. Teste também um evento com data/horário e um gasto com valor.
 
 Se alguma consulta falhar com “relation does not exist”, rode o schema SQL novamente no projeto Supabase correto. Não execute o app em produção antes de conferir que o login está ativo e as políticas RLS aparecem habilitadas para todas as tabelas.
+
+## Aplicativo Android (APK)
+
+O projeto inclui uma casca Android via Capacitor que abre a versão web de produção em uma janela própria, mantendo o backend Supabase e a versão web existentes.
+
+- Identificador Android: `br.com.reolo.mente`
+- URL carregada pelo app: `https://mente-do-reolo-app.vercel.app`
+- Para gerar o APK, execute o workflow **Build Mente do Reolo APK** em GitHub → Actions → selecione o workflow → **Run workflow**.
+- Quando o workflow terminar com sucesso, baixe o artefato `mente-do-reolo-android-apk` na página da execução. O arquivo `app-debug.apk` pode ser instalado manualmente em um dispositivo Android.
+- O APK é uma primeira versão instalável conectada à internet; não é um pacote offline e precisa alcançar a URL de produção para carregar o app. Alterações no site são refletidas sem reinstalar o APK.
+- Para distribuição privada contínua, o APK de debug serve para testes. Uma versão assinada de release deve ser configurada antes de distribuir amplamente.
