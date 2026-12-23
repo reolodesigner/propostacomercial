@@ -4585,3 +4585,104 @@ html[data-theme="dark"] .nav-chip-active svg {
   .top-nav { padding-right: 8px !important; padding-left: 8px !important; }
   .nav-track { gap: 5px !important; }
 }
+
+
+/* Finance: keep the home card focused on the available personal balance. */
+.home-finance-single-metric {
+  display: block !important;
+  margin: 14px 0 8px !important;
+}
+.home-finance-single-metric .home-finance-metric {
+  padding: 16px 18px !important;
+  border-radius: 16px;
+}
+.home-finance-single-metric .home-finance-metric strong {
+  display: block;
+  margin-top: 6px;
+  font-size: clamp(1.65rem, 4vw, 2.15rem);
+  letter-spacing: -0.04em;
+}
+
+/* Detailed financial visualization is reserved for the Finanças page. */
+.finance-detail-chart {
+  margin: 16px 0 22px;
+  padding: 18px;
+  border: 1px solid var(--border, rgba(120,120,120,.18));
+  border-radius: 20px;
+  background: var(--card, rgba(120,120,120,.04));
+}
+.finance-chart-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.finance-chart-heading h3 {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+}
+.finance-chart-period,
+.finance-category-heading > span {
+  color: var(--muted, #777);
+  font-size: .78rem;
+}
+.finance-flow-bars {
+  display: grid;
+  gap: 16px;
+}
+.finance-flow-row {
+  display: grid;
+  grid-template-columns: 68px minmax(50px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: .82rem;
+}
+.finance-flow-row > strong {
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+}
+.finance-flow-track {
+  height: 9px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(130,130,130,.13);
+}
+.finance-flow-track i {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  transition: width .25s ease;
+}
+.finance-flow-income { background: #4c9b79; }
+.finance-flow-expense { background: #df6c4d; }
+.finance-category-heading {
+  margin: 24px 0 14px;
+}
+.finance-category-bars {
+  display: grid;
+  gap: 14px;
+}
+.finance-category-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: .82rem;
+}
+.finance-category-label span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.finance-category-label strong {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 420px) {
+  .finance-detail-chart { padding: 14px; }
+  .finance-flow-row { grid-template-columns: 58px minmax(35px, 1fr) auto; gap: 7px; }
+  .finance-flow-row > strong { font-size: .74rem; }
+}
