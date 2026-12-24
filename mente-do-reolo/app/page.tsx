@@ -1188,7 +1188,7 @@ export default function Page() {
   ].filter((item): item is { key: string; label: string; value: number } => item.value !== null) : [];
   const sheetFinanceAdvice = (() => {
     if (!sheetFinance) return "Assim que eu conseguir ler os indicadores da sua planilha, monto uma sugestão baseada nos números reais — sem chutar valores.";
-    const { pfAvailable } = sheetFinance;
+    const { pfAvailable, revenue, withdrawals, monthlyLimit } = sheetFinance;
     if (withdrawals !== null && monthlyLimit !== null) {
       const remaining = monthlyLimit - withdrawals;
       if (remaining < 0) return "As retiradas para o CPF passaram " + moneyPrecise(Math.abs(remaining)) + " do teto definido na planilha. Vale segurar novas retiradas e revisar as contas pessoais até fechar o mês.";
