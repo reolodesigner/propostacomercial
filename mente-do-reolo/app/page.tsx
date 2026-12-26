@@ -12,6 +12,7 @@ import {
 import { classifyEntry, cleanCaptureTitle, parseAmount, parseDateTime } from "@/lib/classify";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { IntegrationsPanel } from "./integrations-panel";
+import { NotificationsCenter } from "./notifications-center";
 import { AgendaView } from "./agenda-view";
 import { GoalsView, type GoalDraft, type GoalRow, type GoalUpdate } from "./goals-view";
 import { WorkspacePages } from "./workspace-pages";
@@ -1225,6 +1226,8 @@ export default function Page() {
         {notice&&<div className={`toast-bar ${isError?"toast-error":""}`} role="status"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
         {demoMode&&<div className="demo-banner"><span className="demo-pill">MODO LOCAL</span><div><strong>Pronto pra usar neste aparelho.</strong><p>Suas alterações ficam salvas neste navegador. Para sincronizar celular e computador, conecte sua conta em Ajustes.</p></div><button onClick={()=>setActive("Ajustes")}>Configurar sincronização <ArrowRight size={13}/></button></div>}
         {!demoMode&&loadingData&&<div className="sync-line"><span/> Sincronizando seus dados…</div>}
+
+        <NotificationsCenter tasks={tasks} events={events} projects={projects} googleEvents={homeAgenda ?? []} onNavigate={setActive} />
 
         {active==="Início" ? <>
           <section className="home-customize-bar">
