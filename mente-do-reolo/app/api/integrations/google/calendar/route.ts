@@ -11,7 +11,7 @@ type GoogleCalendarEvent = {
   start?: { dateTime?: string; date?: string };
   end?: { dateTime?: string; date?: string };
 };
-type CalendarList = { items?: GoogleCalendarEvent[] };
+type CalendarList = { items?: GoogleCalendarEvent[]; nextPageToken?: string; error?: { message?: string } };
 
 function normalizeDate(value?: { dateTime?: string; date?: string }) {
   if (!value) return null;
@@ -93,17 +93,25 @@ export async function POST(request: NextRequest) {
     url.searchParams.set("singleEvents", "true");
     url.searchParams.set("orderBy", "startTime");
     url.searchParams.set("maxResults", "250");
-    url.searchParams.set("fields", "items(id,status,summary,description,location,htmlLink,start(date,dateTime),end(date,dateTime))");
-    const response = await fetch(url, {
-      headers: { Authorization: "Bearer " + tokens.access_token },
-      cache: "no-store",
-    });
-    const result = await response.json() as CalendarList;
-    if (!response.ok) {
-      return NextResponse.json({ error: "O Google não deixou consultar a Agenda. Confira a autorização da conta." }, { status: 400 });
-    }
+    url.searchParams.set("fields", "nextPageToken,items(id,status,summary,description,location,htmlLink,start(date,dateTime),end(date,dateTime))");
+    const allItems: GoogleCalendarEvent[] = [];
+    let pageToken: string | undefined;
+    do {
+      if (pageToken) url.searchParams.set("pageToken", pageToken);
+      else url.searchParams.delete("pageToken");
+      const response = await fetch(url, {
+        headers: { Authorization: "Bearer " + tokens.access_token },
+        cache: "no-store",
+      });
+      const result = await response.json() as CalendarList;
+      if (!response.ok) {
+        return NextResponse.json({ error: result.error?.message || "O Google não deixou consultar a Agenda. Confira a autorização da conta." }, { status: 400 });
+      }
+      allItems.push(...(result.items || []));
+      pageToken = result.nextPageToken;
+    } while (pageToken);
 
-    const events = (result.items || [])
+    const events = allItems
       .filter((event) => event.id && event.status !== "cancelled")
       .map((event) => {
         const startsAt = normalizeDate(event.start);
@@ -128,6 +136,31 @@ export async function POST(request: NextRequest) {
       const { error: upsertError } = await client.from("events").upsert(events, { onConflict: "user_id,google_event_id" });
       if (upsertError) return NextResponse.json({ error: "Não consegui salvar os compromissos sincronizados." }, { status: 500 });
     }
+
+    // Reconcile only future Google-synced rows. Local events and past history are preserved.
+    const syncNow = new Date().toISOString();
+    const { data: mirroredRows, error: mirroredReadError } = await client.from("events")
+      .select("id,google_event_id")
+      .eq("user_id", user.id)
+      .not("google_event_id", "is", null)
+      .gte("starts_at", syncNow)
+      .lte("starts_at", timeMax);
+    if (mirroredReadError) {
+      return NextResponse.json({ error: "Não consegui conferir as cópias da agenda sincronizada." }, { status: 500 });
+    }
+    const liveGoogleIds = new Set(events.map((event) => event.google_event_id));
+    const staleIds = (mirroredRows || [])
+      .filter((row) => row.google_event_id && !liveGoogleIds.has(row.google_event_id))
+      .map((row) => row.id);
+    if (staleIds.length) {
+      const { error: deleteError } = await client.from("events").delete()
+        .eq("user_id", user.id)
+        .in("id", staleIds);
+      if (deleteError) {
+        return NextResponse.json({ error: "Não consegui remover cópias antigas de eventos excluídos do Google." }, { status: 500 });
+      }
+    }
+
     await client.from("google_connections").update({
       last_calendar_sync_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -138,7 +171,8 @@ export async function POST(request: NextRequest) {
       synced: events.length,
       from: timeMin,
       through: timeMax,
-      message: events.length + " compromissos sincronizados. Nenhum evento do Google foi apagado.",
+      removedStale: staleIds.length,
+      message: events.length + " compromissos sincronizados; " + staleIds.length + " cópias antigas de eventos removidas.",
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Não consegui sincronizar a Agenda.";
