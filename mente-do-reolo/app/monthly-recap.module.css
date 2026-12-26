@@ -1,0 +1,200 @@
+.root {
+  width: 100%;
+  margin: 0 auto 14px;
+  padding: 17px 18px 13px;
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+.mark {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--orange) 24%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--orange) 10%, var(--card));
+  color: var(--orange);
+}
+.headingCopy { min-width: 0; flex: 1; }
+.eyebrow {
+  display: block;
+  margin: 1px 0 4px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .105em;
+  line-height: 1.3;
+}
+.headingCopy h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -.045em;
+  line-height: 1.2;
+}
+.headingCopy p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.monthPicker {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 650;
+}
+.monthPicker select {
+  max-width: 132px;
+  min-height: 32px;
+  padding: 0 24px 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 650;
+  outline: none;
+}
+.monthPicker select:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 15px;
+}
+.metric {
+  position: relative;
+  min-width: 0;
+  min-height: 91px;
+  overflow: hidden;
+  padding: 11px 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--card-soft);
+}
+.metricIndex {
+  float: right;
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  opacity: .65;
+}
+.metricLabel {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.metric strong {
+  display: block;
+  margin-top: 6px;
+  font-size: clamp(16px, 1.6vw, 21px);
+  font-weight: 750;
+  letter-spacing: -.055em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.metric small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.35;
+}
+.focusArea { margin-top: 13px; }
+.focusHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.focusIcon {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card-soft);
+  color: var(--orange);
+}
+.focusHeading > div { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.focusHeading strong { font-size: 11px; font-weight: 750; }
+.focusHeading small { color: var(--muted); font-size: 9px; }
+.focusList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.focus {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.focusNumber {
+  display: grid;
+  flex: 0 0 21px;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--orange) 10%, var(--card));
+  color: var(--orange);
+  font-size: 9px;
+  font-weight: 800;
+}
+.focus > div { min-width: 0; }
+.focus strong { display: block; font-size: 10px; font-weight: 750; line-height: 1.4; }
+.focus p { margin: 4px 0 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
+.emptyHint { margin: 0; color: var(--muted); font-size: 10px; }
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.45;
+}
+.note svg { flex: 0 0 auto; margin-top: 1px; color: var(--orange); }
+@media (max-width: 760px) {
+  .root { padding: 14px 12px 11px; border-radius: 17px; }
+  .metrics { gap: 6px; }
+  .metric { padding: 10px 9px; }
+  .metric strong { font-size: clamp(14px, 3.6vw, 18px); }
+  .focusList { grid-template-columns: 1fr; }
+  .focus { padding: 9px; }
+}
+@media (max-width: 440px) {
+  .head { flex-wrap: wrap; }
+  .headingCopy { flex-basis: calc(100% - 52px); }
+  .monthPicker { margin-left: 49px; }
+  .metrics { grid-template-columns: 1fr; }
+  .metric { min-height: auto; }
+  .metric strong { margin-top: 5px; }
+}
