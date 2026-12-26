@@ -853,19 +853,18 @@ export default function Page() {
     } : item));
   }
 
-  async function toggleTask(task: Task): Promise<boolean> {
+  async function toggleTask(task: Task) {
     if (demoMode) {
       setTasks((current) => current.map((item) => item.id === task.id ? { ...item, done: !item.done, when: !item.done ? "Feita" : item.when } : item));
       pushToast(task.done ? "Tarefa reaberta." : "Boa! Tarefa concluída.");
-      return true;
+      return;
     }
-    if (!supabase || !user) return false;
+    if (!supabase || !user) return;
     setSaving(true);
     const { error } = await supabase.from("tasks").update({ completed: !task.done }).eq("id", task.id).eq("user_id", user.id);
     setSaving(false);
-    if (error) { pushToast(error.message, true); return false; }
+    if (error) { pushToast(error.message, true); return; }
     setTasks((current) => current.map((item) => item.id === task.id ? { ...item, done: !item.done, when: !item.done ? "Feita" : whenLabel(item.due_at) } : item));
-    return true;
   }
 
   async function toggleHabit(habit: Habit) {
@@ -1082,7 +1081,20 @@ export default function Page() {
     const task = tasks.find((item) => String(item.id) === String(taskId));
     if (!task) return false;
     if (task.done) return true;
-    return toggleTask(task);
+    if (demoMode) {
+      setTasks((current) => current.map((item) => item.id === task.id ? { ...item, done: true, when: "Feita" } : item));
+      return true;
+    }
+    if (!supabase || !user) return false;
+    setSaving(true);
+    const { error } = await supabase.from("tasks").update({ completed: true }).eq("id", task.id).eq("user_id", user.id);
+    setSaving(false);
+    if (error) {
+      pushToast(error.message, true);
+      return false;
+    }
+    setTasks((current) => current.map((item) => item.id === task.id ? { ...item, done: true, when: "Feita" } : item));
+    return true;
   }
 
   async function resolveReminderProject(projectId: string | number): Promise<boolean> {
