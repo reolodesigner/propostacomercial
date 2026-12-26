@@ -130,8 +130,8 @@ const whenLabel = (value?: string | null) => {
 };
 const iconForHabit = (name: string): IconType => ({
   droplets: Droplets, water: Droplets, book: BookOpen, "book-open": BookOpen,
-  activity: Activity, fitness: Dumbbell, heart: Heart, "calendar-check": CalendarDays,
-  sparkles: Sparkles, walk: Footprints, leaf: Leaf, coffee: Moon,
+  activity: Activity, fitness: Dumbbell, dumbbell: Dumbbell, heart: Heart, "calendar-check": CalendarDays,
+  "briefcase-business": BriefcaseBusiness, sparkles: Sparkles, walk: Footprints, leaf: Leaf, coffee: Moon,
 }[name] as IconType) ?? Sparkles;
 const habitEmojis = ["💧", "📚", "🏃", "🧠", "📝", "🏋️", "🌿"];
 const habitColors = ["#efb9a9", "#cfc8e9", "#b9cce1", "#ecc3cf", "#e2c45d", "#e7b79b", "#b8bbc3"];
@@ -853,18 +853,19 @@ export default function Page() {
     } : item));
   }
 
-  async function toggleTask(task: Task) {
+  async function toggleTask(task: Task): Promise<boolean> {
     if (demoMode) {
       setTasks((current) => current.map((item) => item.id === task.id ? { ...item, done: !item.done, when: !item.done ? "Feita" : item.when } : item));
       pushToast(task.done ? "Tarefa reaberta." : "Boa! Tarefa concluída.");
-      return;
+      return true;
     }
-    if (!supabase || !user) return;
+    if (!supabase || !user) return false;
     setSaving(true);
     const { error } = await supabase.from("tasks").update({ completed: !task.done }).eq("id", task.id).eq("user_id", user.id);
     setSaving(false);
-    if (error) { pushToast(error.message, true); return; }
+    if (error) { pushToast(error.message, true); return false; }
     setTasks((current) => current.map((item) => item.id === task.id ? { ...item, done: !item.done, when: !item.done ? "Feita" : whenLabel(item.due_at) } : item));
+    return true;
   }
 
   async function toggleHabit(habit: Habit) {
@@ -1077,6 +1078,26 @@ export default function Page() {
     setProjects((current) => current.map((item) => item.id === id ? data as ProjectRow : item));
   }
 
+  async function resolveReminderTask(taskId: string | number): Promise<boolean> {
+    const task = tasks.find((item) => String(item.id) === String(taskId));
+    if (!task) return false;
+    if (task.done) return true;
+    return toggleTask(task);
+  }
+
+  async function resolveReminderProject(projectId: string | number): Promise<boolean> {
+    const project = projects.find((item) => String(item.id) === String(projectId));
+    if (!project) return false;
+    if (/conclu[ií]d|finalizad|cancelad|done|complete/i.test(project.status)) return true;
+    try {
+      await updateProjectItem(project.id, { status: "Concluído" });
+      return true;
+    } catch (error) {
+      pushToast(error instanceof Error ? error.message : "Não consegui concluir o projeto.", true);
+      return false;
+    }
+  }
+
   async function createGoal(draft: GoalDraft): Promise<void> {
     const normalized = {
       title: draft.title.trim(),
@@ -1227,7 +1248,15 @@ export default function Page() {
         {demoMode&&<div className="demo-banner"><span className="demo-pill">MODO LOCAL</span><div><strong>Pronto pra usar neste aparelho.</strong><p>Suas alterações ficam salvas neste navegador. Para sincronizar celular e computador, conecte sua conta em Ajustes.</p></div><button onClick={()=>setActive("Ajustes")}>Configurar sincronização <ArrowRight size={13}/></button></div>}
         {!demoMode&&loadingData&&<div className="sync-line"><span/> Sincronizando seus dados…</div>}
 
-        <NotificationsCenter tasks={tasks} events={events} projects={projects} googleEvents={homeAgenda ?? []} onNavigate={setActive} />
+        <NotificationsCenter
+          tasks={tasks}
+          events={events}
+          projects={projects}
+          googleEvents={homeAgenda ?? []}
+          onNavigate={setActive}
+          onResolveTask={resolveReminderTask}
+          onResolveProject={resolveReminderProject}
+        />
 
         {active==="Início" ? <>
           <section className="home-customize-bar">
@@ -1269,7 +1298,7 @@ export default function Page() {
                 <button type="button" onClick={()=>setActive("Saúde")}>Ver tudo <ArrowRight size={13}/></button>
               </div>
               <div className="habits-list">
-                {habits.slice(0,4).map((habit)=>{const Icon=iconForHabit(habit.icon);return <button type="button" key={habit.id} className={`habit-row ${habit.done ? "done" : ""}`} title={cleanTitle(habit.title)} aria-label={cleanTitle(habit.title)} onClick={()=>void toggleHabit(habit)} disabled={saving}>
+                {habits.slice(-4).reverse().map((habit)=>{const Icon=iconForHabit(habit.icon);return <button type="button" key={habit.id} className={`habit-row ${habit.done ? "done" : ""}`} title={cleanTitle(habit.title)} aria-label={cleanTitle(habit.title)} onClick={()=>void toggleHabit(habit)} disabled={saving}>
                   <span className="habit-row-icon"><Icon size={16}/></span>
                   <span className="habit-row-label">{cleanTitle(habit.title)}</span>
                   <span className="habit-row-state" aria-label={habit.done ? "Feito hoje" : "Pendente"}>{habit.done ? <Check size={14}/> : <span aria-hidden="true"/>}</span>
