@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
-  Activity, ArrowDownRight, BookOpen, CalendarDays, CheckCircle2, Compass,
+  Activity, BookOpen, CalendarDays, Compass,
   Dumbbell, Film, Heart, House, Lightbulb, ListTodo, NotebookPen, Sparkles, Target, Utensils, Wallet,
 } from "lucide-react";
 import styles from "./monthly-recap.module.css";
@@ -46,7 +46,6 @@ type Metric = { label: string; value: string; detail: string };
 type Focus = { title: string; detail: string };
 
 const ZONE = "America/Sao_Paulo";
-const DAY_MS = 86_400_000;
 const money = (value: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(value);
 const monthPart = (value: Date) => {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, year: "numeric", month: "2-digit" }).formatToParts(value);
@@ -58,7 +57,6 @@ const dateMonth = (value?: string | null) => {
   const date = new Date(value);
   return Number.isFinite(date.getTime()) ? monthPart(date) : "";
 };
-const monthDay = (value?: string | null) => value ? value.slice(0, 10) : "";
 const monthTitle = (key: string) => {
   const date = new Date(key + "-01T12:00:00-03:00");
   return new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: ZONE }).format(date);
@@ -97,7 +95,7 @@ const scopeCopy: Record<string, { title: string; description: string; icon: type
   "Entretenimento": { title: "Repertório e lazer", description: "O que você adicionou, começou ou concluiu na sua curadoria.", icon: Film },
 };
 
-function buildRecap(active: string, month: string, data: Omit<Props, "active" | "loading" | "onNavigate">): { metrics: Metric[]; focuses: Focus[]; note: string } {
+function buildRecap(active: string, month: string, data: Omit<Props, "active" | "onNavigate">): { metrics: Metric[]; focuses: Focus[]; note: string } {
   const focuses: Focus[] = [];
   const addFocus = (title: string, detail: string) => {
     if (focuses.length < 3) focuses.push({ title, detail });
@@ -117,7 +115,6 @@ function buildRecap(active: string, month: string, data: Omit<Props, "active" | 
   const water = monthNutrition.filter((item) => item.entry_type === "water").reduce((sum, item) => sum + Number(item.water_ml || 0), 0);
   const monthJournal = recordsInMonth(data.journal, (item) => item.entry_date, month);
   const monthStudies = recordsInMonth(data.studies, (item) => item.updated_at ?? item.created_at, month);
-  const monthProjects = recordsInMonth(data.projects, (item) => item.due_date ?? item.updated_at ?? item.created_at, month);
   const monthMedia = recordsInMonth(data.mediaItems, (item) => item.created_at, month);
   const monthGoals = data.goals.filter((item) => dateMonth(item.target_date) === month);
   const monthEvents = [...data.events, ...(data.googleEvents ?? [])].filter((item, index, all) => {
@@ -127,7 +124,6 @@ function buildRecap(active: string, month: string, data: Omit<Props, "active" | 
   });
   const activeGoals = data.goals.filter((item) => item.progress < 100);
   const activeProjects = data.projects.filter((item) => !isComplete(item.status));
-  const notes = (monthJournal.length ? "" : "Sem anotações registradas neste mês; isso não significa que o mês foi ruim. ");
   const metrics: Metric[] = [];
 
   switch (active) {
@@ -333,7 +329,7 @@ function buildRecap(active: string, month: string, data: Omit<Props, "active" | 
   return {
     metrics,
     focuses,
-    note: notes + "Este recap usa apenas o que está registrado no app. Quando falta histórico, a sugestão é registrar melhor — não tirar uma conclusão negativa sobre o mês.",
+    note: "Resumo baseado no que está registrado no app. Onde falta histórico, a sugestão é melhorar os registros — não tirar uma conclusão negativa sobre o mês.",
   };
 }
 

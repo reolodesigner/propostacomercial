@@ -13,19 +13,22 @@ import { classifyEntry, cleanCaptureTitle, parseAmount, parseDateTime } from "@/
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { IntegrationsPanel } from "./integrations-panel";
 import { NotificationsCenter } from "./notifications-center";
+import { MonthlyRecap } from "./monthly-recap";
 import { AgendaView } from "./agenda-view";
 import { GoalsView, type GoalDraft, type GoalRow, type GoalUpdate } from "./goals-view";
 import { WorkspacePages } from "./workspace-pages";
 import { RoutineTemplates } from "./routine-templates";
 import { ThemeToggle } from "./theme-toggle";
 
-type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string };
-type Habit = { id: string | number; title: string; done: boolean; icon: string };
+type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string; created_at?: string | null };
+type Habit = { id: string | number; title: string; done: boolean; icon: string; created_at?: string | null };
+type HabitLogRow = { id?: string | number; habit_id: string | number; log_date: string; completed: boolean };
+type CheckinHistoryRow = { check_date: string; mood_level?: number | null; stress_level?: number | null; notes?: string | null };
 type EventRow = { id: string | number; title: string; category: string; starts_at: string; ends_at?: string | null; notes?: string | null };
 type FinanceRow = { id: string | number; title: string; kind: "entrada" | "saida"; category: string; amount: number | string; occurred_on: string; notes?: string | null };
 type JournalRow = { id: string | number; title: string; body: string; mood?: string | null; entry_date: string; kind?: string };
-type StudyRow = { id: string | number; title: string; kind: string; status: string; progress: number; notes?: string | null };
-type ProjectRow = { id: string | number; title: string; client?: string | null; status: string; due_date?: string | null; notes?: string | null };
+type StudyRow = { id: string | number; title: string; kind: string; status: string; progress: number; notes?: string | null; created_at?: string | null; updated_at?: string | null };
+type ProjectRow = { id: string | number; title: string; client?: string | null; status: string; due_date?: string | null; notes?: string | null; created_at?: string | null; updated_at?: string | null };
 type WorkoutRow = { id: string | number; workout_date: string; activity: string; duration_minutes: number; intensity: "Leve" | "Moderada" | "Intensa"; notes?: string | null; created_at?: string };
 type NutritionLogRow = { id: string | number; log_date: string; entry_type: "meal" | "water"; meal_type: string; description: string; water_ml: number; created_at: string };
 type MediaItemRow = { id: string | number; title: string; media_type: string; status: string; notes?: string | null; rating?: number | null; created_at: string };
@@ -320,6 +323,8 @@ export default function Page() {
   const [checkinNotes, setCheckinNotes] = useState("");
   const [tasks, setTasks] = useState<Task[]>(demoMode ? demoTasks : []);
   const [habits, setHabits] = useState<Habit[]>(demoMode ? demoHabits : []);
+  const [habitLogs, setHabitLogs] = useState<HabitLogRow[]>([]);
+  const [checkinHistory, setCheckinHistory] = useState<CheckinHistoryRow[]>([]);
   const [events, setEvents] = useState<EventRow[]>(demoMode ? demoEvents : []);
   const [finances, setFinances] = useState<FinanceRow[]>(demoMode ? demoFinances : []);
   const [goals, setGoals] = useState<GoalRow[]>(demoMode ? demoGoals : []);
@@ -528,29 +533,35 @@ export default function Page() {
     const load = async () => {
       setLoadingData(true);
       try {
-        const monthStart = todayISO().slice(0, 7) + "-01";
-        const [taskRes, eventRes, habitRes, logRes, goalRes, financeRes, projectRes, journalRes, studyRes, checkinRes, workoutRes, nutritionRes, mediaRes] = await Promise.all([
+        const [currentYear, currentMonthNumber] = todayISO().slice(0, 7).split("-").map(Number);
+        const sixMonthStart = new Date(Date.UTC(currentYear, currentMonthNumber - 6, 1));
+        const monthStart = sixMonthStart.getUTCFullYear() + "-" + String(sixMonthStart.getUTCMonth() + 1).padStart(2, "0") + "-01";
+        const [taskRes, eventRes, habitRes, logRes, habitHistoryRes, goalRes, financeRes, projectRes, journalRes, studyRes, checkinRes, checkinHistoryRes, workoutRes, nutritionRes, mediaRes] = await Promise.all([
           client.from("tasks").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
           client.from("events").select("*").eq("user_id", userId).order("starts_at", { ascending: true }).limit(100),
           client.from("habits").select("*").eq("user_id", userId).eq("active", true).order("created_at", { ascending: true }).limit(30),
           client.from("habit_logs").select("*").eq("user_id", userId).eq("log_date", todayISO()),
+          client.from("habit_logs").select("*").eq("user_id", userId).gte("log_date", monthStart).lte("log_date", todayISO()).order("log_date", { ascending: false }).limit(1000),
           client.from("goals").select("*").eq("user_id", userId).eq("active", true).order("updated_at", { ascending: false }).limit(30),
-          client.from("finances").select("*").eq("user_id", userId).gte("occurred_on", monthStart).order("occurred_on", { ascending: false }).limit(100),
+          client.from("finances").select("*").eq("user_id", userId).gte("occurred_on", monthStart).order("occurred_on", { ascending: false }).limit(300),
           client.from("projects").select("*").eq("user_id", userId).order("updated_at", { ascending: false }).limit(50),
           client.from("journal_entries").select("*").eq("user_id", userId).order("entry_date", { ascending: false }).limit(50),
           client.from("study_items").select("*").eq("user_id", userId).order("updated_at", { ascending: false }).limit(50),
           client.from("daily_checkins").select("*").eq("user_id", userId).eq("check_date", todayISO()).maybeSingle(),
+          client.from("daily_checkins").select("check_date,mood_level,stress_level,notes").eq("user_id", userId).gte("check_date", monthStart).lte("check_date", todayISO()).order("check_date", { ascending: false }).limit(200),
           client.from("workout_sessions").select("*").eq("user_id", userId).order("workout_date", { ascending: false }).limit(100),
-          client.from("nutrition_logs").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(150),
+          client.from("nutrition_logs").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(300),
           client.from("media_items").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
         ]);
         if (!alive) return;
-        const failed = [taskRes, eventRes, habitRes, logRes, goalRes, financeRes, projectRes, journalRes, studyRes, workoutRes, nutritionRes, mediaRes].find((result) => result.error);
+        const failed = [taskRes, eventRes, habitRes, logRes, habitHistoryRes, goalRes, financeRes, projectRes, journalRes, studyRes, workoutRes, nutritionRes, mediaRes, checkinHistoryRes].find((result) => result.error);
         if (failed?.error) throw failed.error;
         const doneHabitIds = new Set((logRes.data ?? []).filter((log: any) => log.completed).map((log: any) => log.habit_id));
-        setTasks((taskRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, tag: row.priority, when: whenLabel(row.due_at), done: row.completed, due_at: row.due_at, category: row.category })));
+        setHabitLogs((habitHistoryRes.data ?? []) as HabitLogRow[]);
+        setCheckinHistory((checkinHistoryRes.data ?? []) as CheckinHistoryRow[]);
+        setTasks((taskRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, tag: row.priority, when: whenLabel(row.due_at), done: row.completed, due_at: row.due_at, category: row.category, created_at: row.created_at })));
         setEvents(eventRes.data ?? []);
-        setHabits((habitRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, icon: row.icon ?? "sparkles", done: doneHabitIds.has(row.id) })));
+        setHabits((habitRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, icon: row.icon ?? "sparkles", done: doneHabitIds.has(row.id), created_at: row.created_at })));
         setGoals(goalRes.data ?? []);
         setFinances(financeRes.data ?? []);
         setProjects(projectRes.data ?? []);
@@ -810,7 +821,7 @@ export default function Page() {
       const id = "local-task-" + Date.now();
       setTasks((current) => [{
         id, title, tag: draft.tag, when: whenLabel(draft.due_at), done: false,
-        due_at: draft.due_at, category: draft.category || "Pessoal",
+        due_at: draft.due_at, category: draft.category || "Pessoal", created_at: new Date().toISOString(),
       }, ...current]);
       return;
     }
@@ -827,7 +838,7 @@ export default function Page() {
     setTasks((current) => [{
       id: data.id, title: data.title, tag: data.priority as Task["tag"],
       when: whenLabel(data.due_at), done: Boolean(data.completed),
-      due_at: data.due_at, category: data.category,
+      due_at: data.due_at, category: data.category, created_at: data.created_at,
     }, ...current]);
   }
 
@@ -868,19 +879,26 @@ export default function Page() {
   }
 
   async function toggleHabit(habit: Habit) {
+    const nextDone = !habit.done;
+    const today = todayISO();
+    const updateMonthlyHistory = () => setHabitLogs((current) => nextDone
+      ? [...current.filter((log) => !(String(log.habit_id) === String(habit.id) && log.log_date === today)), { habit_id: habit.id, log_date: today, completed: true }]
+      : current.filter((log) => !(String(log.habit_id) === String(habit.id) && log.log_date === today)));
     if (demoMode) {
-      setHabits((current) => current.map((item) => item.id === habit.id ? { ...item, done: !item.done } : item));
+      setHabits((current) => current.map((item) => item.id === habit.id ? { ...item, done: nextDone } : item));
+      updateMonthlyHistory();
       pushToast(habit.done ? "Hábito desmarcado." : "Hábito marcado. Boa!");
       return;
     }
     if (!supabase || !user) return;
     setSaving(true);
     const result = habit.done
-      ? await supabase.from("habit_logs").delete().eq("habit_id", habit.id).eq("user_id", user.id).eq("log_date", todayISO())
-      : await supabase.from("habit_logs").upsert({ habit_id: habit.id, user_id: user.id, log_date: todayISO(), completed: true }, { onConflict: "habit_id,log_date" });
+      ? await supabase.from("habit_logs").delete().eq("habit_id", habit.id).eq("user_id", user.id).eq("log_date", today)
+      : await supabase.from("habit_logs").upsert({ habit_id: habit.id, user_id: user.id, log_date: today, completed: true }, { onConflict: "habit_id,log_date" });
     setSaving(false);
     if (result.error) { pushToast(result.error.message, true); return; }
-    setHabits((current) => current.map((item) => item.id === habit.id ? { ...item, done: !item.done } : item));
+    setHabits((current) => current.map((item) => item.id === habit.id ? { ...item, done: nextDone } : item));
+    updateMonthlyHistory();
   }
 
   async function updateMood(level: number) {
@@ -920,7 +938,7 @@ export default function Page() {
         if (parsed.kind === "tarefa") {
           const dueAt = dateTime?.toISOString() ?? null;
           const priority: Task["tag"] = /urgente|importante|hoje|prazo apertado/i.test(raw) ? "Alta" : /quando der|sem pressa/i.test(raw) ? "Baixa" : "Média";
-          setTasks((current) => [{ id: demoId, title, tag: priority, when: whenLabel(dueAt), done: false, due_at: dueAt, category: /casa/i.test(raw) ? "Casa" : /estudo|curso|livro/i.test(raw) ? "Estudos" : /cliente|branding|identidade|reolo/i.test(raw) ? "Reolo Studio" : "Pessoal" }, ...current]);
+          setTasks((current) => [{ id: demoId, title, tag: priority, when: whenLabel(dueAt), done: false, due_at: dueAt, created_at: new Date().toISOString(), category: /casa/i.test(raw) ? "Casa" : /estudo|curso|livro/i.test(raw) ? "Estudos" : /cliente|branding|identidade|reolo/i.test(raw) ? "Reolo Studio" : "Pessoal" }, ...current]);
         } else if (parsed.kind === "agenda") {
           setEvents((current) => [{ id: demoId, title, category: /ministério|embaixada|igreja/i.test(raw) ? "Ministério" : "Pessoal", starts_at: dateTime!.toISOString() }, ...current]);
         } else if (parsed.kind === "financa") {
@@ -974,7 +992,7 @@ export default function Page() {
         const { error: historyError } = await supabase.from("entries").insert({ user_id: user.id, kind: normalizedKind, title, body: raw, details: { destination: parsed.label, table, record_id: saved.id } });
         if (historyError) pushToast("Salvei em " + parsed.label + ", mas não consegui registrar o histórico de captura.", true);
 
-        if (table === "tasks") setTasks((current) => [{ id: saved.id, title: saved.title, tag: saved.priority, when: whenLabel(saved.due_at), done: saved.completed, due_at: saved.due_at, category: saved.category }, ...current]);
+        if (table === "tasks") setTasks((current) => [{ id: saved.id, title: saved.title, tag: saved.priority, when: whenLabel(saved.due_at), done: saved.completed, due_at: saved.due_at, category: saved.category, created_at: saved.created_at }, ...current]);
         if (table === "events") setEvents((current) => [saved as EventRow, ...current]);
         if (table === "finances") setFinances((current) => [saved as FinanceRow, ...current]);
         if (table === "goals") setGoals((current) => [saved as GoalRow, ...current]);
@@ -994,7 +1012,12 @@ export default function Page() {
   async function saveWellnessCheckin(values: { mood: number; stress: number; notes: string }): Promise<void> {
     const safeMood = Math.min(5, Math.max(1, Math.round(values.mood)));
     const safeStress = Math.min(5, Math.max(1, Math.round(values.stress)));
-    if (demoMode) { setMood(safeMood); setStress(safeStress); setCheckinNotes(values.notes); return; }
+    const today = todayISO();
+    if (demoMode) {
+      setMood(safeMood); setStress(safeStress); setCheckinNotes(values.notes);
+      setCheckinHistory((current) => [...current.filter((item) => item.check_date !== today), { check_date: today, mood_level: safeMood, stress_level: safeStress, notes: values.notes }]);
+      return;
+    }
     const client = supabase;
     if (!client || !user) throw new Error("Entre na sua conta para salvar o check-in.");
     const { error } = await client.from("daily_checkins").upsert({
@@ -1003,6 +1026,7 @@ export default function Page() {
     }, { onConflict: "user_id,check_date" });
     if (error) throw error;
     setMood(safeMood); setStress(safeStress); setCheckinNotes(values.notes);
+    setCheckinHistory((current) => [...current.filter((item) => item.check_date !== today), { check_date: today, mood_level: safeMood, stress_level: safeStress, notes: values.notes }]);
   }
 
   async function createWorkout(entry: { activity: string; workout_date: string; duration_minutes: number; intensity: WorkoutRow["intensity"]; notes: string | null }): Promise<void> {
@@ -1268,6 +1292,25 @@ export default function Page() {
           onNavigate={setActive}
           onResolveTask={resolveReminderTask}
           onResolveProject={resolveReminderProject}
+        />
+        <MonthlyRecap
+          active={active}
+          tasks={tasks}
+          habits={habits}
+          habitLogs={habitLogs}
+          finances={finances}
+          journal={journal}
+          studies={studies}
+          projects={projects}
+          workouts={workouts}
+          nutritionLogs={nutritionLogs}
+          mediaItems={mediaItems}
+          events={events}
+          googleEvents={homeAgenda ?? []}
+          goals={goals}
+          checkins={checkinHistory}
+          loading={loadingData}
+          onNavigate={setActive}
         />
 
         {active==="Início" ? <>
