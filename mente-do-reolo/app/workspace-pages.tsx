@@ -139,7 +139,7 @@ export function WorkspacePages(props: Props) {
   const todayTasks = openTasks.filter((task) => task.due_at && task.due_at.slice(0, 10) === todayIso());
   const householdTasks = tasks.filter((task) => task.category === "Casa" || /limpar|lavar|roupa|louça|louca|mercado|compras|manutenção|manutencao|consert|organizar a casa/i.test(task.title));
   const healthHabits = habits.filter((habit) => /água|agua|mente|sa[uú]de|descanso|sono|medit|terapia|along|respira|pausa|autocuidado/i.test(habit.title + " " + habit.icon));
-  const fitnessHabits = habits.filter((habit) => /treino|corrida|correr|caminhada|caminhar|academia|muscula|boxe|exerc[ií]cio|fitness|dumbbell|atividade\\s*f[ií]sica|bike|pedal|along/i.test(habit.title + " " + habit.icon));
+  const fitnessHabits = habits.filter((habit) => /treino|corrida|correr|caminhada|caminhar|academia|muscula|boxe|exerc[ií]cio|fitness|dumbbell|atividade\s*f[ií]sica|bike|pedal|along/i.test(habit.title + " " + habit.icon));
   const nutritionHabits = habits.filter((habit) => /água|agua|fruta|verdura|legume|refeiç|refeic|prote[ií]na|nutri|comer|café|cafe|almoço|almoco|jantar/i.test(habit.title + " " + habit.icon));
   const weekWorkouts = workouts.filter((item) => (dayDiff(item.workout_date) ?? -999) <= 0 && (dayDiff(item.workout_date) ?? -999) >= -6);
   const weekMinutes = weekWorkouts.reduce((sum, item) => sum + item.duration_minutes, 0);
