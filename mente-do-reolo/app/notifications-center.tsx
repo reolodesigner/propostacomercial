@@ -432,7 +432,7 @@ export function NotificationsCenter({
                   ? "Concluir projeto"
                   : destinationLabel(reminder);
               return (
-                <article className={styles.item} key={reminder.key}>
+                <article className={`${styles.item} ${isRead ? styles.read : styles.unread}`} key={reminder.key}>
                   <button
                     type="button"
                     className={styles.itemMain}
