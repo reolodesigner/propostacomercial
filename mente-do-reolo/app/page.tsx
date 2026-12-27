@@ -450,7 +450,7 @@ const extractSheetLedger = (rows: string[][]): { transactions: SheetLedgerTransa
     else if (amountRaw < 0) kind = "saida";
     if (!kind) continue;
     // A retirada PF is a cash movement, not an operating expense or business revenue.
-    if (/retirada pj cpf|retirada para cpf/.test(normalizedCategory) && kind === "entrada") continue;
+    if (/retirada.*cpf|retirada para cpf/.test(normalizedCategory) && kind === "entrada") continue;
     const amount = Math.abs(amountRaw);
     const key = [date, normalizeSheetText(title), normalizedCategory, normalizeSheetText(origin), normalizeSheetText(destination), normalizedType, normalizedNature, amount.toFixed(2)].join("|");
     if (seen.has(key)) continue;
@@ -465,7 +465,7 @@ const extractSheetLedger = (rows: string[][]): { transactions: SheetLedgerTransa
 };
 
 const summarizeSheetFinance = (dashboardRows: string[][]): SheetFinanceSummary => {
-  const pfAvailable = findSheetMoney(dashboardRows, /^(saldo pf disponivel|saldo pf atual|saldo pessoal disponivel)$/);
+  const pfAvailable = findSheetMoney(dashboardRows, /^saldo pf disponivel(?:\\s|$)|^saldo pf atual$|^saldo pessoal disponivel$/);
   const revenue = findSheetMoney(dashboardRows, /^(faturamento profissional recebido|faturamento do mes|receita profissional recebida|receita bruta mei confirmada|faturamento profissional)$/);
   const withdrawals = findSheetMoney(dashboardRows, /^(retiradas pj.*cpf registradas no mes|retiradas cpf no mes|retiradas para cpf no mes|retiradas pj.*cpf)$/);
   const monthlyLimit = findSheetMoney(dashboardRows, /^(teto mensal planejado para retirada pj.*cpf|teto mensal orcado para retiradas cpf|teto de retirada mensal|retirada planejada)$/);
@@ -1539,7 +1539,6 @@ export default function Page() {
     const nature = normalizeSheetText(item.nature);
     return !["profissional", "pessoal", "mista"].includes(nature);
   }).length;
-  const sheetDashboardAvailable = Boolean(homeSheet?.dashboardRows?.length);
   const sheetDashboardAvailable = Boolean(homeSheet?.dashboardRows?.length);
   const sheetFinanceAdvice = (() => {
     if (!sheetFinance) return "Aguardo uma leitura válida da planilha para resumir os números. Nenhum saldo deve ser presumido.";
