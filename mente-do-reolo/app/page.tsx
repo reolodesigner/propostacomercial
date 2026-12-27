@@ -465,7 +465,7 @@ const extractSheetLedger = (rows: string[][]): { transactions: SheetLedgerTransa
 };
 
 const summarizeSheetFinance = (dashboardRows: string[][]): SheetFinanceSummary => {
-  const pfAvailable = findSheetMoney(dashboardRows, /^saldo pf disponivel(?:\\s|$)|^saldo pf atual$|^saldo pessoal disponivel$/);
+  const pfAvailable = findSheetMoney(dashboardRows, /^saldo pf disponivel|^saldo pf atual$|^saldo pessoal disponivel$/);
   const revenue = findSheetMoney(dashboardRows, /^(faturamento profissional recebido|faturamento do mes|receita profissional recebida|receita bruta mei confirmada|faturamento profissional)$/);
   const withdrawals = findSheetMoney(dashboardRows, /^(retiradas pj.*cpf registradas no mes|retiradas cpf no mes|retiradas para cpf no mes|retiradas pj.*cpf)$/);
   const monthlyLimit = findSheetMoney(dashboardRows, /^(teto mensal planejado para retirada pj.*cpf|teto mensal orcado para retiradas cpf|teto de retirada mensal|retirada planejada)$/);
