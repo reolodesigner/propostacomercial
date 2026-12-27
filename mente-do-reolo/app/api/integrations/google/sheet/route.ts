@@ -27,6 +27,10 @@ function normalizeA1Range(input: string) {
   return value;
 }
 
+function normalizeSheetName(value: string) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+}
+
 function expandA1Range(input: string, maxRows = 2000) {
   const bang = input.lastIndexOf("!");
   const sheetPrefix = bang >= 0 ? input.slice(0, bang + 1) : "";
@@ -63,8 +67,22 @@ export async function GET(request: NextRequest) {
   try {
     const stored = decryptGoogleTokens<StoredGoogleTokens>(row.encrypted_tokens);
     const tokens = await freshGoogleAccessToken(client, user.id, stored);
-    const range = normalizeA1Range(row.spreadsheet_range || "'Lançamentos'!A1:Z10");
-    const ledgerRange = expandA1Range(range);
+    const configuredRange = normalizeA1Range(row.spreadsheet_range || "'Lançamentos'!A1:O2000");
+    const rangeHasSheet = configuredRange.includes("!");
+    const configuredSheet = rangeHasSheet
+      ? configuredRange.slice(0, configuredRange.lastIndexOf("!")).replace(/^'(.*)'$/, "$1").replace(/''/g, "'")
+      : "";
+    // Financial summaries require the complete ledger schema. An unqualified or narrow legacy range
+    // can accidentally read the first dashboard tab (or omit Natureza/Categoria/MEI columns).
+    const ledgerRange = !rangeHasSheet || normalizeSheetName(configuredSheet) === normalizeSheetName("Lançamentos")
+      ? "'Lançamentos'!A1:O2000"
+      : expandA1Range(configuredRange);
+    const range = ledgerRange;
+    if (row.spreadsheet_range !== ledgerRange) {
+      await client.from("google_connections")
+        .update({ spreadsheet_range: ledgerRange, updated_at: new Date().toISOString() })
+        .eq("user_id", user.id);
+    }
     const url = "https://sheets.googleapis.com/v4/spreadsheets/" + encodeURIComponent(row.spreadsheet_id) +
       "/values/" + encodeURIComponent(ledgerRange) + "?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE";
     const apiResponse = await fetch(url, {
@@ -105,7 +123,7 @@ export async function GET(request: NextRequest) {
       dashboardRows,
       dashboardRowCount: dashboardRows.length,
       dashboardError,
-      note: "Os indicadores do Painel PF são lidos em separado; os lançamentos originais não são alterados.",
+      note: "Intervalo principal corrigido para ler a aba Lançamentos completa (A:O, até a linha 2000). O painel PF é lido separadamente; nenhum lançamento é alterado.",
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Não consegui ler a planilha.";
