@@ -3262,3 +3262,11 @@ input:focus, textarea:focus, select:focus { border-color: #9eaf93; outline-color
   .workspace-weekly-total { padding:7px; }
   .workspace-weekly-total strong { font-size:12px; }
 }
+
+
+/* Finance data quality states: distinguish missing bank balance from a calculated monthly result. */
+.workspace-finance-source-warning { display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin:0 0 13px; padding:14px 16px; border:1px solid #ead6b4; border-radius:14px; background:#fff9ed; color:#795b2e; }
+.workspace-finance-source-warning > strong { color:#725326; font-size:11px; font-weight:850; line-height:1.4; }
+.workspace-finance-source-warning > p { margin:0; color:#8b7553; font-size:10px; line-height:1.6; }
+.workspace-finance-source-warning > button { margin-top:3px; }
+.workspace-finance-unknown { color:#a4a095 !important; }
