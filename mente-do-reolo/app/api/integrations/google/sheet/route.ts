@@ -111,6 +111,23 @@ export async function GET(request: NextRequest) {
       dashboardError = "Não foi possível consultar a aba “Painel PF — Visão Financeira”. Confira a conexão com o Google.";
     }
 
+    const withdrawalRange = "'Retirada PJ -> CPF'!A1:E30";
+    const withdrawalUrl = "https://sheets.googleapis.com/v4/spreadsheets/" + encodeURIComponent(row.spreadsheet_id) +
+      "/values/" + encodeURIComponent(withdrawalRange) + "?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE";
+    let withdrawalRows: string[][] = [];
+    let withdrawalError = "";
+    try {
+      const withdrawalResponse = await fetch(withdrawalUrl, {
+        headers: { Authorization: "Bearer " + tokens.access_token },
+        cache: "no-store",
+      });
+      const withdrawalResult = await withdrawalResponse.json() as { values?: string[][]; error?: { message?: string } };
+      if (withdrawalResponse.ok) withdrawalRows = (withdrawalResult.values || []).slice(0, 30);
+      else withdrawalError = "Não consegui ler a aba “Retirada PJ -> CPF”.";
+    } catch {
+      withdrawalError = "Não foi possível consultar a aba de retiradas.";
+    }
+
     await client.from("google_connections").update({ last_sheet_sync_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("user_id", user.id);
     return NextResponse.json({
       title: "Prévia da planilha",
@@ -123,7 +140,10 @@ export async function GET(request: NextRequest) {
       dashboardRows,
       dashboardRowCount: dashboardRows.length,
       dashboardError,
-      note: "Intervalo principal corrigido para ler a aba Lançamentos completa (A:O, até a linha 2000). O painel PF é lido separadamente; nenhum lançamento é alterado.",
+      withdrawalRange,
+      withdrawalRows,
+      withdrawalError,
+      note: "Intervalo principal corrigido para ler a aba Lançamentos completa (A:O, até a linha 2000). O painel PF e a aba de retiradas são lidos separadamente; nenhum lançamento é alterado.",
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Não consegui ler a planilha.";
