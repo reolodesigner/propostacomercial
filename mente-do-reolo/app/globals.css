@@ -3236,3 +3236,29 @@ input:focus, textarea:focus, select:focus { border-color: #9eaf93; outline-color
   .workspace-expense-donut { width: 150px; }
   .workspace-expense-legend-item { padding: 10px 0; }
 }
+
+
+/* Personal finance dashboard: weekly spend list and compact Home metrics. */
+.home-finance-overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.home-finance-overview-metrics .home-finance-metric:last-child { grid-column: 1 / -1; }
+.workspace-weekly-spending { margin-bottom: 13px; }
+.workspace-weekly-total { display:flex; flex-direction:column; align-items:flex-end; gap:4px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--card); white-space:nowrap; }
+.workspace-weekly-total small { color:var(--muted); font-size:9px; }
+.workspace-weekly-total strong { color:var(--text); font-size:14px; font-weight:850; letter-spacing:-.035em; }
+.workspace-weekly-expense-list { display:flex; flex-direction:column; }
+.workspace-weekly-expense-row { display:flex; min-width:0; align-items:center; gap:10px; padding:12px 0; border-top:1px solid var(--line); }
+.workspace-weekly-expense-row:first-child { border-top:0; }
+.workspace-weekly-expense-icon { display:grid; flex:0 0 32px; width:32px; height:32px; place-items:center; border:1px solid color-mix(in srgb, #d98465 24%, var(--line)); border-radius:10px; background:color-mix(in srgb, #d98465 9%, var(--card)); color:#c4765a; }
+.workspace-weekly-expense-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:4px; }
+.workspace-weekly-expense-copy strong { overflow-wrap:anywhere; color:var(--text); font-size:10px; font-weight:750; line-height:1.4; }
+.workspace-weekly-expense-copy small { color:var(--muted); font-size:9px; line-height:1.4; }
+.workspace-weekly-expense-type { flex:0 0 auto; max-width:105px; overflow:hidden; padding:4px 6px; border:1px solid var(--line); border-radius:6px; color:var(--muted); font-size:8px; text-overflow:ellipsis; white-space:nowrap; }
+.workspace-weekly-expense-row > b { flex:0 0 auto; color:var(--text); font-size:11px; font-weight:800; white-space:nowrap; }
+@media (max-width: 520px) {
+  .home-finance-overview-metrics { grid-template-columns: 1fr; }
+  .home-finance-overview-metrics .home-finance-metric:last-child { grid-column:auto; }
+  .workspace-weekly-expense-row { gap:7px; }
+  .workspace-weekly-expense-type { display:none; }
+  .workspace-weekly-total { padding:7px; }
+  .workspace-weekly-total strong { font-size:12px; }
+}
