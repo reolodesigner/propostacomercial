@@ -1,4 +1,5 @@
 .root {
+  grid-column: 1 / -1;
   width: 100%;
   margin: 0 auto 14px;
   padding: 17px 18px 13px;
