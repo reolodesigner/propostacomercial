@@ -283,8 +283,9 @@ const findSheetMoney = (rows: string[][], labelPattern: RegExp): number | null =
         if (inline !== null) return inline;
       }
       const adjacent = String(row[colIndex + 1] || "").trim();
-      if (!adjacent) return null;
-      return parseBRL(adjacent);
+      if (!adjacent) continue;
+      const amount = parseBRL(adjacent);
+      if (amount !== null) return amount;
     }
   }
   return null;
@@ -1541,17 +1542,17 @@ export default function Page() {
   const sheetDashboardAvailable = Boolean(homeSheet?.dashboardRows?.length);
   const sheetDashboardAvailable = Boolean(homeSheet?.dashboardRows?.length);
   const sheetFinanceAdvice = (() => {
-    if (!sheetFinance) return "Assim que eu conseguir ler os indicadores da planilha, monto uma sugestão baseada nos números reais — sem chutar valores.";
+    if (!sheetFinance) return "Aguardo uma leitura válida da planilha para resumir os números. Nenhum saldo deve ser presumido.";
     const { pfAvailable, revenue, withdrawals, monthlyLimit, availableToWithdraw } = sheetFinance;
     if (withdrawals !== null && monthlyLimit !== null) {
       const remaining = monthlyLimit - withdrawals;
-      if (remaining < 0) return "As retiradas para o CPF passaram " + moneyPrecise(Math.abs(remaining)) + " do teto definido na planilha. O limite disponível é R$ 0,00; revise novas retiradas até fechar o mês.";
-      return "Você registrou " + moneyPrecise(withdrawals) + " em retiradas para o CPF, de um teto de " + moneyPrecise(monthlyLimit) + ". Restam " + moneyPrecise(availableToWithdraw ?? remaining) + " dentro do limite planejado. Preserve o caixa PJ para tributos, ferramentas e custos dos projetos.";
+      if (remaining < 0) return "As retiradas registradas superam o teto planejado em " + moneyPrecise(Math.abs(remaining)) + ". O teto restante é R$ 0,00; isso não informa o saldo bancário.";
+      return "Retiradas registradas: " + moneyPrecise(withdrawals) + " de um teto planejado de " + moneyPrecise(monthlyLimit) + ". Restam " + moneyPrecise(availableToWithdraw ?? remaining) + " dentro do plano. Confira o saldo real da conta antes de decidir uma nova retirada.";
     }
-    if (availableToWithdraw !== null) return "A planilha informa " + moneyPrecise(availableToWithdraw) + " ainda disponível dentro do teto PF de retiradas.";
-    if (revenue !== null) return "A planilha aponta " + moneyPrecise(revenue) + " de faturamento no mês. Como esse valor é bruto, separe primeiro tributos, ferramentas de trabalho e custos dos projetos.";
-    if (pfAvailable !== null) return "Este é o valor disponível para uso pessoal, conforme o indicador de saldo PF da sua planilha.";
-    return homeSheet?.dashboardError || "Não encontrei um indicador explícito de saldo PF disponível. Confira os nomes dos indicadores na aba Painel PF — Visão Financeira.";
+    if (availableToWithdraw !== null) return "Restam " + moneyPrecise(availableToWithdraw) + " dentro do teto planejado. Esse valor não é o saldo disponível na conta.";
+    if (revenue !== null) return "Faturamento profissional recebido no período: " + moneyPrecise(revenue) + ". Faturamento não é lucro nem saldo bancário.";
+    if (pfAvailable !== null) return "Saldo PF informado na planilha. Compare com o saldo atual do seu banco antes de tomar decisões.";
+    return homeSheet?.dashboardError || "O saldo PF ainda não foi informado no Painel PF. Preencha o saldo bancário real; não calcule esse valor usando apenas receitas e despesas do mês.";
   })();
 
   return (
@@ -1723,8 +1724,11 @@ export default function Page() {
                 <div className="home-finance-metrics home-finance-overview-metrics">
                   {homeFinanceMetrics.map((metric)=><div className="home-finance-metric" key={metric.key}><span>{metric.label}</span><strong>{hideHomeFinanceValue ? "R$ ••••••" : moneyPrecise(metric.value)}</strong></div>)}
                 </div>
-                {homeFinanceMetrics.length===0&&<p className="home-panel-muted">{homeSheet?.dashboardError || "Não encontrei os indicadores PF na aba Painel PF — Visão Financeira. Confira se a nova aba já foi criada e se os campos estão preenchidos."}</p>}
-                {!sheetDashboardAvailable && homeSheet?.dashboardError && <p className="home-panel-muted">{homeSheet.dashboardError}</p>}
+                {!sheetLedgerTableFound && <p className="home-panel-muted">Não consegui identificar os cabeçalhos da aba Lançamentos. Por enquanto, os números manuais não representam a planilha completa.</p>}
+                {sheetLedgerTableFound && sheetLedgerTransactions.length < 2 && <p className="home-panel-muted">A planilha foi lida, mas só encontrei {sheetLedgerTransactions.length} lançamento(s). Os totais ficam incompletos até importar/conferir o extrato.</p>}
+                {sheetLedgerTableFound && sheetLedgerUnclassifiedCount > 0 && <p className="home-panel-muted">{sheetLedgerUnclassifiedCount} lançamento(s) sem natureza definida. Classifique como Profissional, Pessoal ou Mista.</p>}
+                {sheetFinance?.pfAvailable === null && <p className="home-panel-muted">O saldo PF real ainda não foi informado. O restante do teto de retirada não representa dinheiro disponível na conta.</p>}
+                {homeFinanceMetrics.length===0 && !sheetLedgerTableFound && <p className="home-panel-muted">{homeSheet?.dashboardError || "Confira a estrutura da planilha conectada em Ajustes."}</p>}
               </>}
             </article>
 
@@ -1839,6 +1843,7 @@ export default function Page() {
             sheetWeeklyExpenseTableFound={sheetWeeklyExpenseTableFound}
             sheetLedgerTransactions={sheetLedgerTransactions}
             sheetLedgerTableFound={sheetLedgerTableFound}
+            sheetLedgerUnclassifiedCount={sheetLedgerUnclassifiedCount}
             sheetDashboardAvailable={sheetDashboardAvailable}
             sheetDashboardError={homeSheet?.dashboardError ?? ""}
             sheetConnected={Boolean(homeSheet)}
