@@ -61,13 +61,34 @@ export async function GET(request: NextRequest) {
       const detail = (result.error?.message || "").slice(0, 240);
       return NextResponse.json({ error: "O Google não conseguiu ler esse intervalo. " + (detail || "Confira o link e o nome da aba.") }, { status: 400 });
     }
+    const dashboardRange = "'Painel PF — Visão Financeira'!A1:Z500";
+    const dashboardUrl = "https://sheets.googleapis.com/v4/spreadsheets/" + encodeURIComponent(row.spreadsheet_id) +
+      "/values/" + encodeURIComponent(dashboardRange) + "?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE";
+    let dashboardRows: string[][] = [];
+    let dashboardError = "";
+    try {
+      const dashboardResponse = await fetch(dashboardUrl, {
+        headers: { Authorization: "Bearer " + tokens.access_token },
+        cache: "no-store",
+      });
+      const dashboardResult = await dashboardResponse.json() as { values?: string[][]; error?: { message?: string } };
+      if (dashboardResponse.ok) dashboardRows = (dashboardResult.values || []).slice(0, 500);
+      else dashboardError = (dashboardResult.error?.message || "A aba do painel financeiro ainda não foi encontrada.").slice(0, 240);
+    } catch {
+      dashboardError = "Não foi possível consultar a aba do painel financeiro.";
+    }
+
     await client.from("google_connections").update({ last_sheet_sync_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("user_id", user.id);
     return NextResponse.json({
       title: "Prévia da planilha",
       range,
       rows: (result.values || []).slice(0, 10),
       rowCountPreview: Math.min((result.values || []).length, 10),
-      note: "Ainda não importei nem alterei nenhum lançamento financeiro.",
+      dashboardRange,
+      dashboardRows,
+      dashboardRowCount: dashboardRows.length,
+      dashboardError,
+      note: "Os indicadores do Painel PF são lidos em separado; os lançamentos originais não são alterados.",
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Não consegui ler a planilha.";
