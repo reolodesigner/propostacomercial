@@ -41,8 +41,9 @@ type Props = {
   sheetWeeklyExpenses?: { date: string; description: string; category: string; origin: string; type: string; amount: number }[];
   sheetWeeklyExpenseTotal?: number | null;
   sheetWeeklyExpenseTableFound?: boolean;
-  sheetLedgerTransactions?: { id: string; title: string; kind: "entrada" | "saida"; category: string; amount: number; occurred_on: string; origin: string; type: string }[];
+  sheetLedgerTransactions?: { id: string; title: string; kind: "entrada" | "saida"; category: string; amount: number; occurred_on: string; origin: string; destination?: string; type: string; nature?: string }[];
   sheetLedgerTableFound?: boolean;
+  sheetLedgerUnclassifiedCount?: number;
   sheetDashboardAvailable?: boolean;
   sheetDashboardError?: string;
   sheetConnected?: boolean;
@@ -110,7 +111,7 @@ export function WorkspacePages(props: Props) {
     mood, stress, checkinNotes, loading = false,
     sheetFinanceMetrics = [], sheetFinanceAdvice = "", sheetWeeklyExpenses = [], sheetWeeklyExpenseTotal = null,
     sheetWeeklyExpenseTableFound = false, sheetLedgerTransactions = [], sheetLedgerTableFound = false,
-    sheetDashboardAvailable = false, sheetDashboardError = "",
+    sheetLedgerUnclassifiedCount = 0, sheetDashboardAvailable = false, sheetDashboardError = "",
     sheetConnected = false, onOpenIntegrations,
     integrations, settingsContent, accountEmail, onSignOut,
     onAddCapture, onCreateTask, onUpdateTask, onToggleTask, onToggleHabit, onSaveCheckin, onUpdateStudy, onUpdateProject,
@@ -145,28 +146,46 @@ export function WorkspacePages(props: Props) {
   const sheetRevenue = sheetMetric("revenue");
   const sheetMonthlyExpense = sheetMetric("monthlyExpense");
   const sheetAvailableToWithdraw = sheetMetric("availableToWithdraw");
-  const ledgerIncome = monthLedgerTransactions.filter((item) => item.kind === "entrada").reduce((sum, item) => sum + item.amount, 0);
-  const ledgerExpense = monthLedgerTransactions.filter((item) => item.kind === "saida").reduce((sum, item) => sum + item.amount, 0);
-  const displayedIncome = sheetLedgerTableFound ? ledgerIncome : sheetRevenue ?? income;
-  const displayedExpense = sheetLedgerTableFound ? ledgerExpense : sheetMonthlyExpense ?? expense;
-  const displayedBalance = sheetPfAvailable ?? (displayedIncome - displayedExpense);
+  const normalizeFinanceLabel = (value: string) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const isInternalOrPlannedMovement = (item: typeof monthLedgerTransactions[number]) => {
+    const category = normalizeFinanceLabel(item.category);
+    const type = normalizeFinanceLabel(item.type);
+    return /retirada|transferencia|reserva|investimento|equipamento/.test(category) || /transferencia/.test(type);
+  };
+  const isRevenueTransaction = (item: typeof monthLedgerTransactions[number]) => {
+    const nature = normalizeFinanceLabel(item.nature ?? "");
+    const type = normalizeFinanceLabel(item.type);
+    const category = normalizeFinanceLabel(item.category);
+    return item.kind === "entrada" && nature === "profissional" &&
+      /^(entrada|receita|recebimento|credito)/.test(type) &&
+      !/rendimento|estorno|reembolso|transferencia|retirada/.test(category);
+  };
+  const isSpendingTransaction = (item: typeof monthLedgerTransactions[number]) =>
+    item.kind === "saida" && !isInternalOrPlannedMovement(item);
+  const ledgerRevenue = monthLedgerTransactions.filter(isRevenueTransaction).reduce((sum, item) => sum + item.amount, 0);
+  const ledgerSpending = monthLedgerTransactions.filter(isSpendingTransaction).reduce((sum, item) => sum + item.amount, 0);
+  const ledgerCashOutflow = monthLedgerTransactions.filter((item) => item.kind === "saida").reduce((sum, item) => sum + item.amount, 0);
+  const displayedIncome = sheetRevenue ?? (sheetLedgerTableFound ? ledgerRevenue : income);
+  const displayedExpense = sheetMonthlyExpense ?? (sheetLedgerTableFound ? ledgerSpending : expense);
   const hasSpreadsheetFinance = sheetLedgerTableFound || sheetPfAvailable !== null || sheetRevenue !== null || sheetMonthlyExpense !== null;
   const localExpenseByCategory = Object.entries(monthFinances.filter((item) => item.kind === "saida").reduce<Record<string, number>>((acc, item) => {
     acc[item.category || "Outros"] = (acc[item.category || "Outros"] ?? 0) + Number(item.amount);
     return acc;
   }, {})).sort((a, b) => b[1] - a[1]);
-  const ledgerExpenseByCategory = Object.entries(monthLedgerTransactions.filter((item) => item.kind === "saida").reduce<Record<string, number>>((acc, item) => {
-    acc[item.category || "Outros"] = (acc[item.category || "Outros"] ?? 0) + item.amount;
+  const ledgerExpenseByCategory = Object.entries(monthLedgerTransactions.filter(isSpendingTransaction).reduce<Record<string, number>>((acc, item) => {
+    acc[item.category || "A classificar"] = (acc[item.category || "A classificar"] ?? 0) + item.amount;
     return acc;
   }, {})).sort((a, b) => b[1] - a[1]);
   const weeklyExpenseByCategory = Object.entries(sheetWeeklyExpenses.reduce<Record<string, number>>((acc, item) => {
-    acc[item.category || "Outros"] = (acc[item.category || "Outros"] ?? 0) + item.amount;
+    if (!/retirada|transferencia|reserva|investimento|equipamento/i.test(normalizeFinanceLabel(item.category))) {
+      acc[item.category || "A classificar"] = (acc[item.category || "A classificar"] ?? 0) + item.amount;
+    }
     return acc;
   }, {})).sort((a, b) => b[1] - a[1]);
   const expenseByCategory = sheetLedgerTableFound ? ledgerExpenseByCategory : sheetWeeklyExpenseTableFound ? weeklyExpenseByCategory : localExpenseByCategory;
   const largestExpense = expenseByCategory[0];
   const categoryExpenseTotal = sheetLedgerTableFound
-    ? ledgerExpense
+    ? ledgerSpending
     : sheetWeeklyExpenseTableFound
       ? (sheetWeeklyExpenseTotal ?? expenseByCategory.reduce((sum, [, amount]) => sum + amount, 0))
       : expense;
@@ -287,9 +306,12 @@ export function WorkspacePages(props: Props) {
   if (active === "Finanças") {
     const maxBar = Math.max(displayedExpense, displayedIncome, 1);
     return <section className="workspace-screen">
-      {topHeader("Visão consolidada da planilha financeira, com os registros manuais separados para não confundir os totais.", primaryAdd("Gasto: ", "Nova movimentação"))}
-      <div className="workspace-finance-hero"><div><span className="eyebrow">{sheetPfAvailable !== null ? "SALDO PF DISPONÍVEL" : hasSpreadsheetFinance ? "SALDO CALCULADO PELA PLANILHA" : "SALDO DOS REGISTROS MANUAIS"}</span><h2 className={displayedBalance < 0 ? "negative" : ""}>{fmtMoney(displayedBalance)}</h2><p>{sheetPfAvailable !== null ? "Valor livre para uso pessoal, conforme o Painel PF." : hasSpreadsheetFinance ? "Faturamento e gastos do mês conforme os indicadores da planilha." : "Este saldo considera apenas os lançamentos feitos diretamente na central. Conecte o painel financeiro para ver os totais consolidados."}</p><div className="workspace-finance-hero-foot"><span><ArrowDownRight size={13}/> {hasSpreadsheetFinance ? "Fonte: planilha financeira" : monthFinances.length + " lançamentos manuais"}</span><span><CalendarDays size={13}/> {new Intl.DateTimeFormat("pt-BR",{month:"long",year:"numeric"}).format(new Date())}</span></div></div><div className="workspace-finance-chart"><div><small>{sheetRevenue !== null ? "Faturamento" : "Entradas manuais"}</small><strong>{fmtMoney(displayedIncome)}</strong><span className="workspace-finance-bar income" style={{width:Math.max(5,displayedIncome/maxBar*100)+"%"}}/></div><div><small>{sheetMonthlyExpense !== null ? "Gastos do mês" : "Saídas manuais"}</small><strong>{fmtMoney(displayedExpense)}</strong><span className="workspace-finance-bar expense" style={{width:Math.max(5,displayedExpense/maxBar*100)+"%"}}/></div></div></div>
-      <div className="workspace-stat-grid three"><MiniStat label={sheetRevenue !== null ? "Faturamento do mês" : "Entradas do mês"} value={fmtMoney(displayedIncome)} detail={sheetRevenue !== null ? "Informado pela planilha financeira" : "Soma dos registros manuais deste mês"} tone="mint" icon={<TrendingUp size={16}/>} /><MiniStat label={sheetMonthlyExpense !== null ? "Gastos do mês" : "Saídas do mês"} value={fmtMoney(displayedExpense)} detail={sheetMonthlyExpense !== null ? "Total informado no painel financeiro" : "Soma das saídas manuais deste mês"} tone="rose" icon={<TrendingDown size={16}/>} /><MiniStat label={sheetAvailableToWithdraw !== null ? "Disponível para sacar" : sheetWeeklyExpenseTableFound ? "Maior categoria da semana" : "Maior categoria de gasto"} value={sheetAvailableToWithdraw !== null ? fmtMoney(sheetAvailableToWithdraw) : largestExpense?.[0] ?? "—"} detail={sheetAvailableToWithdraw !== null ? "Restante dentro do teto mensal de retiradas CPF" : largestExpense ? fmtMoney(largestExpense[1]) : "Sem gastos categorizados ainda"} tone="gold" icon={<Wallet size={16}/>} /></div>
+      {topHeader("Um resumo simples com fontes identificadas. Saldo bancário, faturamento, gastos e retiradas são coisas diferentes.", primaryAdd("Gasto: ", "Nova movimentação"))}
+      {sheetConnected && !sheetLedgerTableFound && <article className="workspace-finance-source-warning"><strong>Não consegui ler o livro-caixa completo.</strong><p>Os números manuais não representam a planilha inteira. Confira se a aba Lançamentos tem Data, Descrição, Valor, Tipo, Natureza e Categoria no intervalo salvo.</p><button className="secondary workspace-small-action" onClick={() => onOpenIntegrations?.()}>Revisar conexão <ArrowRight size={12}/></button></article>}
+      {sheetLedgerTableFound && sheetLedgerTransactions.length < 2 && <article className="workspace-finance-source-warning"><strong>A planilha foi lida, mas parece incompleta.</strong><p>Encontrei {sheetLedgerTransactions.length} lançamento(s) classificáveis. Os totais refletem somente esses registros; isso não confirma o saldo bancário nem um mês completo.</p></article>}
+      {sheetLedgerTableFound && sheetLedgerUnclassifiedCount > 0 && <article className="workspace-finance-source-warning"><strong>{sheetLedgerUnclassifiedCount} lançamento(s) precisam de classificação.</strong><p>Classifique a natureza como Profissional, Pessoal ou Mista. Enquanto isso, não conto esses valores como faturamento profissional confirmado.</p></article>}
+      <div className="workspace-finance-hero"><div><span className="eyebrow">{sheetPfAvailable !== null ? "SALDO PF DISPONÍVEL" : "SALDO PF NÃO INFORMADO"}</span><h2 className={sheetPfAvailable !== null ? (sheetPfAvailable < 0 ? "negative" : "") : "workspace-finance-unknown"}>{sheetPfAvailable !== null ? fmtMoney(sheetPfAvailable) : "—"}</h2><p>{sheetPfAvailable !== null ? "Saldo bancário pessoal informado no painel. Confira se está atualizado." : "Não vou substituir o saldo bancário por faturamento menos gastos. Preencha o saldo PF real na planilha para exibir esse número."}</p><div className="workspace-finance-hero-foot"><span><ArrowDownRight size={13}/> {sheetLedgerTableFound ? monthLedgerTransactions.length + " lançamentos da planilha no mês" : monthFinances.length + " lançamentos manuais"}</span><span><CalendarDays size={13}/> {new Intl.DateTimeFormat("pt-BR",{month:"long",year:"numeric"}).format(new Date())}</span></div></div><div className="workspace-finance-chart"><div><small>{sheetRevenue !== null || sheetLedgerTableFound ? "Faturamento profissional recebido" : "Entradas manuais"}</small><strong>{fmtMoney(displayedIncome)}</strong><span className="workspace-finance-bar income" style={{width:Math.max(5,displayedIncome/maxBar*100)+"%"}}/></div><div><small>{sheetMonthlyExpense !== null || sheetLedgerTableFound ? "Gastos classificados" : "Saídas manuais"}</small><strong>{fmtMoney(displayedExpense)}</strong><span className="workspace-finance-bar expense" style={{width:Math.max(5,displayedExpense/maxBar*100)+"%"}}/></div></div></div>
+      <div className="workspace-stat-grid three"><MiniStat label={sheetRevenue !== null ? "Faturamento do mês" : "Entradas do mês"} value={fmtMoney(displayedIncome)} detail={sheetRevenue !== null ? "Informado pela planilha financeira" : "Soma dos registros manuais deste mês"} tone="mint" icon={<TrendingUp size={16}/>} /><MiniStat label={sheetMonthlyExpense !== null ? "Gastos do mês" : "Saídas do mês"} value={fmtMoney(displayedExpense)} detail={sheetMonthlyExpense !== null ? "Total informado no painel financeiro" : "Soma das saídas manuais deste mês"} tone="rose" icon={<TrendingDown size={16}/>} /><MiniStat label={sheetAvailableToWithdraw !== null ? "Restante do teto planejado" : sheetWeeklyExpenseTableFound ? "Maior categoria da semana" : "Maior categoria de gasto"} value={sheetAvailableToWithdraw !== null ? fmtMoney(sheetAvailableToWithdraw) : largestExpense?.[0] ?? "—"} detail={sheetAvailableToWithdraw !== null ? "Limite de planejamento; não é saldo bancário" : largestExpense ? fmtMoney(largestExpense[1]) : "Sem gastos categorizados ainda"} tone="gold" icon={<Wallet size={16}/>} /></div>
       <article className="workspace-card workspace-sheet-finance"><div className="workspace-sheet-finance-head"><span><span className="workspace-sheet-symbol"><TrendingUp size={17}/></span><span><span className="eyebrow">PLANILHA FINANCEIRA CONECTADA</span><strong>Visão do seu MEI</strong><small>Indicadores lidos do Google Sheets, sem alterar a planilha.</small></span></span><button className="secondary workspace-small-action" onClick={() => onOpenIntegrations?.()}>{sheetConnected ? "Ver conexão" : "Conectar planilha"} <ArrowUpRight size={12}/></button></div>
         {sheetFinanceMetrics.length ? <div className="workspace-sheet-metrics">{sheetFinanceMetrics.map((metric) => <div key={metric.key}><small>{metric.label}</small><strong>{fmtMoney(metric.value)}</strong></div>)}</div> : <div className="workspace-sheet-empty"><p>{sheetConnected ? "A planilha abriu, mas nenhum dos indicadores esperados foi encontrado no intervalo salvo." : "Conecte sua planilha em Ajustes para acompanhar saldo PJ, faturamento e retiradas junto das movimentações registradas aqui."}</p><button onClick={() => onOpenIntegrations?.()}>{sheetConnected ? "Revisar intervalo da planilha" : "Configurar integração"} <ArrowRight size={12}/></button></div>}
         <div className="workspace-sheet-advice"><Sparkles size={14}/><p>{sheetFinanceAdvice || "Ao conectar a planilha, esta área mostrará sugestões baseadas nos seus indicadores reais."}</p></div>
@@ -298,19 +320,19 @@ export function WorkspacePages(props: Props) {
         <SectionHead
           eyebrow="SEMANA ATUAL"
           title="No que gastei nesta semana"
-          description="Despesas de segunda-feira até hoje, lidas da aba Painel PF — Visão Financeira."
+          description="Despesas do livro-caixa de segunda-feira até hoje. Retiradas, transferências e reservas ficam fora dos gastos."
           action={<div className="workspace-weekly-total"><small>Total da semana</small><strong>{sheetWeeklyExpenseTotal !== null ? fmtMoney(sheetWeeklyExpenseTotal) : "—"}</strong></div>}
         />
-        {!sheetDashboardAvailable ? (
+        {!sheetLedgerTableFound ? (
           <div className="workspace-sheet-empty">
-            <p>{sheetDashboardError || "Não encontrei a aba Painel PF — Visão Financeira. Confira o nome da aba na planilha conectada."}</p>
+            <p>{sheetDashboardError || "Ainda não consegui reconhecer o livro-caixa na aba Lançamentos. Revise o intervalo e os cabeçalhos em Ajustes."}</p>
             <button onClick={() => onOpenIntegrations?.()}>Ver conexão da planilha <ArrowRight size={12}/></button>
           </div>
         ) : !sheetWeeklyExpenseTableFound ? (
           <EmptyState
             icon={<CalendarDays size={22}/>}
-            title="Tabela semanal não encontrada"
-            text="Na aba Painel PF — Visão Financeira, use os cabeçalhos Data, Descrição, Categoria, Origem PF/PJ, Tipo de movimentação e Valor."
+            title="Sem tabela semanal reconhecida"
+            text="O app tenta montar esta lista a partir da aba Lançamentos. Precisa encontrar Data, Descrição, Valor, Tipo, Natureza e Categoria."
           />
         ) : sheetWeeklyExpenses.length ? (
           <div className="workspace-weekly-expense-list">
@@ -330,7 +352,7 @@ export function WorkspacePages(props: Props) {
           <EmptyState icon={<CalendarDays size={22}/>} title="Nenhum gasto registrado nesta semana" text="Quando a tabela semanal tiver despesas de segunda-feira até hoje, elas aparecem aqui."/>
         )}
       </article>
-      <section className="workspace-content-two"><article className="workspace-card workspace-expense-card"><SectionHead eyebrow={sheetLedgerTableFound ? "MÊS ATUAL · PLANILHA" : sheetWeeklyExpenseTableFound ? "SEMANA ATUAL" : "REGISTROS MANUAIS"} title={sheetLedgerTableFound ? "Distribuição dos gastos do mês" : sheetWeeklyExpenseTableFound ? "Categorias dos gastos da semana" : "Distribuição das saídas manuais"} description={sheetLedgerTableFound ? "Categoriza as despesas importadas do livro-caixa completo da planilha." : sheetWeeklyExpenseTableFound ? "Distribuição dos gastos importados da tabela semanal da planilha." : "Este gráfico representa somente os lançamentos feitos diretamente na central."}/>
+      <section className="workspace-content-two"><article className="workspace-card workspace-expense-card"><SectionHead eyebrow={sheetLedgerTableFound ? "MÊS ATUAL · PLANILHA" : sheetWeeklyExpenseTableFound ? "SEMANA ATUAL" : "REGISTROS MANUAIS"} title={sheetLedgerTableFound ? "Onde estão os gastos classificados" : sheetWeeklyExpenseTableFound ? "Categorias dos gastos da semana" : "Distribuição das saídas manuais"} description={sheetLedgerTableFound ? "Não inclui transferências, retiradas pessoais, reservas ou investimentos pontuais." : sheetWeeklyExpenseTableFound ? "Distribuição dos gastos da semana a partir da planilha." : "Este gráfico representa somente os lançamentos feitos diretamente na central."}/>
         {expenseDistribution.length ? <div className="workspace-expense-composition">
           <div className="workspace-expense-donut-wrap">
             <div className="workspace-expense-donut" role="img" aria-label={"Distribuição de " + fmtMoney(categoryExpenseTotal) + " em " + expenseByCategory.length + " categorias"} style={{background:expenseGradient}}>
