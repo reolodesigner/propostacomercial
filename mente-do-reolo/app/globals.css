@@ -3171,3 +3171,68 @@ input:focus, textarea:focus, select:focus { border-color: #9eaf93; outline-color
   .demo-banner > div { flex: 1 1 calc(100% - 80px); }
   .demo-banner > button { margin-left: auto; }
 }
+
+
+/* Finance: compact category distribution donut and readable ranking. */
+.workspace-expense-card { min-width: 0; }
+.workspace-expense-composition {
+  display: grid;
+  grid-template-columns: minmax(138px, .7fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 18px;
+  padding-top: 3px;
+}
+.workspace-expense-donut-wrap {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+.workspace-expense-donut {
+  position: relative;
+  display: grid;
+  width: clamp(132px, 15vw, 160px);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.workspace-expense-donut::before {
+  position: absolute;
+  inset: 14px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  content: "";
+}
+.workspace-expense-donut > div {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  max-width: 112px;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+.workspace-expense-donut small { color: var(--muted); font-size: 9px; }
+.workspace-expense-donut strong { color: var(--text); font-size: clamp(12px, 1.3vw, 16px); font-weight: 850; letter-spacing: -.045em; overflow-wrap: anywhere; }
+.workspace-expense-donut-wrap > p { margin: 0; color: var(--muted); font-size: 9px; text-align: center; }
+.workspace-expense-legend { display: flex; min-width: 0; flex-direction: column; }
+.workspace-expense-legend-item { min-width: 0; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.workspace-expense-legend-item:first-child { padding-top: 0; }
+.workspace-expense-legend-item:last-child { padding-bottom: 0; border-bottom: 0; }
+.workspace-expense-legend-top { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+.workspace-expense-legend-name { display: flex; min-width: 0; align-items: center; gap: 7px; }
+.workspace-expense-legend-name > i { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 3px; }
+.workspace-expense-legend-name strong { overflow: hidden; color: var(--text); font-size: 10px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-expense-legend-top > b { flex: 0 0 auto; color: var(--muted); font-size: 9px; font-weight: 750; }
+.workspace-expense-legend-track { height: 5px; margin: 6px 0 4px; overflow: hidden; border-radius: 999px; background: var(--line); }
+.workspace-expense-legend-track > i { display: block; height: 100%; min-width: 2px; border-radius: inherit; }
+.workspace-expense-legend-item > small { display: block; color: var(--muted); font-size: 9px; }
+@media (max-width: 520px) {
+  .workspace-expense-composition { grid-template-columns: minmax(0, 1fr); gap: 17px; }
+  .workspace-expense-donut { width: 150px; }
+  .workspace-expense-legend-item { padding: 10px 0; }
+}
