@@ -1336,7 +1336,9 @@ export default function Page() {
   const expenseLegend = categories.slice(0,4);
   const bookFallbackTitle = book?.title ?? "Nenhuma leitura por enquanto";
   const monthBudget = demoMode ? 5450 : null;
-  const sheetFinance = homeSheet?.rows ? summarizeSheetFinance(homeSheet.rows) : null;
+  const sheetFinance = homeSheet && (homeSheet.dashboardRows?.length || homeSheet.rows?.length)
+    ? summarizeSheetFinance(homeSheet.rows ?? [], homeSheet.dashboardRows ?? [])
+    : null;
   const agendaSource: HomeCalendarEvent[] = homeAgenda ?? mainEvents;
   const nowForAgenda = Date.now();
   const nextWeekEnd = nowForAgenda + 7 * 24 * 60 * 60 * 1000;
@@ -1349,18 +1351,34 @@ export default function Page() {
     .slice(0, 4);
   const sheetFinanceMetrics = sheetFinance ? [
     ...(sheetFinance.pfAvailable !== null ? [{ key: "pfAvailable", label: "Saldo PF disponível", value: sheetFinance.pfAvailable }] : []),
-  ].filter((item): item is { key: string; label: string; value: number } => item.value !== null) : [];
+    ...(sheetFinance.availableToWithdraw !== null ? [{ key: "availableToWithdraw", label: "Disponível para sacar do teto PF", value: sheetFinance.availableToWithdraw }] : []),
+    ...(sheetFinance.monthlyLimit !== null ? [{ key: "monthlyLimit", label: "Teto mensal orçado para retiradas CPF", value: sheetFinance.monthlyLimit }] : []),
+    ...(sheetFinance.withdrawals !== null ? [{ key: "withdrawals", label: "Retiradas CPF no mês", value: sheetFinance.withdrawals }] : []),
+    ...(sheetFinance.weeklyExpense !== null ? [{ key: "weeklyExpense", label: "Gastos totais da semana", value: sheetFinance.weeklyExpense }] : []),
+    ...(sheetFinance.monthlyExpense !== null ? [{ key: "monthlyExpense", label: "Gastos do mês", value: sheetFinance.monthlyExpense }] : []),
+    ...(sheetFinance.revenue !== null ? [{ key: "revenue", label: "Faturamento do mês", value: sheetFinance.revenue }] : []),
+  ] : [];
+  const homeFinanceMetrics = sheetFinance ? [
+    ...(sheetFinance.pfAvailable !== null ? [{ key: "pfAvailable", label: "Saldo PF disponível", value: sheetFinance.pfAvailable }] : []),
+    ...(sheetFinance.availableToWithdraw !== null ? [{ key: "availableToWithdraw", label: "Ainda pode sacar", value: sheetFinance.availableToWithdraw }] : []),
+    ...(sheetFinance.weeklyExpense !== null ? [{ key: "weeklyExpense", label: "Gastos da semana", value: sheetFinance.weeklyExpense }] : []),
+  ] : [];
+  const sheetWeeklyExpenses = sheetFinance?.weeklyExpenses ?? [];
+  const sheetWeeklyExpenseTotal = sheetFinance?.weeklyExpense ?? null;
+  const sheetWeeklyExpenseTableFound = sheetFinance?.weeklyExpenseTableFound ?? false;
+  const sheetDashboardAvailable = Boolean(homeSheet?.dashboardRows?.length);
   const sheetFinanceAdvice = (() => {
-    if (!sheetFinance) return "Assim que eu conseguir ler os indicadores da sua planilha, monto uma sugestão baseada nos números reais — sem chutar valores.";
-    const { pfAvailable, revenue, withdrawals, monthlyLimit } = sheetFinance;
+    if (!sheetFinance) return "Assim que eu conseguir ler os indicadores da planilha, monto uma sugestão baseada nos números reais — sem chutar valores.";
+    const { pfAvailable, revenue, withdrawals, monthlyLimit, availableToWithdraw } = sheetFinance;
     if (withdrawals !== null && monthlyLimit !== null) {
       const remaining = monthlyLimit - withdrawals;
-      if (remaining < 0) return "As retiradas para o CPF passaram " + moneyPrecise(Math.abs(remaining)) + " do teto definido na planilha. Vale segurar novas retiradas e revisar as contas pessoais até fechar o mês.";
-      return "Você registrou " + moneyPrecise(withdrawals) + " em retiradas para o CPF, de um teto de " + moneyPrecise(monthlyLimit) + ". Restam " + moneyPrecise(remaining) + " dentro do limite planejado. Como designer freelancer/MEI, preserve o caixa PJ para o DAS, ferramentas e custos dos projetos antes de fazer outra retirada.";
+      if (remaining < 0) return "As retiradas para o CPF passaram " + moneyPrecise(Math.abs(remaining)) + " do teto definido na planilha. O limite disponível é R$ 0,00; revise novas retiradas até fechar o mês.";
+      return "Você registrou " + moneyPrecise(withdrawals) + " em retiradas para o CPF, de um teto de " + moneyPrecise(monthlyLimit) + ". Restam " + moneyPrecise(availableToWithdraw ?? remaining) + " dentro do limite planejado. Preserve o caixa PJ para tributos, ferramentas e custos dos projetos.";
     }
-    if (revenue !== null) return "A planilha aponta " + moneyPrecise(revenue) + " de faturamento no mês. Como esse valor é bruto, separe primeiro DAS, ferramentas de trabalho e custos dos projetos; só depois defina quanto realmente pode virar pró-labore.";
+    if (availableToWithdraw !== null) return "A planilha informa " + moneyPrecise(availableToWithdraw) + " ainda disponível dentro do teto PF de retiradas.";
+    if (revenue !== null) return "A planilha aponta " + moneyPrecise(revenue) + " de faturamento no mês. Como esse valor é bruto, separe primeiro tributos, ferramentas de trabalho e custos dos projetos.";
     if (pfAvailable !== null) return "Este é o valor disponível para uso pessoal, conforme o indicador de saldo PF da sua planilha.";
-    return "Não encontrei um indicador explícito de saldo PF disponível na planilha. Confira o nome do campo em Ajustes para evitar mostrar um saldo incorreto.";
+    return homeSheet?.dashboardError || "Não encontrei um indicador explícito de saldo PF disponível. Confira os nomes dos indicadores na aba Painel PF — Visão Financeira.";
   })();
 
   return (
