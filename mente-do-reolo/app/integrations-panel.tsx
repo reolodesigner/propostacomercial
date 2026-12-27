@@ -29,7 +29,7 @@ export function IntegrationsPanel() {
   const [googleMessage, setGoogleMessage] = useState("");
   const [googleError, setGoogleError] = useState("");
   const [sheetUrl, setSheetUrl] = useState("");
-  const [sheetRange, setSheetRange] = useState("Lançamentos!A1:Z10");
+  const [sheetRange, setSheetRange] = useState("'Lançamentos'!A1:O2000");
   const [sheetPreview, setSheetPreview] = useState<SheetPreview | null>(null);
   const [gmailItems, setGmailItems] = useState<GmailPreviewItem[]>([]);
   const [gmailLoaded, setGmailLoaded] = useState(false);
@@ -145,8 +145,9 @@ export function IntegrationsPanel() {
       const preview = await response.json() as SheetPreview;
       if (!response.ok) throw new Error(preview.error || "Não consegui ler essa planilha.");
       setSheetPreview(preview);
-      setGoogleMessage("Planilha encontrada. Por enquanto, só conferi uma prévia; nenhum valor foi importado ou alterado.");
-      setGoogle((current) => ({ ...current, spreadsheetId: sheetUrl, spreadsheetRange: sheetRange }));
+      setGoogleMessage("Planilha conferida. O app lê a aba Lançamentos completa e a aba Painel PF separadamente; nenhum lançamento foi alterado.");
+      setSheetRange(preview.range || "'Lançamentos'!A1:O2000");
+      setGoogle((current) => ({ ...current, spreadsheetId: sheetUrl, spreadsheetRange: preview.range || "'Lançamentos'!A1:O2000" }));
     } catch (error) {
       setGoogleError(error instanceof Error ? error.message : "Não consegui testar a planilha.");
     } finally {
@@ -320,8 +321,8 @@ export function IntegrationsPanel() {
                 <input type="url" value={sheetUrl} onChange={(event) => setSheetUrl(event.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." required />
               </label>
               <label className="integration-field">
-                <span>Nome da aba e intervalo principal</span>
-                <input value={sheetRange} onChange={(event) => setSheetRange(event.target.value)} placeholder="Lançamentos!A1:Z10" required />
+                <span>Aba e intervalo principal dos lançamentos</span>
+                <input value={sheetRange} onChange={(event) => setSheetRange(event.target.value)} placeholder="'Lançamentos'!A1:O2000" required />
               </label>
               <p className="integration-help">Além deste intervalo, a Mente do Reolo lê automaticamente a aba “Painel PF — Visão Financeira” para mostrar saldo pessoal, limite de retirada e gastos da semana.</p>
               <button className="primary integration-button" type="submit" disabled={sheetBusy}>{sheetBusy ? "Conferindo planilha…" : "Salvar e testar a planilha"}</button>
