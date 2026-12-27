@@ -1293,25 +1293,6 @@ export default function Page() {
           onResolveTask={resolveReminderTask}
           onResolveProject={resolveReminderProject}
         />
-        <MonthlyRecap
-          active={active}
-          tasks={tasks}
-          habits={habits}
-          habitLogs={habitLogs}
-          finances={finances}
-          journal={journal}
-          studies={studies}
-          projects={projects}
-          workouts={workouts}
-          nutritionLogs={nutritionLogs}
-          mediaItems={mediaItems}
-          events={events}
-          googleEvents={homeAgenda ?? []}
-          goals={goals}
-          checkins={checkinHistory}
-          loading={loadingData}
-          onNavigate={setActive}
-        />
 
         {active==="Início" ? <>
           <section className="home-customize-bar">
@@ -1606,6 +1587,29 @@ export default function Page() {
             </div>
             <div className="module-bottom-actions"><button className="secondary" onClick={()=>openComposer()}>Captura rápida</button><span>{loadingData?"Atualizando…":demoMode?"modo demonstração":user?.email??"local"}</span></div>
           </section>
+        )}
+
+        {active !== "Início" && (
+          <MonthlyRecap
+            key={active}
+            active={active}
+            tasks={tasks}
+            habits={habits}
+            habitLogs={habitLogs}
+            finances={finances}
+            journal={journal}
+            studies={studies}
+            projects={projects}
+            workouts={workouts}
+            nutritionLogs={nutritionLogs}
+            mediaItems={mediaItems}
+            events={events}
+            googleEvents={homeAgenda ?? []}
+            goals={goals}
+            checkins={checkinHistory}
+            loading={loadingData}
+            onNavigate={setActive}
+          />
         )}
       </main>
 
