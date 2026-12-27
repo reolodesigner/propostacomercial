@@ -48,7 +48,7 @@ type HomeSheetData = {
 };
 type HomeCalendarEvent = { id: string | number; title: string; starts_at: string; ends_at?: string | null; location?: string; url?: string; category?: string };
 type SheetWeeklyExpense = { date: string; description: string; category: string; origin: string; type: string; amount: number };
-type SheetLedgerTransaction = { id: string; title: string; kind: "entrada" | "saida"; category: string; amount: number; occurred_on: string; origin: string; type: string };
+type SheetLedgerTransaction = { id: string; title: string; kind: "entrada" | "saida"; category: string; amount: number; occurred_on: string; origin: string; destination: string; type: string; nature: string; meiConfirmed: string };
 type SheetFinanceSummary = {
   pfAvailable: number | null;
   revenue: number | null;
@@ -269,21 +269,19 @@ const parseBRL = (value: string): number | null => {
 };
 
 const findSheetMoney = (rows: string[][], labelPattern: RegExp): number | null => {
-  for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
-    const row = rows[rowIndex] || [];
+  for (const row of rows) {
     for (let colIndex = 0; colIndex < row.length; colIndex++) {
-      const cell = String(row[colIndex] || "");
-      if (!labelPattern.test(cell)) continue;
-      const ownValue = parseBRL(cell);
-      if (ownValue !== null) return ownValue;
-      for (let nextCol = colIndex + 1; nextCol < row.length; nextCol++) {
-        const adjacentValue = parseBRL(String(row[nextCol] || ""));
-        if (adjacentValue !== null) return adjacentValue;
+      const label = String(row[colIndex] || "").trim();
+      if (!label || !labelPattern.test(normalizeSheetText(label))) continue;
+      // A KPI is valid only when it has an explicit currency in its label or a numeric value
+      // in the immediately adjacent cell. Never search down into unrelated rows.
+      if (/R\$/i.test(label)) {
+        const inline = parseBRL(label);
+        if (inline !== null) return inline;
       }
-      for (let offset = 1; offset <= 3; offset++) {
-        const belowValue = parseBRL(String(rows[rowIndex + offset]?.[colIndex] || ""));
-        if (belowValue !== null) return belowValue;
-      }
+      const adjacent = String(row[colIndex + 1] || "").trim();
+      if (!adjacent) return null;
+      return parseBRL(adjacent);
     }
   }
   return null;
@@ -357,18 +355,23 @@ const extractWeeklyExpenses = (rows: string[][]): { expenses: SheetWeeklyExpense
 
 const extractSheetLedger = (rows: string[][]): { transactions: SheetLedgerTransaction[]; tableFound: boolean } => {
   let headerIndex = -1;
-  let columns = { date: -1, description: -1, category: -1, origin: -1, type: -1, amount: -1 };
+  let columns = { date: -1, description: -1, category: -1, origin: -1, destination: -1, nature: -1, type: -1, amount: -1, meiConfirmed: -1 };
   for (let index = 0; index < rows.length; index++) {
     const header = (rows[index] || []).map((value) => normalizeSheetText(String(value || "")));
     const candidate = {
       date: header.findIndex((value) => /^(data|data da movimentacao|data do lancamento|data do gasto|dia)$/.test(value)),
       description: header.findIndex((value) => /^(descricao|descricao da movimentacao|descricao do lancamento|descricao do gasto|lancamento|historico|titulo|gasto)$/.test(value)),
       category: header.findIndex((value) => /^categoria$/.test(value)),
-      origin: header.findIndex((value) => /origem|conta|pf\/pj/.test(value)),
-      type: header.findIndex((value) => /tipo de movimentacao|tipo de movimento|^tipo$|movimentacao/.test(value)),
+      origin: header.findIndex((value) => /^conta de origem$|^origem$|conta de origem|origem da movimentacao/.test(value)),
+      destination: header.findIndex((value) => /^conta de destino$|^destino$|conta de destino|destino da movimentacao/.test(value)),
+      nature: header.findIndex((value) => /^natureza$/.test(value)),
+      type: header.findIndex((value) => /^(tipo|tipo de movimentacao|tipo de movimento|movimentacao)$/.test(value)),
       amount: header.findIndex((value) => /^(valor|valor da movimentacao|valor do lancamento|valor do gasto|total)$/.test(value)),
+      meiConfirmed: header.findIndex((value) => /receita bruta mei/.test(value)),
     };
-    if (candidate.date >= 0 && candidate.description >= 0 && candidate.amount >= 0) {
+    // Require the actual ledger schema; a generic dashboard table must never masquerade as transactions.
+    if (candidate.date >= 0 && candidate.description >= 0 && candidate.category >= 0 &&
+        candidate.type >= 0 && candidate.nature >= 0 && candidate.amount >= 0) {
       headerIndex = index;
       columns = candidate;
       break;
@@ -380,41 +383,49 @@ const extractSheetLedger = (rows: string[][]): { transactions: SheetLedgerTransa
   for (const [index, row] of rows.slice(headerIndex + 1).entries()) {
     const date = parseSheetDate(String(row[columns.date] || ""));
     const title = String(row[columns.description] || "").trim();
-    const category = columns.category >= 0 ? String(row[columns.category] || "Outros").trim() || "Outros" : "Outros";
+    const category = String(row[columns.category] || "A classificar").trim() || "A classificar";
     const origin = columns.origin >= 0 ? String(row[columns.origin] || "").trim() : "";
-    const type = columns.type >= 0 ? String(row[columns.type] || "").trim() : "";
+    const destination = columns.destination >= 0 ? String(row[columns.destination] || "").trim() : "";
+    const type = String(row[columns.type] || "").trim();
+    const nature = String(row[columns.nature] || "A classificar").trim() || "A classificar";
+    const meiConfirmed = columns.meiConfirmed >= 0 ? String(row[columns.meiConfirmed] || "").trim() : "";
     const amountRaw = parseBRL(String(row[columns.amount] || ""));
     if (!date || !title || amountRaw === null || amountRaw === 0) continue;
     const normalizedType = normalizeSheetText(type);
-    const rowText = normalizeSheetText([type, title, category].join(" "));
-    if (/transferencia|movimentacao interna|entre contas/.test(rowText)) continue;
+    const normalizedCategory = normalizeSheetText(category);
+    const normalizedNature = normalizeSheetText(nature);
+    if (/transferencia|movimentacao interna|entre contas/.test(normalizedType) ||
+        /transferencia entre contas|transferencia entre contas proprias/.test(normalizedCategory)) continue;
     let kind: "entrada" | "saida" | null = null;
-    if (/entrada|receita|recebimento|credito|faturamento|venda|deposito recebido/.test(rowText)) kind = "entrada";
-    else if (/saida|despesa|gasto|compra|pagamento|debito|cartao|retirada/.test(rowText)) kind = "saida";
+    if (/^(entrada|receita|recebimento|credito|rendimento|estorno|reembolso)/.test(normalizedType)) kind = "entrada";
+    else if (/^(saida|despesa|gasto|compra|pagamento|debito)/.test(normalizedType)) kind = "saida";
     else if (amountRaw < 0) kind = "saida";
     if (!kind) continue;
-    // Normaliza o sinal e remove duplicatas exatas da mesma linha de planilha.
+    // A retirada PF is a cash movement, not an operating expense or business revenue.
+    if (/retirada pj cpf|retirada para cpf/.test(normalizedCategory) && kind === "entrada") continue;
     const amount = Math.abs(amountRaw);
-    const key = [date, normalizeSheetText(title), normalizeSheetText(category), normalizeSheetText(origin), normalizedType, amount.toFixed(2)].join("|");
+    const key = [date, normalizeSheetText(title), normalizedCategory, normalizeSheetText(origin), normalizeSheetText(destination), normalizedType, normalizedNature, amount.toFixed(2)].join("|");
     if (seen.has(key)) continue;
     seen.add(key);
-    transactions.push({ id: date + "-" + index + "-" + key, title, kind, category, amount, occurred_on: date, origin, type });
+    transactions.push({
+      id: date + "-" + index + "-" + key,
+      title, kind, category, amount, occurred_on: date, origin, destination, type, nature, meiConfirmed,
+    });
   }
   transactions.sort((a, b) => b.occurred_on.localeCompare(a.occurred_on));
   return { transactions, tableFound: true };
 };
 
-const summarizeSheetFinance = (rows: string[][], dashboardRows: string[][]): SheetFinanceSummary => {
-  const fromEither = (pattern: RegExp) => findSheetMoney(dashboardRows, pattern) ?? findSheetMoney(rows, pattern);
-  const pfAvailable = fromEither(/saldo\s*(?:dispon[ií]vel\s*)?PF|PF\s*(?:dispon[ií]vel|livre)|dispon[ií]vel\s*(?:para\s*)?pessoal|saldo pessoal/i);
-  const revenue = fromEither(/faturamento.*m[eê]s|receita bruta/i);
-  const withdrawals = fromEither(/retiradas?\s*CPF|retirada.*pessoal|pr[oó]-labore/i);
-  const monthlyLimit = fromEither(/teto mensal or[cç]ado|limite mensal.*retirada/i);
-  const explicitAvailable = fromEither(/dispon[ií]vel para sacar do teto PF|dispon[ií]vel.*sacar.*teto/i);
+const summarizeSheetFinance = (dashboardRows: string[][]): SheetFinanceSummary => {
+  const pfAvailable = findSheetMoney(dashboardRows, /^(saldo pf disponivel|saldo pf atual|saldo pessoal disponivel)$/);
+  const revenue = findSheetMoney(dashboardRows, /^(faturamento profissional recebido|faturamento do mes|receita profissional recebida|receita bruta mei confirmada|faturamento profissional)$/);
+  const withdrawals = findSheetMoney(dashboardRows, /^(retiradas pj.*cpf registradas no mes|retiradas cpf no mes|retiradas para cpf no mes|retiradas pj.*cpf)$/);
+  const monthlyLimit = findSheetMoney(dashboardRows, /^(teto mensal planejado para retirada pj.*cpf|teto mensal orcado para retiradas cpf|teto de retirada mensal|retirada planejada)$/);
+  const explicitAvailable = findSheetMoney(dashboardRows, /^(restante do teto planejado|restante do teto de retirada|disponivel para sacar do teto pf)$/);
   const weekly = extractWeeklyExpenses(dashboardRows);
   const weeklyFromRows = weekly.tableFound ? weekly.expenses.reduce((sum, item) => sum + item.amount, 0) : null;
-  const weeklyExpense = findSheetMoney(dashboardRows, /gastos totais da semana/i) ?? weeklyFromRows;
-  const monthlyExpense = fromEither(/gastos do m[eê]s|despesas do m[eê]s/i);
+  const weeklyExpense = findSheetMoney(dashboardRows, /^(gastos totais da semana|total de gastos da semana)$/) ?? weeklyFromRows;
+  const monthlyExpense = findSheetMoney(dashboardRows, /^(gastos do mes|despesas do mes|despesas totais do mes|saidas de caixa do mes)$/);
   const availableToWithdraw = explicitAvailable !== null
     ? Math.max(0, explicitAvailable)
     : monthlyLimit !== null && withdrawals !== null
