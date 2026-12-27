@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, BookOpen, CalendarDays, Compass,
+  Activity, BookOpen, CalendarDays, ChevronDown, Compass,
   Dumbbell, Film, Heart, House, Lightbulb, ListTodo, NotebookPen, Sparkles, Target, Utensils, Wallet,
 } from "lucide-react";
 import styles from "./monthly-recap.module.css";
@@ -336,6 +336,8 @@ function buildRecap(active: string, month: string, data: Omit<Props, "active" | 
 export function MonthlyRecap(props: Props) {
   const options = useMemo(() => monthOptions(), []);
   const [selectedMonth, setSelectedMonth] = useState(options[0]?.value ?? monthPart(new Date()));
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => setExpanded(false), [props.active]);
   const scope = scopeCopy[props.active];
   if (!scope || props.active === "Ajustes" || props.active === "Busca") return null;
   const Icon = scope.icon;
@@ -360,52 +362,59 @@ export function MonthlyRecap(props: Props) {
   const recap = buildRecap(props.active, selectedMonth, data);
 
   return (
-    <section className={styles.root} aria-label={"Recap mensal de " + scope.title}>
-      <div className={styles.head}>
-        <div className={styles.mark}><Icon size={18}/></div>
-        <div className={styles.headingCopy}>
-          <span className={styles.eyebrow}>RECAP MENSAL · {scope.title.toLocaleUpperCase("pt-BR")}</span>
-          <h2>Seu mês, sem enrolação.</h2>
-          <p>{scope.description}</p>
-        </div>
-        <label className={styles.monthPicker}>
-          <span>Mês</span>
-          <select value={selectedMonth} onChange={(event) => setSelectedMonth(event.target.value)} aria-label="Selecionar mês do recap">
-            {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
-      </div>
-
-      <div className={styles.metrics}>
-        {recap.metrics.map((metric, index) => (
-          <article className={styles.metric} key={metric.label}>
-            <span className={styles.metricIndex}>0{index + 1}</span>
-            <span className={styles.metricLabel}>{metric.label}</span>
-            <strong>{metric.value}</strong>
-            <small>{metric.detail}</small>
-          </article>
-        ))}
-      </div>
-
-      <div className={styles.focusArea}>
-        <div className={styles.focusHeading}>
-          <span className={styles.focusIcon}><Lightbulb size={15}/></span>
-          <div><strong>O que vale ajustar</strong><small>Focos práticos para o próximo ciclo</small></div>
-        </div>
-        {props.loading ? (
-          <p className={styles.emptyHint}>Sincronizando registros para montar seu recap…</p>
-        ) : (
-          <div className={styles.focusList}>
-            {recap.focuses.map((focus, index) => (
-              <article className={styles.focus} key={focus.title}>
-                <span className={styles.focusNumber}>{index + 1}</span>
-                <div><strong>{focus.title}</strong><p>{focus.detail}</p></div>
+    <section className={styles.root} aria-label={"Revisão mensal de " + scope.title}>
+      <button className={styles.toggle} type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>
+        <span className={styles.toggleMark}><Icon size={16}/></span>
+        <span className={styles.toggleCopy}>
+          <span className={styles.eyebrow}>REVISÃO MENSAL · {scope.title.toLocaleUpperCase("pt-BR")}</span>
+          <strong>Fechamento do mês</strong>
+          <small>Reveja o período e escolha um foco para o próximo mês.</small>
+        </span>
+        <span className={styles.toggleAction}>{expanded ? "Ocultar" : "Ver recap"}<ChevronDown size={15} className={expanded ? styles.chevronOpen : ""}/></span>
+      </button>
+      {expanded && (
+        <div className={styles.details}>
+          <div className={styles.head}>
+            <div className={styles.headingCopy}>
+              <h2>Como foi seu mês?</h2>
+              <p>{scope.description} Reveja também os cinco meses anteriores.</p>
+            </div>
+            <label className={styles.monthPicker}>
+              <span>Período</span>
+              <select value={selectedMonth} onChange={(event) => setSelectedMonth(event.target.value)} aria-label="Selecionar mês da revisão">
+                {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className={styles.metrics}>
+            {recap.metrics.map((metric, index) => (
+              <article className={styles.metric} key={metric.label}>
+                <span className={styles.metricIndex}>0{index + 1}</span>
+                <span className={styles.metricLabel}>{metric.label}</span>
+                <strong>{metric.value}</strong>
+                <small>{metric.detail}</small>
               </article>
             ))}
           </div>
-        )}
-      </div>
-      <footer className={styles.note}><Sparkles size={13}/><span>{props.loading ? "As informações aparecem assim que os dados terminarem de sincronizar." : recap.note}</span></footer>
+          <div className={styles.focusArea}>
+            <div className={styles.focusHeading}>
+              <span className={styles.focusIcon}><Lightbulb size={15}/></span>
+              <div><strong>O que vale ajustar</strong><small>Focos práticos para o próximo ciclo</small></div>
+            </div>
+            {props.loading ? <p className={styles.emptyHint}>Sincronizando registros para montar sua revisão…</p> : (
+              <div className={styles.focusList}>
+                {recap.focuses.map((focus, index) => (
+                  <article className={styles.focus} key={focus.title}>
+                    <span className={styles.focusNumber}>{index + 1}</span>
+                    <div><strong>{focus.title}</strong><p>{focus.detail}</p></div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+          <footer className={styles.note}><Sparkles size={13}/><span>{props.loading ? "As informações aparecem assim que os dados terminarem de sincronizar." : recap.note}</span></footer>
+        </div>
+      )}
     </section>
   );
 }
