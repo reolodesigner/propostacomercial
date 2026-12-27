@@ -354,9 +354,9 @@ const extractWeeklyExpenses = (rows: string[][]): { expenses: SheetWeeklyExpense
 
 const summarizeSheetFinance = (rows: string[][], dashboardRows: string[][]): SheetFinanceSummary => {
   const sourceRows = dashboardRows.length ? dashboardRows : rows;
-  const pfAvailable = findSheetMoney(sourceRows, /saldo\\s*(?:dispon[ií]vel\\s*)?PF|PF\\s*(?:dispon[ií]vel|livre)|dispon[ií]vel\\s*(?:para\\s*)?pessoal|saldo pessoal/i);
+  const pfAvailable = findSheetMoney(sourceRows, /saldo\s*(?:dispon[ií]vel\s*)?PF|PF\s*(?:dispon[ií]vel|livre)|dispon[ií]vel\s*(?:para\s*)?pessoal|saldo pessoal/i);
   const revenue = findSheetMoney(sourceRows, /faturamento.*m[eê]s|receita bruta/i);
-  const withdrawals = findSheetMoney(sourceRows, /retiradas?\\s*CPF|retirada.*pessoal|pr[oó]-labore/i);
+  const withdrawals = findSheetMoney(sourceRows, /retiradas?\s*CPF|retirada.*pessoal|pr[oó]-labore/i);
   const monthlyLimit = findSheetMoney(sourceRows, /teto mensal or[cç]ado|limite mensal.*retirada/i);
   const explicitAvailable = findSheetMoney(sourceRows, /dispon[ií]vel para sacar do teto PF|dispon[ií]vel.*sacar.*teto/i);
   const weekly = extractWeeklyExpenses(dashboardRows);
