@@ -135,12 +135,28 @@ export function WorkspacePages(props: Props) {
   const monthFinances = finances.filter((item) => item.occurred_on.slice(0, 7) === month);
   const income = monthFinances.filter((item) => item.kind === "entrada").reduce((sum, item) => sum + Number(item.amount), 0);
   const expense = monthFinances.filter((item) => item.kind === "saida").reduce((sum, item) => sum + Number(item.amount), 0);
-  const expenseByCategory = Object.entries(monthFinances.filter((item) => item.kind === "saida").reduce<Record<string, number>>((acc, item) => {
+  const sheetMetric = (key: string): number | null => sheetFinanceMetrics.find((metric) => metric.key === key)?.value ?? null;
+  const sheetPfAvailable = sheetMetric("pfAvailable");
+  const sheetRevenue = sheetMetric("revenue");
+  const sheetMonthlyExpense = sheetMetric("monthlyExpense");
+  const sheetAvailableToWithdraw = sheetMetric("availableToWithdraw");
+  const displayedIncome = sheetRevenue ?? income;
+  const displayedExpense = sheetMonthlyExpense ?? expense;
+  const displayedBalance = sheetPfAvailable ?? (displayedIncome - displayedExpense);
+  const hasSpreadsheetFinance = sheetPfAvailable !== null || sheetRevenue !== null || sheetMonthlyExpense !== null;
+  const localExpenseByCategory = Object.entries(monthFinances.filter((item) => item.kind === "saida").reduce<Record<string, number>>((acc, item) => {
     acc[item.category || "Outros"] = (acc[item.category || "Outros"] ?? 0) + Number(item.amount);
     return acc;
   }, {})).sort((a, b) => b[1] - a[1]);
+  const weeklyExpenseByCategory = Object.entries(sheetWeeklyExpenses.reduce<Record<string, number>>((acc, item) => {
+    acc[item.category || "Outros"] = (acc[item.category || "Outros"] ?? 0) + item.amount;
+    return acc;
+  }, {})).sort((a, b) => b[1] - a[1]);
+  const expenseByCategory = sheetWeeklyExpenseTableFound ? weeklyExpenseByCategory : localExpenseByCategory;
   const largestExpense = expenseByCategory[0];
-  const maxExpenseCategory = Math.max(1, ...expenseByCategory.map((item) => item[1]));
+  const categoryExpenseTotal = sheetWeeklyExpenseTableFound
+    ? (sheetWeeklyExpenseTotal ?? expenseByCategory.reduce((sum, [, amount]) => sum + amount, 0))
+    : expense;
   const expenseChartPalette = ["#D98465", "#7FA58A", "#7E9EC3", "#C3A15B", "#A092C7"];
   const remainingExpense = expenseByCategory.slice(4).reduce((sum, [, amount]) => sum + amount, 0);
   const expenseDistribution: Array<[string, number]> = [
@@ -152,7 +168,7 @@ export function WorkspacePages(props: Props) {
         let cursor = 0;
         const stops = expenseDistribution.map(([, amount], index) => {
           const start = cursor;
-          cursor += (amount / Math.max(expense, 1)) * 100;
+          cursor += (amount / Math.max(categoryExpenseTotal, 1)) * 100;
           return expenseChartPalette[index % expenseChartPalette.length] + " " + start.toFixed(2) + "% " + cursor.toFixed(2) + "%";
         });
         return "conic-gradient(" + stops.join(", ") + ")";
@@ -256,12 +272,11 @@ export function WorkspacePages(props: Props) {
   }
 
   if (active === "Finanças") {
-    const actualBalance = income - expense;
-    const maxBar = Math.max(expense, income, 1);
+    const maxBar = Math.max(displayedExpense, displayedIncome, 1);
     return <section className="workspace-screen">
-      {topHeader("Entenda o fluxo do mês e decida com base no que realmente foi registrado.", primaryAdd("Gasto: ", "Nova movimentação"))}
-      <div className="workspace-finance-hero"><div><span className="eyebrow">SALDO REGISTRADO NO MÊS</span><h2 className={actualBalance < 0 ? "negative" : ""}>{fmtMoney(actualBalance)}</h2><p>Entradas menos saídas cadastradas na central.</p><div className="workspace-finance-hero-foot"><span><ArrowDownRight size={13}/> {monthFinances.length} lançamentos</span><span><CalendarDays size={13}/> {new Intl.DateTimeFormat("pt-BR",{month:"long",year:"numeric"}).format(new Date())}</span></div></div><div className="workspace-finance-chart"><div><small>Entradas</small><strong>{fmtMoney(income)}</strong><span className="workspace-finance-bar income" style={{width:Math.max(5,income/maxBar*100)+"%"}}/></div><div><small>Saídas</small><strong>{fmtMoney(expense)}</strong><span className="workspace-finance-bar expense" style={{width:Math.max(5,expense/maxBar*100)+"%"}}/></div></div></div>
-      <div className="workspace-stat-grid three"><MiniStat label="Entradas do mês" value={fmtMoney(income)} detail="Receitas registradas na central" tone="mint" icon={<TrendingUp size={16}/>} /><MiniStat label="Saídas do mês" value={fmtMoney(expense)} detail="Despesas registradas na central" tone="rose" icon={<TrendingDown size={16}/>} /><MiniStat label="Maior categoria de gasto" value={largestExpense?.[0] ?? "—"} detail={largestExpense ? fmtMoney(largestExpense[1]) : "Sem gastos registrados"} tone="gold" icon={<Wallet size={16}/>} /></div>
+      {topHeader("Visão consolidada da planilha financeira, com os registros manuais separados para não confundir os totais.", primaryAdd("Gasto: ", "Nova movimentação"))}
+      <div className="workspace-finance-hero"><div><span className="eyebrow">{sheetPfAvailable !== null ? "SALDO PF DISPONÍVEL" : hasSpreadsheetFinance ? "SALDO CALCULADO PELA PLANILHA" : "SALDO DOS REGISTROS MANUAIS"}</span><h2 className={displayedBalance < 0 ? "negative" : ""}>{fmtMoney(displayedBalance)}</h2><p>{sheetPfAvailable !== null ? "Valor livre para uso pessoal, conforme o Painel PF." : hasSpreadsheetFinance ? "Faturamento e gastos do mês conforme os indicadores da planilha." : "Este saldo considera apenas os lançamentos feitos diretamente na central. Conecte o painel financeiro para ver os totais consolidados."}</p><div className="workspace-finance-hero-foot"><span><ArrowDownRight size={13}/> {hasSpreadsheetFinance ? "Fonte: planilha financeira" : monthFinances.length + " lançamentos manuais"}</span><span><CalendarDays size={13}/> {new Intl.DateTimeFormat("pt-BR",{month:"long",year:"numeric"}).format(new Date())}</span></div></div><div className="workspace-finance-chart"><div><small>{sheetRevenue !== null ? "Faturamento" : "Entradas manuais"}</small><strong>{fmtMoney(displayedIncome)}</strong><span className="workspace-finance-bar income" style={{width:Math.max(5,displayedIncome/maxBar*100)+"%"}}/></div><div><small>{sheetMonthlyExpense !== null ? "Gastos do mês" : "Saídas manuais"}</small><strong>{fmtMoney(displayedExpense)}</strong><span className="workspace-finance-bar expense" style={{width:Math.max(5,displayedExpense/maxBar*100)+"%"}}/></div></div></div>
+      <div className="workspace-stat-grid three"><MiniStat label={sheetRevenue !== null ? "Faturamento do mês" : "Entradas do mês"} value={fmtMoney(displayedIncome)} detail={sheetRevenue !== null ? "Informado pela planilha financeira" : "Soma dos registros manuais deste mês"} tone="mint" icon={<TrendingUp size={16}/>} /><MiniStat label={sheetMonthlyExpense !== null ? "Gastos do mês" : "Saídas do mês"} value={fmtMoney(displayedExpense)} detail={sheetMonthlyExpense !== null ? "Total informado no painel financeiro" : "Soma das saídas manuais deste mês"} tone="rose" icon={<TrendingDown size={16}/>} /><MiniStat label={sheetAvailableToWithdraw !== null ? "Disponível para sacar" : sheetWeeklyExpenseTableFound ? "Maior categoria da semana" : "Maior categoria de gasto"} value={sheetAvailableToWithdraw !== null ? fmtMoney(sheetAvailableToWithdraw) : largestExpense?.[0] ?? "—"} detail={sheetAvailableToWithdraw !== null ? "Restante dentro do teto mensal de retiradas CPF" : largestExpense ? fmtMoney(largestExpense[1]) : "Sem gastos categorizados ainda"} tone="gold" icon={<Wallet size={16}/>} /></div>
       <article className="workspace-card workspace-sheet-finance"><div className="workspace-sheet-finance-head"><span><span className="workspace-sheet-symbol"><TrendingUp size={17}/></span><span><span className="eyebrow">PLANILHA FINANCEIRA CONECTADA</span><strong>Visão do seu MEI</strong><small>Indicadores lidos do Google Sheets, sem alterar a planilha.</small></span></span><button className="secondary workspace-small-action" onClick={() => onOpenIntegrations?.()}>{sheetConnected ? "Ver conexão" : "Conectar planilha"} <ArrowUpRight size={12}/></button></div>
         {sheetFinanceMetrics.length ? <div className="workspace-sheet-metrics">{sheetFinanceMetrics.map((metric) => <div key={metric.key}><small>{metric.label}</small><strong>{fmtMoney(metric.value)}</strong></div>)}</div> : <div className="workspace-sheet-empty"><p>{sheetConnected ? "A planilha abriu, mas nenhum dos indicadores esperados foi encontrado no intervalo salvo." : "Conecte sua planilha em Ajustes para acompanhar saldo PJ, faturamento e retiradas junto das movimentações registradas aqui."}</p><button onClick={() => onOpenIntegrations?.()}>{sheetConnected ? "Revisar intervalo da planilha" : "Configurar integração"} <ArrowRight size={12}/></button></div>}
         <div className="workspace-sheet-advice"><Sparkles size={14}/><p>{sheetFinanceAdvice || "Ao conectar a planilha, esta área mostrará sugestões baseadas nos seus indicadores reais."}</p></div>
@@ -302,28 +317,28 @@ export function WorkspacePages(props: Props) {
           <EmptyState icon={<CalendarDays size={22}/>} title="Nenhum gasto registrado nesta semana" text="Quando a tabela semanal tiver despesas de segunda-feira até hoje, elas aparecem aqui."/>
         )}
       </article>
-      <section className="workspace-content-two"><article className="workspace-card workspace-expense-card"><SectionHead eyebrow="PARA ONDE VAI" title="Distribuição dos gastos" description="Visualize como as saídas registradas neste mês se dividem por categoria."/>
+      <section className="workspace-content-two"><article className="workspace-card workspace-expense-card"><SectionHead eyebrow={sheetWeeklyExpenseTableFound ? "SEMANA ATUAL" : "REGISTROS MANUAIS"} title={sheetWeeklyExpenseTableFound ? "Categorias dos gastos da semana" : "Distribuição das saídas manuais"} description={sheetWeeklyExpenseTableFound ? "Distribuição dos gastos importados da tabela semanal da planilha." : "Este gráfico representa somente os lançamentos feitos diretamente na central."}/>
         {expenseDistribution.length ? <div className="workspace-expense-composition">
           <div className="workspace-expense-donut-wrap">
-            <div className="workspace-expense-donut" role="img" aria-label={"Distribuição de " + fmtMoney(expense) + " em " + expenseByCategory.length + " categorias"} style={{background:expenseGradient}}>
-              <div><small>Total de saídas</small><strong>{fmtMoney(expense)}</strong></div>
+            <div className="workspace-expense-donut" role="img" aria-label={"Distribuição de " + fmtMoney(categoryExpenseTotal) + " em " + expenseByCategory.length + " categorias"} style={{background:expenseGradient}}>
+              <div><small>{sheetWeeklyExpenseTableFound ? "Total da semana" : "Total manual"}</small><strong>{fmtMoney(categoryExpenseTotal)}</strong></div>
             </div>
-            <p>{expenseByCategory.length} {expenseByCategory.length===1?"categoria":"categorias"} no mês</p>
+            <p>{expenseByCategory.length} {expenseByCategory.length===1?"categoria":"categorias"} {sheetWeeklyExpenseTableFound ? "na semana" : "nos registros manuais"}</p>
           </div>
           <div className="workspace-expense-legend">
             {expenseDistribution.map(([category, amount], index) => <div className="workspace-expense-legend-item" key={category}>
               <div className="workspace-expense-legend-top">
                 <span className="workspace-expense-legend-name"><i style={{background:expenseChartPalette[index%expenseChartPalette.length]}}/><strong>{category}</strong></span>
-                <b>{Math.round(amount/Math.max(expense,1)*100)}%</b>
+                <b>{Math.round(amount/Math.max(categoryExpenseTotal,1)*100)}%</b>
               </div>
               <div className="workspace-expense-legend-track"><i style={{width:Math.max(2,amount/Math.max(expense,1)*100)+"%",background:expenseChartPalette[index%expenseChartPalette.length]}}/></div>
               <small>{fmtMoney(amount)}</small>
             </div>)}
           </div>
-        </div> : <EmptyState icon={<Wallet size={22}/>} title="Seu primeiro gasto desenha o gráfico." text="Registre movimentações para identificar onde seu dinheiro está indo." action={primaryAdd("Gasto: ", "Registrar gasto")}/>}
+        </div> : <EmptyState icon={<Wallet size={22}/>} title={sheetWeeklyExpenseTableFound ? "Sem gastos por categoria nesta semana" : "Nenhum registro manual categorizado"} text={sheetWeeklyExpenseTableFound ? "Quando houver despesas na tabela semanal do Painel PF, as categorias aparecem aqui." : "Os totais consolidados vêm da planilha; este gráfico local só muda quando você adiciona saídas manualmente na central."} action={primaryAdd("Gasto: ", "Registrar gasto")}/>}
       </article>
       <article className="workspace-card workspace-finance-advice"><span className="workspace-finance-advice-icon"><Sparkles size={17}/></span><span className="eyebrow">LEMBRETE FINANCEIRO</span><h3>Caixa PJ não é o mesmo que dinheiro livre.</h3><p>Como freelancer/MEI, considere reservar o DAS, ferramentas de trabalho e custos já comprometidos antes de definir suas retiradas pessoais.</p><div className="workspace-finance-rule"><span>01</span><p><strong>Separe os custos fixos</strong><small>Adobe, armazenamento, tributos e despesas do projeto.</small></p></div><div className="workspace-finance-rule"><span>02</span><p><strong>Revise antes de retirar</strong><small>Olhe o saldo real e as contas que vencem até o próximo recebimento.</small></p></div><button className="secondary workspace-full-button" onClick={() => onAddCapture("Gasto: ") }><Plus size={13}/> Registrar movimentação</button></article></section>
-      <article className="workspace-card"><SectionHead eyebrow="HISTÓRICO" title="Movimentações do mês" description="Lançamentos feitos diretamente na central, separados dos indicadores da planilha." action={<div className="workspace-filter-pills compact">{(["Tudo","Entradas","Saídas"] as const).map((item) => <button key={item} className={financeView === item ? "active" : ""} onClick={() => setFinanceView(item)}>{item}</button>)}</div>}/><div className="workspace-transaction-list">{monthFinances.filter((item) => financeView === "Tudo" || (financeView === "Entradas" ? item.kind === "entrada" : item.kind === "saida")).slice().sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)).map((item) => <div className="workspace-transaction" key={item.id}><span className={"workspace-transaction-icon " + (item.kind==="entrada"?"income":"expense")}>{item.kind==="entrada"?<TrendingUp size={15}/>:<ArrowDownRight size={15}/>}</span><div><strong>{item.title}</strong><small>{item.category} · {fmtDate(item.occurred_on)}</small></div><b className={item.kind==="entrada"?"positive":"negative"}>{item.kind==="entrada"?"+":"−"}{fmtMoney(item.amount)}</b></div>)}{monthFinances.length===0&&<EmptyState icon={<Wallet size={22}/>} title="Sem movimentações neste mês." text="Você pode começar registrando uma entrada ou uma despesa." action={primaryAdd("Gasto: ", "Adicionar registro")}/>}</div></article>
+      <article className="workspace-card"><SectionHead eyebrow="HISTÓRICO" title="Lançamentos manuais da central" description="Estes registros são mantidos separados dos totais consolidados da planilha para evitar dupla contagem." action={<div className="workspace-filter-pills compact">{(["Tudo","Entradas","Saídas"] as const).map((item) => <button key={item} className={financeView === item ? "active" : ""} onClick={() => setFinanceView(item)}>{item}</button>)}</div>}/><div className="workspace-transaction-list">{monthFinances.filter((item) => financeView === "Tudo" || (financeView === "Entradas" ? item.kind === "entrada" : item.kind === "saida")).slice().sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)).map((item) => <div className="workspace-transaction" key={item.id}><span className={"workspace-transaction-icon " + (item.kind==="entrada"?"income":"expense")}>{item.kind==="entrada"?<TrendingUp size={15}/>:<ArrowDownRight size={15}/>}</span><div><strong>{item.title}</strong><small>{item.category} · {fmtDate(item.occurred_on)}</small></div><b className={item.kind==="entrada"?"positive":"negative"}>{item.kind==="entrada"?"+":"−"}{fmtMoney(item.amount)}</b></div>)}{monthFinances.length===0&&<EmptyState icon={<Wallet size={22}/>} title="Sem movimentações neste mês." text="Você pode começar registrando uma entrada ou uma despesa." action={primaryAdd("Gasto: ", "Adicionar registro")}/>}</div></article>
     </section>;
   }
 
