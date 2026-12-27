@@ -34,9 +34,29 @@ type NutritionLogRow = { id: string | number; log_date: string; entry_type: "mea
 type MediaItemRow = { id: string | number; title: string; media_type: string; status: string; notes?: string | null; rating?: number | null; created_at: string };
 type HomeGmailMessage = { id: string; threadId: string; from: string; subject: string; date: string; snippet: string; url: string; unread?: boolean; important?: boolean };
 type HomeGmailData = { count?: number; totalEstimate?: number; messages?: HomeGmailMessage[]; error?: string };
-type HomeSheetData = { rows?: string[][]; range?: string; rowCountPreview?: number; error?: string };
+type HomeSheetData = {
+  rows?: string[][];
+  range?: string;
+  rowCountPreview?: number;
+  dashboardRows?: string[][];
+  dashboardRange?: string;
+  dashboardRowCount?: number;
+  dashboardError?: string;
+  error?: string;
+};
 type HomeCalendarEvent = { id: string | number; title: string; starts_at: string; ends_at?: string | null; location?: string; url?: string; category?: string };
-type SheetFinanceSummary = { pfAvailable: number | null; revenue: number | null; withdrawals: number | null; monthlyLimit: number | null };
+type SheetWeeklyExpense = { date: string; description: string; category: string; origin: string; type: string; amount: number };
+type SheetFinanceSummary = {
+  pfAvailable: number | null;
+  revenue: number | null;
+  withdrawals: number | null;
+  monthlyLimit: number | null;
+  availableToWithdraw: number | null;
+  monthlyExpense: number | null;
+  weeklyExpense: number | null;
+  weeklyExpenses: SheetWeeklyExpense[];
+  weeklyExpenseTableFound: boolean;
+};
 type IconType = typeof House;
 
 const navGroups = [
@@ -234,10 +254,15 @@ const getDailyInspiration = () => {
 };
 
 const parseBRL = (value: string): number | null => {
-  const match = value.match(/R\$\s*(-?\d[\d.]*(?:,\d{1,2})?)/i);
-  if (!match) return null;
-  const number = Number(match[1].replace(/\./g, "").replace(",", "."));
-  return Number.isFinite(number) ? number : null;
+  const raw = String(value ?? "").trim();
+  if (!raw || /^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}$/.test(raw)) return null;
+  const negativeParens = /^\(.*\)$/.test(raw);
+  let normalized = raw.replace(/R\$/gi, "").replace(/\s/g, "").replace(/[^\d,.-]/g, "");
+  if (!normalized || !/\d/.test(normalized)) return null;
+  if (normalized.includes(",")) normalized = normalized.replace(/\./g, "").replace(",", ".");
+  else if (/^-?\d{1,3}(?:\.\d{3})+$/.test(normalized)) normalized = normalized.replace(/\./g, "");
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? (negativeParens ? -Math.abs(parsed) : parsed) : null;
 };
 
 const findSheetMoney = (rows: string[][], labelPattern: RegExp): number | null => {
@@ -248,25 +273,106 @@ const findSheetMoney = (rows: string[][], labelPattern: RegExp): number | null =
       if (!labelPattern.test(cell)) continue;
       const ownValue = parseBRL(cell);
       if (ownValue !== null) return ownValue;
-      for (let offset = 1; offset <= 3; offset++) {
-        const belowValue = parseBRL(String(rows[rowIndex + offset]?.[colIndex] || ""));
-        if (belowValue !== null) return belowValue;
-      }
       for (let nextCol = colIndex + 1; nextCol < row.length; nextCol++) {
         const adjacentValue = parseBRL(String(row[nextCol] || ""));
         if (adjacentValue !== null) return adjacentValue;
+      }
+      for (let offset = 1; offset <= 3; offset++) {
+        const belowValue = parseBRL(String(rows[rowIndex + offset]?.[colIndex] || ""));
+        if (belowValue !== null) return belowValue;
       }
     }
   }
   return null;
 };
 
-const summarizeSheetFinance = (rows: string[][]): SheetFinanceSummary => ({
-  pfAvailable: findSheetMoney(rows, /saldo\s*(?:dispon[ií]vel\s*)?PF|PF\s*(?:dispon[ií]vel|livre)|dispon[ií]vel\s*(?:para\s*)?pessoal|saldo pessoal/i),
-  revenue: findSheetMoney(rows, /faturamento.*m[eê]s|receita bruta/i),
-  withdrawals: findSheetMoney(rows, /retiradas?\s*CPF|retirada.*pessoal|pr[oó]-labore/i),
-  monthlyLimit: findSheetMoney(rows, /teto mensal or[cç]ado|limite mensal.*retirada/i),
-});
+const normalizeSheetText = (value: string) => String(value || "")
+  .toLocaleLowerCase("pt-BR")
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "")
+  .trim();
+
+const parseSheetDate = (value: string): string | null => {
+  const raw = String(value || "").trim();
+  const iso = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (iso) return iso[1] + "-" + iso[2].padStart(2, "0") + "-" + iso[3].padStart(2, "0");
+  const br = raw.match(/^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})$/);
+  if (br) return br[3] + "-" + br[2].padStart(2, "0") + "-" + br[1].padStart(2, "0");
+  return null;
+};
+
+const currentWeekStartISO = () => {
+  const today = todayISO();
+  const [year, month, day] = today.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  const mondayOffset = (weekday + 6) % 7;
+  const monday = new Date(Date.UTC(year, month - 1, day - mondayOffset));
+  return monday.getUTCFullYear() + "-" + String(monday.getUTCMonth() + 1).padStart(2, "0") + "-" + String(monday.getUTCDate()).padStart(2, "0");
+};
+
+const extractWeeklyExpenses = (rows: string[][]): { expenses: SheetWeeklyExpense[]; tableFound: boolean } => {
+  let headerIndex = -1;
+  let columns = { date: -1, description: -1, category: -1, origin: -1, type: -1, amount: -1 };
+  for (let index = 0; index < rows.length; index++) {
+    const header = (rows[index] || []).map((value) => normalizeSheetText(String(value || "")));
+    const candidate = {
+      date: header.findIndex((value) => /^(data|data do gasto|dia)$/.test(value)),
+      description: header.findIndex((value) => /^(descricao|descricao do gasto|lancamento|gasto)$/.test(value)),
+      category: header.findIndex((value) => /^categoria$/.test(value)),
+      origin: header.findIndex((value) => /origem|conta/.test(value)),
+      type: header.findIndex((value) => /tipo de movimentacao|^tipo$|movimentacao/.test(value)),
+      amount: header.findIndex((value) => /^(valor|valor do gasto|total)$/.test(value)),
+    };
+    if (candidate.date >= 0 && candidate.description >= 0 && candidate.category >= 0 && candidate.amount >= 0) {
+      headerIndex = index;
+      columns = candidate;
+      break;
+    }
+  }
+  if (headerIndex < 0) return { expenses: [], tableFound: false };
+  const weekStart = currentWeekStartISO();
+  const today = todayISO();
+  const expenses: SheetWeeklyExpense[] = [];
+  for (const row of rows.slice(headerIndex + 1)) {
+    const date = parseSheetDate(String(row[columns.date] || ""));
+    const description = String(row[columns.description] || "").trim();
+    const category = String(row[columns.category] || "Outros").trim() || "Outros";
+    const type = columns.type >= 0 ? String(row[columns.type] || "").trim() : "";
+    const origin = columns.origin >= 0 ? String(row[columns.origin] || "").trim() : "";
+    const normalizedType = normalizeSheetText(type);
+    const combined = normalizeSheetText(type + " " + description);
+    const amountRaw = parseBRL(String(row[columns.amount] || ""));
+    if (!date || !description || amountRaw === null || date < weekStart || date > today) continue;
+    if (/transferencia|movimentacao interna|entre contas/.test(combined)) continue;
+    if (/entrada|receita|recebimento|reembolso|credito/.test(normalizedType)) continue;
+    if (normalizedType && !/saida|despesa|gasto|compra|pagamento|debito|cartao/.test(normalizedType)) continue;
+    expenses.push({ date, description, category, origin, type, amount: Math.abs(amountRaw) });
+  }
+  expenses.sort((a, b) => b.date.localeCompare(a.date));
+  return { expenses, tableFound: true };
+};
+
+const summarizeSheetFinance = (rows: string[][], dashboardRows: string[][]): SheetFinanceSummary => {
+  const sourceRows = dashboardRows.length ? dashboardRows : rows;
+  const pfAvailable = findSheetMoney(sourceRows, /saldo\\s*(?:dispon[ií]vel\\s*)?PF|PF\\s*(?:dispon[ií]vel|livre)|dispon[ií]vel\\s*(?:para\\s*)?pessoal|saldo pessoal/i);
+  const revenue = findSheetMoney(sourceRows, /faturamento.*m[eê]s|receita bruta/i);
+  const withdrawals = findSheetMoney(sourceRows, /retiradas?\\s*CPF|retirada.*pessoal|pr[oó]-labore/i);
+  const monthlyLimit = findSheetMoney(sourceRows, /teto mensal or[cç]ado|limite mensal.*retirada/i);
+  const explicitAvailable = findSheetMoney(sourceRows, /dispon[ií]vel para sacar do teto PF|dispon[ií]vel.*sacar.*teto/i);
+  const weekly = extractWeeklyExpenses(dashboardRows);
+  const weeklyFromRows = weekly.tableFound ? weekly.expenses.reduce((sum, item) => sum + item.amount, 0) : null;
+  const weeklyExpense = findSheetMoney(dashboardRows, /gastos totais da semana/i) ?? weeklyFromRows;
+  const monthlyExpense = findSheetMoney(sourceRows, /gastos do m[eê]s|despesas do m[eê]s/i);
+  const availableToWithdraw = explicitAvailable !== null
+    ? Math.max(0, explicitAvailable)
+    : monthlyLimit !== null && withdrawals !== null
+      ? Math.max(0, monthlyLimit - withdrawals)
+      : null;
+  return {
+    pfAvailable, revenue, withdrawals, monthlyLimit, availableToWithdraw, monthlyExpense, weeklyExpense,
+    weeklyExpenses: weekly.expenses, weeklyExpenseTableFound: weekly.tableFound,
+  };
+};
 
 const moneyPrecise = (value: number) => new Intl.NumberFormat("pt-BR", {
   style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2,
