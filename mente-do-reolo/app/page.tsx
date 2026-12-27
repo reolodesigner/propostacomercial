@@ -1451,17 +1451,62 @@ export default function Page() {
     : { transactions: [] as SheetLedgerTransaction[], tableFound: false };
   const sheetLedgerTransactions = sheetLedger.transactions;
   const sheetLedgerTableFound = sheetLedger.tableFound;
-  const monthLedgerTransactions = sheetLedgerTransactions.filter((item) => item.occurred_on.slice(0, 7) === todayISO().slice(0, 7));
-  const sheetLedgerRevenue = monthLedgerTransactions.filter((item) => item.kind === "entrada").reduce((sum, item) => sum + item.amount, 0);
-  const sheetLedgerExpense = monthLedgerTransactions.filter((item) => item.kind === "saida").reduce((sum, item) => sum + item.amount, 0);
-  const sheetFinanceBase = homeSheet && (homeSheet.dashboardRows?.length || homeSheet.ledgerRows?.length || homeSheet.rows?.length)
-    ? summarizeSheetFinance(homeSheet.ledgerRows ?? homeSheet.rows ?? [], homeSheet.dashboardRows ?? [])
-    : null;
+  const currentMonth = todayISO().slice(0, 7);
+  const monthLedgerTransactions = sheetLedgerTransactions.filter((item) => item.occurred_on.slice(0, 7) === currentMonth);
+  const excludeFromExpenseTotals = (item: SheetLedgerTransaction) => {
+    const category = normalizeSheetText(item.category);
+    const type = normalizeSheetText(item.type);
+    return /retirada|transferencia|reserva|investimento/.test(category) || /transferencia/.test(type);
+  };
+  const ledgerRevenue = monthLedgerTransactions
+    .filter((item) => item.kind === "entrada" &&
+      normalizeSheetText(item.nature) === "profissional" &&
+      /^(entrada|receita|recebimento|credito)/.test(normalizeSheetText(item.type)) &&
+      !/rendimento|estorno|reembolso/.test(normalizeSheetText(item.category)))
+    .reduce((sum, item) => sum + item.amount, 0);
+  const ledgerCashInflow = monthLedgerTransactions
+    .filter((item) => item.kind === "entrada")
+    .reduce((sum, item) => sum + item.amount, 0);
+  const ledgerExpense = monthLedgerTransactions
+    .filter((item) => item.kind === "saida" && !excludeFromExpenseTotals(item))
+    .reduce((sum, item) => sum + item.amount, 0);
+  const ledgerWithdrawals = monthLedgerTransactions
+    .filter((item) => /retirada/.test(normalizeSheetText(item.category)))
+    .reduce((sum, item) => sum + item.amount, 0);
+  const weekStart = currentWeekStartISO();
+  const today = todayISO();
+  const ledgerWeeklyExpenses = sheetLedgerTransactions
+    .filter((item) => item.kind === "saida" && item.occurred_on >= weekStart && item.occurred_on <= today && !excludeFromExpenseTotals(item))
+    .map((item) => ({
+      date: item.occurred_on,
+      description: item.title,
+      category: item.category,
+      origin: item.origin,
+      type: item.type,
+      amount: item.amount,
+    }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const ledgerWeeklyExpenseTotal = ledgerWeeklyExpenses.reduce((sum, item) => sum + item.amount, 0);
+  const sheetFinanceBase = homeSheet ? summarizeSheetFinance(homeSheet.dashboardRows ?? []) : null;
+  const withdrawalTabSummary = summarizeWithdrawalRows(homeSheet?.withdrawalRows ?? []);
   const sheetFinance = sheetFinanceBase ? {
     ...sheetFinanceBase,
-    revenue: sheetFinanceBase.revenue ?? (sheetLedgerTableFound ? sheetLedgerRevenue : null),
-    monthlyExpense: sheetFinanceBase.monthlyExpense ?? (sheetLedgerTableFound ? sheetLedgerExpense : null),
+    revenue: sheetFinanceBase.revenue ?? (sheetLedgerTableFound ? ledgerRevenue : null),
+    monthlyExpense: sheetFinanceBase.monthlyExpense ?? (sheetLedgerTableFound ? ledgerExpense : null),
+    withdrawals: sheetFinanceBase.withdrawals ?? withdrawalTabSummary.withdrawals ?? (sheetLedgerTableFound ? ledgerWithdrawals : null),
+    monthlyLimit: sheetFinanceBase.monthlyLimit ?? withdrawalTabSummary.monthlyLimit,
+    availableToWithdraw: sheetFinanceBase.availableToWithdraw ??
+      ((sheetFinanceBase.monthlyLimit ?? withdrawalTabSummary.monthlyLimit) !== null &&
+       (sheetFinanceBase.withdrawals ?? withdrawalTabSummary.withdrawals ?? (sheetLedgerTableFound ? ledgerWithdrawals : null)) !== null
+        ? Math.max(0,
+            (sheetFinanceBase.monthlyLimit ?? withdrawalTabSummary.monthlyLimit ?? 0) -
+            (sheetFinanceBase.withdrawals ?? withdrawalTabSummary.withdrawals ?? (sheetLedgerTableFound ? ledgerWithdrawals : null) ?? 0))
+        : null),
+    weeklyExpense: sheetLedgerTableFound ? ledgerWeeklyExpenseTotal : sheetFinanceBase.weeklyExpense,
+    weeklyExpenses: sheetLedgerTableFound ? ledgerWeeklyExpenses : sheetFinanceBase.weeklyExpenses,
+    weeklyExpenseTableFound: sheetLedgerTableFound || sheetFinanceBase.weeklyExpenseTableFound,
   } : null;
+  
   const agendaSource: HomeCalendarEvent[] = homeAgenda ?? mainEvents;
   const nowForAgenda = Date.now();
   const nextWeekEnd = nowForAgenda + 7 * 24 * 60 * 60 * 1000;
@@ -1474,21 +1519,26 @@ export default function Page() {
     .slice(0, 4);
   const sheetFinanceMetrics = sheetFinance ? [
     ...(sheetFinance.pfAvailable !== null ? [{ key: "pfAvailable", label: "Saldo PF disponível", value: sheetFinance.pfAvailable }] : []),
-    ...(sheetFinance.availableToWithdraw !== null ? [{ key: "availableToWithdraw", label: "Disponível para sacar do teto PF", value: sheetFinance.availableToWithdraw }] : []),
-    ...(sheetFinance.monthlyLimit !== null ? [{ key: "monthlyLimit", label: "Teto mensal orçado para retiradas CPF", value: sheetFinance.monthlyLimit }] : []),
-    ...(sheetFinance.withdrawals !== null ? [{ key: "withdrawals", label: "Retiradas CPF no mês", value: sheetFinance.withdrawals }] : []),
-    ...(sheetFinance.weeklyExpense !== null ? [{ key: "weeklyExpense", label: "Gastos totais da semana", value: sheetFinance.weeklyExpense }] : []),
-    ...(sheetFinance.monthlyExpense !== null ? [{ key: "monthlyExpense", label: "Gastos do mês", value: sheetFinance.monthlyExpense }] : []),
-    ...(sheetFinance.revenue !== null ? [{ key: "revenue", label: "Faturamento do mês", value: sheetFinance.revenue }] : []),
+    ...(sheetFinance.availableToWithdraw !== null ? [{ key: "availableToWithdraw", label: "Restante do teto planejado", value: sheetFinance.availableToWithdraw }] : []),
+    ...(sheetFinance.monthlyLimit !== null ? [{ key: "monthlyLimit", label: "Teto planejado de retirada", value: sheetFinance.monthlyLimit }] : []),
+    ...(sheetFinance.withdrawals !== null ? [{ key: "withdrawals", label: "Retiradas para CPF no mês", value: sheetFinance.withdrawals }] : []),
+    ...(sheetFinance.weeklyExpense !== null ? [{ key: "weeklyExpense", label: "Gastos da semana", value: sheetFinance.weeklyExpense }] : []),
+    ...(sheetFinance.monthlyExpense !== null ? [{ key: "monthlyExpense", label: "Saídas de caixa no mês", value: sheetFinance.monthlyExpense }] : []),
+    ...(sheetFinance.revenue !== null ? [{ key: "revenue", label: "Faturamento profissional recebido", value: sheetFinance.revenue }] : []),
   ] : [];
   const homeFinanceMetrics = sheetFinance ? [
     ...(sheetFinance.pfAvailable !== null ? [{ key: "pfAvailable", label: "Saldo PF disponível", value: sheetFinance.pfAvailable }] : []),
-    ...(sheetFinance.availableToWithdraw !== null ? [{ key: "availableToWithdraw", label: "Ainda pode sacar", value: sheetFinance.availableToWithdraw }] : []),
+    ...(sheetFinance.availableToWithdraw !== null ? [{ key: "availableToWithdraw", label: "Restante do teto", value: sheetFinance.availableToWithdraw }] : []),
     ...(sheetFinance.weeklyExpense !== null ? [{ key: "weeklyExpense", label: "Gastos da semana", value: sheetFinance.weeklyExpense }] : []),
   ] : [];
   const sheetWeeklyExpenses = sheetFinance?.weeklyExpenses ?? [];
   const sheetWeeklyExpenseTotal = sheetFinance?.weeklyExpense ?? null;
   const sheetWeeklyExpenseTableFound = sheetFinance?.weeklyExpenseTableFound ?? false;
+  const sheetLedgerUnclassifiedCount = sheetLedgerTransactions.filter((item) => {
+    const nature = normalizeSheetText(item.nature);
+    return !["profissional", "pessoal", "mista"].includes(nature);
+  }).length;
+  const sheetDashboardAvailable = Boolean(homeSheet?.dashboardRows?.length);
   const sheetDashboardAvailable = Boolean(homeSheet?.dashboardRows?.length);
   const sheetFinanceAdvice = (() => {
     if (!sheetFinance) return "Assim que eu conseguir ler os indicadores da planilha, monto uma sugestão baseada nos números reais — sem chutar valores.";
