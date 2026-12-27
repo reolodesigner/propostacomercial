@@ -27,6 +27,20 @@ function normalizeA1Range(input: string) {
   return value;
 }
 
+function expandA1Range(input: string, maxRows = 2000) {
+  const bang = input.lastIndexOf("!");
+  const sheetPrefix = bang >= 0 ? input.slice(0, bang + 1) : "";
+  const cells = bang >= 0 ? input.slice(bang + 1) : input;
+  const match = cells.match(/^(\$?[A-Z]{1,3}\$?\d+):(\$?[A-Z]{1,3}\$?)\d+$/i);
+  if (!match) return input;
+  const startCell = match[1];
+  const endColumn = match[2];
+  const startRow = Number(startCell.match(/\d+$/)?.[0] || 1);
+  if (startRow > maxRows) return input;
+  return sheetPrefix + startCell + ":" + endColumn + maxRows;
+}
+
+
 import {
   authenticatedUser,
   bearerToken,
@@ -50,8 +64,9 @@ export async function GET(request: NextRequest) {
     const stored = decryptGoogleTokens<StoredGoogleTokens>(row.encrypted_tokens);
     const tokens = await freshGoogleAccessToken(client, user.id, stored);
     const range = normalizeA1Range(row.spreadsheet_range || "'Lançamentos'!A1:Z10");
+    const ledgerRange = expandA1Range(range);
     const url = "https://sheets.googleapis.com/v4/spreadsheets/" + encodeURIComponent(row.spreadsheet_id) +
-      "/values/" + encodeURIComponent(range) + "?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE";
+      "/values/" + encodeURIComponent(ledgerRange) + "?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE";
     const apiResponse = await fetch(url, {
       headers: { Authorization: "Bearer " + tokens.access_token },
       cache: "no-store",
@@ -84,6 +99,8 @@ export async function GET(request: NextRequest) {
       range,
       rows: (result.values || []).slice(0, 10),
       rowCountPreview: Math.min((result.values || []).length, 10),
+      ledgerRange,
+      ledgerRows: (result.values || []).slice(0, 2000),
       dashboardRange,
       dashboardRows,
       dashboardRowCount: dashboardRows.length,
