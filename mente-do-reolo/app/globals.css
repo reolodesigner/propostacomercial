@@ -3270,3 +3270,10 @@ input:focus, textarea:focus, select:focus { border-color: #9eaf93; outline-color
 .workspace-finance-source-warning > p { margin:0; color:#8b7553; font-size:10px; line-height:1.6; }
 .workspace-finance-source-warning > button { margin-top:3px; }
 .workspace-finance-unknown { color:#a4a095 !important; }
+
+.workspace-sheet-withdrawal-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.workspace-manual-history { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+.workspace-manual-history .workspace-section-head { margin-bottom:8px; }
+@media (max-width:520px) {
+  .workspace-sheet-withdrawal-metrics { grid-template-columns:1fr; }
+}
