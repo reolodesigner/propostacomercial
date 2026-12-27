@@ -44,6 +44,9 @@ type HomeSheetData = {
   dashboardRange?: string;
   dashboardRowCount?: number;
   dashboardError?: string;
+  withdrawalRows?: string[][];
+  withdrawalRange?: string;
+  withdrawalError?: string;
   error?: string;
 };
 type HomeCalendarEvent = { id: string | number; title: string; starts_at: string; ends_at?: string | null; location?: string; url?: string; category?: string };
@@ -300,6 +303,50 @@ const parseSheetDate = (value: string): string | null => {
   const br = raw.match(/^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})$/);
   if (br) return br[3] + "-" + br[2].padStart(2, "0") + "-" + br[1].padStart(2, "0");
   return null;
+};
+
+const parseMonthKey = (value: string): string | null => {
+  const raw = String(value || "").trim();
+  const asDate = parseSheetDate(raw);
+  if (asDate) return asDate.slice(0, 7);
+  const normalized = normalizeSheetText(raw).replace(/\bde\b/g, "").replace(/\s+/g, " ").trim();
+  const match = normalized.match(/^([a-z]{3,9})\s+(\d{4})$/);
+  if (!match) return null;
+  const months: Record<string, string> = {
+    jan:"01", january:"01", fev:"02", feb:"02", february:"02",
+    mar:"03", march:"03", abr:"04", apr:"04", april:"04",
+    mai:"05", may:"05", jun:"06", june:"06", jul:"07", july:"07",
+    ago:"08", aug:"08", august:"08", set:"09", sep:"09", september:"09",
+    out:"10", oct:"10", october:"10", nov:"11", november:"11",
+    dez:"12", dec:"12", december:"12",
+  };
+  const month = months[match[1]];
+  return month ? match[2] + "-" + month : null;
+};
+
+const summarizeWithdrawalRows = (rows: string[][]): { monthlyLimit: number | null; withdrawals: number | null } => {
+  if (!rows.length) return { monthlyLimit: null, withdrawals: null };
+  const currentMonth = todayISO().slice(0, 7);
+  let headerIndex = rows.findIndex((row) => {
+    const values = row.map((cell) => normalizeSheetText(String(cell || "")));
+    return values.some((value) => value === "mes" || value === "mês") &&
+      values.some((value) => value.includes("retirada planejada")) &&
+      values.some((value) => value.includes("transferido"));
+  });
+  if (headerIndex < 0) headerIndex = 1;
+  const header = (rows[headerIndex] || []).map((cell) => normalizeSheetText(String(cell || "")));
+  const monthCol = Math.max(0, header.findIndex((value) => value === "mes" || value === "mês"));
+  const limitCol = header.findIndex((value) => value.includes("retirada planejada"));
+  const transferredCol = header.findIndex((value) => value.includes("transferido"));
+  if (limitCol < 0 || transferredCol < 0) return { monthlyLimit: null, withdrawals: null };
+  for (const row of rows.slice(headerIndex + 1)) {
+    if (parseMonthKey(String(row[monthCol] || "")) !== currentMonth) continue;
+    return {
+      monthlyLimit: parseBRL(String(row[limitCol] || "")),
+      withdrawals: parseBRL(String(row[transferredCol] || "")) ?? 0,
+    };
+  }
+  return { monthlyLimit: null, withdrawals: null };
 };
 
 const currentWeekStartISO = () => {
