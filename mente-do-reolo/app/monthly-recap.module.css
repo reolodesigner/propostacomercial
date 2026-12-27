@@ -1,15 +1,52 @@
 .root {
   grid-column: 1 / -1;
   width: 100%;
-  margin: 0 auto 14px;
-  padding: 17px 18px 13px;
+  margin: 28px auto 0;
+  overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 21px;
+  border-radius: 14px;
   background: var(--card);
-  box-shadow: var(--shadow);
   color: var(--text);
+  box-shadow: none;
 }
+.toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 15px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .16s ease;
+}
+.toggle:hover { background: color-mix(in srgb, var(--text) 3%, var(--card)); }
+.toggle:focus-visible { outline: 2px solid var(--orange); outline-offset: -3px; }
+.toggleMark {
+  display: grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+}
+.toggleCopy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
+.toggleCopy .eyebrow { font-size: 8px; letter-spacing: .09em; }
+.toggleCopy strong { font-size: 12px; font-weight: 700; letter-spacing: -.015em; }
+.toggleCopy small { color: var(--muted); font-size: 10px; line-height: 1.4; }
+.toggleAction { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; padding: 6px 8px; color: var(--muted); font-size: 10px; font-weight: 650; }
+.toggleAction svg { transition: transform .18s ease; }
+.chevronOpen { transform: rotate(180deg); }
+.details { padding: 0 15px 14px; }
+
 .head {
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
   display: flex;
   align-items: flex-start;
   gap: 11px;
@@ -184,7 +221,10 @@
 }
 .note svg { flex: 0 0 auto; margin-top: 1px; color: var(--orange); }
 @media (max-width: 760px) {
-  .root { padding: 14px 12px 11px; border-radius: 17px; }
+  .root { border-radius: 12px; }
+  .toggle { padding: 12px; gap: 9px; }
+  .toggleCopy small { font-size: 9px; }
+  .details { padding: 0 12px 12px; }
   .metrics { gap: 6px; }
   .metric { padding: 10px 9px; }
   .metric strong { font-size: clamp(14px, 3.6vw, 18px); }
@@ -192,9 +232,10 @@
   .focus { padding: 9px; }
 }
 @media (max-width: 440px) {
-  .head { flex-wrap: wrap; }
-  .headingCopy { flex-basis: calc(100% - 52px); }
-  .monthPicker { margin-left: 49px; }
+  .head { flex-wrap: wrap; gap: 10px; }
+  .headingCopy { flex-basis: 100%; }
+  .monthPicker { margin-left: 0; }
+  .toggleAction { padding: 4px 0 4px 4px; font-size: 9px; }
   .metrics { grid-template-columns: 1fr; }
   .metric { min-height: auto; }
   .metric strong { margin-top: 5px; }
