@@ -38,6 +38,11 @@ type Props = {
   loading?: boolean;
   sheetFinanceMetrics?: { key: string; label: string; value: number }[];
   sheetFinanceAdvice?: string;
+  sheetWeeklyExpenses?: { date: string; description: string; category: string; origin: string; type: string; amount: number }[];
+  sheetWeeklyExpenseTotal?: number | null;
+  sheetWeeklyExpenseTableFound?: boolean;
+  sheetDashboardAvailable?: boolean;
+  sheetDashboardError?: string;
   sheetConnected?: boolean;
   onOpenIntegrations?: () => void;
   integrations?: ReactNode;
@@ -101,7 +106,9 @@ export function WorkspacePages(props: Props) {
   const {
     active, tasks, habits, finances, journal, studies, projects, workouts, nutritionLogs, mediaItems,
     mood, stress, checkinNotes, loading = false,
-    sheetFinanceMetrics = [], sheetFinanceAdvice = "", sheetConnected = false, onOpenIntegrations,
+    sheetFinanceMetrics = [], sheetFinanceAdvice = "", sheetWeeklyExpenses = [], sheetWeeklyExpenseTotal = null,
+    sheetWeeklyExpenseTableFound = false, sheetDashboardAvailable = false, sheetDashboardError = "",
+    sheetConnected = false, onOpenIntegrations,
     integrations, settingsContent, accountEmail, onSignOut,
     onAddCapture, onCreateTask, onUpdateTask, onToggleTask, onToggleHabit, onSaveCheckin, onUpdateStudy, onUpdateProject,
     onCreateWorkout, onDeleteWorkout, onCreateNutrition, onCreateMedia, onUpdateMedia, onDeleteMedia,
@@ -258,6 +265,42 @@ export function WorkspacePages(props: Props) {
       <article className="workspace-card workspace-sheet-finance"><div className="workspace-sheet-finance-head"><span><span className="workspace-sheet-symbol"><TrendingUp size={17}/></span><span><span className="eyebrow">PLANILHA FINANCEIRA CONECTADA</span><strong>Visão do seu MEI</strong><small>Indicadores lidos do Google Sheets, sem alterar a planilha.</small></span></span><button className="secondary workspace-small-action" onClick={() => onOpenIntegrations?.()}>{sheetConnected ? "Ver conexão" : "Conectar planilha"} <ArrowUpRight size={12}/></button></div>
         {sheetFinanceMetrics.length ? <div className="workspace-sheet-metrics">{sheetFinanceMetrics.map((metric) => <div key={metric.key}><small>{metric.label}</small><strong>{fmtMoney(metric.value)}</strong></div>)}</div> : <div className="workspace-sheet-empty"><p>{sheetConnected ? "A planilha abriu, mas nenhum dos indicadores esperados foi encontrado no intervalo salvo." : "Conecte sua planilha em Ajustes para acompanhar saldo PJ, faturamento e retiradas junto das movimentações registradas aqui."}</p><button onClick={() => onOpenIntegrations?.()}>{sheetConnected ? "Revisar intervalo da planilha" : "Configurar integração"} <ArrowRight size={12}/></button></div>}
         <div className="workspace-sheet-advice"><Sparkles size={14}/><p>{sheetFinanceAdvice || "Ao conectar a planilha, esta área mostrará sugestões baseadas nos seus indicadores reais."}</p></div>
+      </article>
+      <article className="workspace-card workspace-weekly-spending">
+        <SectionHead
+          eyebrow="SEMANA ATUAL"
+          title="No que gastei nesta semana"
+          description="Despesas de segunda-feira até hoje, lidas da aba Painel PF — Visão Financeira."
+          action={<div className="workspace-weekly-total"><small>Total da semana</small><strong>{sheetWeeklyExpenseTotal !== null ? fmtMoney(sheetWeeklyExpenseTotal) : "—"}</strong></div>}
+        />
+        {!sheetDashboardAvailable ? (
+          <div className="workspace-sheet-empty">
+            <p>{sheetDashboardError || "Não encontrei a aba Painel PF — Visão Financeira. Confira o nome da aba na planilha conectada."}</p>
+            <button onClick={() => onOpenIntegrations?.()}>Ver conexão da planilha <ArrowRight size={12}/></button>
+          </div>
+        ) : !sheetWeeklyExpenseTableFound ? (
+          <EmptyState
+            icon={<CalendarDays size={22}/>}
+            title="Tabela semanal não encontrada"
+            text="Na aba Painel PF — Visão Financeira, use os cabeçalhos Data, Descrição, Categoria, Origem PF/PJ, Tipo de movimentação e Valor."
+          />
+        ) : sheetWeeklyExpenses.length ? (
+          <div className="workspace-weekly-expense-list">
+            {sheetWeeklyExpenses.map((item, index) => (
+              <div className="workspace-weekly-expense-row" key={item.date + "-" + item.description + "-" + item.amount + "-" + index}>
+                <span className="workspace-weekly-expense-icon"><ArrowDownRight size={15}/></span>
+                <div className="workspace-weekly-expense-copy">
+                  <strong>{item.description}</strong>
+                  <small>{fmtDate(item.date)} · {item.category}{item.origin ? " · " + item.origin : ""}</small>
+                </div>
+                {item.type && <span className="workspace-weekly-expense-type">{item.type}</span>}
+                <b>{fmtMoney(item.amount)}</b>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <EmptyState icon={<CalendarDays size={22}/>} title="Nenhum gasto registrado nesta semana" text="Quando a tabela semanal tiver despesas de segunda-feira até hoje, elas aparecem aqui."/>
+        )}
       </article>
       <section className="workspace-content-two"><article className="workspace-card workspace-expense-card"><SectionHead eyebrow="PARA ONDE VAI" title="Distribuição dos gastos" description="Visualize como as saídas registradas neste mês se dividem por categoria."/>
         {expenseDistribution.length ? <div className="workspace-expense-composition">
