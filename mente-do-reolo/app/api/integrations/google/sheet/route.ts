@@ -73,9 +73,9 @@ export async function GET(request: NextRequest) {
       });
       const dashboardResult = await dashboardResponse.json() as { values?: string[][]; error?: { message?: string } };
       if (dashboardResponse.ok) dashboardRows = (dashboardResult.values || []).slice(0, 500);
-      else dashboardError = (dashboardResult.error?.message || "A aba do painel financeiro ainda não foi encontrada.").slice(0, 240);
+      else dashboardError = "Não consegui ler a aba “Painel PF — Visão Financeira”. Confira se o nome está exato e se a planilha conectada contém essa aba.";
     } catch {
-      dashboardError = "Não foi possível consultar a aba do painel financeiro.";
+      dashboardError = "Não foi possível consultar a aba “Painel PF — Visão Financeira”. Confira a conexão com o Google.";
     }
 
     await client.from("google_connections").update({ last_sheet_sync_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("user_id", user.id);
