@@ -353,16 +353,16 @@ const extractWeeklyExpenses = (rows: string[][]): { expenses: SheetWeeklyExpense
 };
 
 const summarizeSheetFinance = (rows: string[][], dashboardRows: string[][]): SheetFinanceSummary => {
-  const sourceRows = dashboardRows.length ? dashboardRows : rows;
-  const pfAvailable = findSheetMoney(sourceRows, /saldo\s*(?:dispon[ií]vel\s*)?PF|PF\s*(?:dispon[ií]vel|livre)|dispon[ií]vel\s*(?:para\s*)?pessoal|saldo pessoal/i);
-  const revenue = findSheetMoney(sourceRows, /faturamento.*m[eê]s|receita bruta/i);
-  const withdrawals = findSheetMoney(sourceRows, /retiradas?\s*CPF|retirada.*pessoal|pr[oó]-labore/i);
-  const monthlyLimit = findSheetMoney(sourceRows, /teto mensal or[cç]ado|limite mensal.*retirada/i);
-  const explicitAvailable = findSheetMoney(sourceRows, /dispon[ií]vel para sacar do teto PF|dispon[ií]vel.*sacar.*teto/i);
+  const fromEither = (pattern: RegExp) => findSheetMoney(dashboardRows, pattern) ?? findSheetMoney(rows, pattern);
+  const pfAvailable = fromEither(/saldo\s*(?:dispon[ií]vel\s*)?PF|PF\s*(?:dispon[ií]vel|livre)|dispon[ií]vel\s*(?:para\s*)?pessoal|saldo pessoal/i);
+  const revenue = fromEither(/faturamento.*m[eê]s|receita bruta/i);
+  const withdrawals = fromEither(/retiradas?\s*CPF|retirada.*pessoal|pr[oó]-labore/i);
+  const monthlyLimit = fromEither(/teto mensal or[cç]ado|limite mensal.*retirada/i);
+  const explicitAvailable = fromEither(/dispon[ií]vel para sacar do teto PF|dispon[ií]vel.*sacar.*teto/i);
   const weekly = extractWeeklyExpenses(dashboardRows);
   const weeklyFromRows = weekly.tableFound ? weekly.expenses.reduce((sum, item) => sum + item.amount, 0) : null;
   const weeklyExpense = findSheetMoney(dashboardRows, /gastos totais da semana/i) ?? weeklyFromRows;
-  const monthlyExpense = findSheetMoney(sourceRows, /gastos do m[eê]s|despesas do m[eê]s/i);
+  const monthlyExpense = fromEither(/gastos do m[eê]s|despesas do m[eê]s/i);
   const availableToWithdraw = explicitAvailable !== null
     ? Math.max(0, explicitAvailable)
     : monthlyLimit !== null && withdrawals !== null
@@ -1551,6 +1551,7 @@ export default function Page() {
                   {homeFinanceMetrics.map((metric)=><div className="home-finance-metric" key={metric.key}><span>{metric.label}</span><strong>{hideHomeFinanceValue ? "R$ ••••••" : moneyPrecise(metric.value)}</strong></div>)}
                 </div>
                 {homeFinanceMetrics.length===0&&<p className="home-panel-muted">{homeSheet?.dashboardError || "Não encontrei os indicadores PF na aba Painel PF — Visão Financeira. Confira se a nova aba já foi criada e se os campos estão preenchidos."}</p>}
+                {!sheetDashboardAvailable && homeSheet?.dashboardError && <p className="home-panel-muted">{homeSheet.dashboardError}</p>}
               </>}
             </article>
 
