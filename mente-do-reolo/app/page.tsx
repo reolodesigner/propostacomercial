@@ -38,6 +38,8 @@ type HomeSheetData = {
   rows?: string[][];
   range?: string;
   rowCountPreview?: number;
+  ledgerRows?: string[][];
+  ledgerRange?: string;
   dashboardRows?: string[][];
   dashboardRange?: string;
   dashboardRowCount?: number;
@@ -46,6 +48,7 @@ type HomeSheetData = {
 };
 type HomeCalendarEvent = { id: string | number; title: string; starts_at: string; ends_at?: string | null; location?: string; url?: string; category?: string };
 type SheetWeeklyExpense = { date: string; description: string; category: string; origin: string; type: string; amount: number };
+type SheetLedgerTransaction = { id: string; title: string; kind: "entrada" | "saida"; category: string; amount: number; occurred_on: string; origin: string; type: string };
 type SheetFinanceSummary = {
   pfAvailable: number | null;
   revenue: number | null;
@@ -350,6 +353,55 @@ const extractWeeklyExpenses = (rows: string[][]): { expenses: SheetWeeklyExpense
   }
   expenses.sort((a, b) => b.date.localeCompare(a.date));
   return { expenses, tableFound: true };
+};
+
+const extractSheetLedger = (rows: string[][]): { transactions: SheetLedgerTransaction[]; tableFound: boolean } => {
+  let headerIndex = -1;
+  let columns = { date: -1, description: -1, category: -1, origin: -1, type: -1, amount: -1 };
+  for (let index = 0; index < rows.length; index++) {
+    const header = (rows[index] || []).map((value) => normalizeSheetText(String(value || "")));
+    const candidate = {
+      date: header.findIndex((value) => /^(data|data da movimentacao|data do lancamento|data do gasto|dia)$/.test(value)),
+      description: header.findIndex((value) => /^(descricao|descricao da movimentacao|descricao do lancamento|descricao do gasto|lancamento|historico|titulo|gasto)$/.test(value)),
+      category: header.findIndex((value) => /^categoria$/.test(value)),
+      origin: header.findIndex((value) => /origem|conta|pf\/pj/.test(value)),
+      type: header.findIndex((value) => /tipo de movimentacao|tipo de movimento|^tipo$|movimentacao/.test(value)),
+      amount: header.findIndex((value) => /^(valor|valor da movimentacao|valor do lancamento|valor do gasto|total)$/.test(value)),
+    };
+    if (candidate.date >= 0 && candidate.description >= 0 && candidate.amount >= 0) {
+      headerIndex = index;
+      columns = candidate;
+      break;
+    }
+  }
+  if (headerIndex < 0) return { transactions: [], tableFound: false };
+  const transactions: SheetLedgerTransaction[] = [];
+  const seen = new Set<string>();
+  for (const [index, row] of rows.slice(headerIndex + 1).entries()) {
+    const date = parseSheetDate(String(row[columns.date] || ""));
+    const title = String(row[columns.description] || "").trim();
+    const category = columns.category >= 0 ? String(row[columns.category] || "Outros").trim() || "Outros" : "Outros";
+    const origin = columns.origin >= 0 ? String(row[columns.origin] || "").trim() : "";
+    const type = columns.type >= 0 ? String(row[columns.type] || "").trim() : "";
+    const amountRaw = parseBRL(String(row[columns.amount] || ""));
+    if (!date || !title || amountRaw === null || amountRaw === 0) continue;
+    const normalizedType = normalizeSheetText(type);
+    const rowText = normalizeSheetText([type, title, category].join(" "));
+    if (/transferencia|movimentacao interna|entre contas/.test(rowText)) continue;
+    let kind: "entrada" | "saida" | null = null;
+    if (/entrada|receita|recebimento|credito|faturamento|venda|deposito recebido/.test(rowText)) kind = "entrada";
+    else if (/saida|despesa|gasto|compra|pagamento|debito|cartao|retirada/.test(rowText)) kind = "saida";
+    else if (amountRaw < 0) kind = "saida";
+    if (!kind) continue;
+    // Normaliza o sinal e remove duplicatas exatas da mesma linha de planilha.
+    const amount = Math.abs(amountRaw);
+    const key = [date, normalizeSheetText(title), normalizeSheetText(category), normalizeSheetText(origin), normalizedType, amount.toFixed(2)].join("|");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    transactions.push({ id: date + "-" + index + "-" + key, title, kind, category, amount, occurred_on: date, origin, type });
+  }
+  transactions.sort((a, b) => b.occurred_on.localeCompare(a.occurred_on));
+  return { transactions, tableFound: true };
 };
 
 const summarizeSheetFinance = (rows: string[][], dashboardRows: string[][]): SheetFinanceSummary => {
@@ -1336,9 +1388,22 @@ export default function Page() {
   const expenseLegend = categories.slice(0,4);
   const bookFallbackTitle = book?.title ?? "Nenhuma leitura por enquanto";
   const monthBudget = demoMode ? 5450 : null;
-  const sheetFinance = homeSheet && (homeSheet.dashboardRows?.length || homeSheet.rows?.length)
-    ? summarizeSheetFinance(homeSheet.rows ?? [], homeSheet.dashboardRows ?? [])
+  const sheetLedger = homeSheet?.ledgerRows?.length
+    ? extractSheetLedger(homeSheet.ledgerRows)
+    : { transactions: [] as SheetLedgerTransaction[], tableFound: false };
+  const sheetLedgerTransactions = sheetLedger.transactions;
+  const sheetLedgerTableFound = sheetLedger.tableFound;
+  const monthLedgerTransactions = sheetLedgerTransactions.filter((item) => item.occurred_on.slice(0, 7) === todayISO().slice(0, 7));
+  const sheetLedgerRevenue = monthLedgerTransactions.filter((item) => item.kind === "entrada").reduce((sum, item) => sum + item.amount, 0);
+  const sheetLedgerExpense = monthLedgerTransactions.filter((item) => item.kind === "saida").reduce((sum, item) => sum + item.amount, 0);
+  const sheetFinanceBase = homeSheet && (homeSheet.dashboardRows?.length || homeSheet.ledgerRows?.length || homeSheet.rows?.length)
+    ? summarizeSheetFinance(homeSheet.ledgerRows ?? homeSheet.rows ?? [], homeSheet.dashboardRows ?? [])
     : null;
+  const sheetFinance = sheetFinanceBase ? {
+    ...sheetFinanceBase,
+    revenue: sheetFinanceBase.revenue ?? (sheetLedgerTableFound ? sheetLedgerRevenue : null),
+    monthlyExpense: sheetFinanceBase.monthlyExpense ?? (sheetLedgerTableFound ? sheetLedgerExpense : null),
+  } : null;
   const agendaSource: HomeCalendarEvent[] = homeAgenda ?? mainEvents;
   const nowForAgenda = Date.now();
   const nextWeekEnd = nowForAgenda + 7 * 24 * 60 * 60 * 1000;
@@ -1664,6 +1729,8 @@ export default function Page() {
             sheetWeeklyExpenses={sheetWeeklyExpenses}
             sheetWeeklyExpenseTotal={sheetWeeklyExpenseTotal}
             sheetWeeklyExpenseTableFound={sheetWeeklyExpenseTableFound}
+            sheetLedgerTransactions={sheetLedgerTransactions}
+            sheetLedgerTableFound={sheetLedgerTableFound}
             sheetDashboardAvailable={sheetDashboardAvailable}
             sheetDashboardError={homeSheet?.dashboardError ?? ""}
             sheetConnected={Boolean(homeSheet)}
