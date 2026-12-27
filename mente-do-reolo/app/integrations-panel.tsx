@@ -320,9 +320,10 @@ export function IntegrationsPanel() {
                 <input type="url" value={sheetUrl} onChange={(event) => setSheetUrl(event.target.value)} placeholder="https://docs.google.com/spreadsheets/d/..." required />
               </label>
               <label className="integration-field">
-                <span>Nome da aba e intervalo para conferir</span>
+                <span>Nome da aba e intervalo principal</span>
                 <input value={sheetRange} onChange={(event) => setSheetRange(event.target.value)} placeholder="Lançamentos!A1:Z10" required />
               </label>
+              <p className="integration-help">Além deste intervalo, a Mente do Reolo lê automaticamente a aba “Painel PF — Visão Financeira” para mostrar saldo pessoal, limite de retirada e gastos da semana.</p>
               <button className="primary integration-button" type="submit" disabled={sheetBusy}>{sheetBusy ? "Conferindo planilha…" : "Salvar e testar a planilha"}</button>
             </form>
             {sheetPreview?.rows && (
