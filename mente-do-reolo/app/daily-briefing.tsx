@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight, CalendarDays, Check, ChevronRight, CircleAlert,
-  Clock3, Mail, Sparkles,
+  Clock3, Mail, RotateCcw, Sparkles,
 } from "lucide-react";
 
 type BriefingTask = {
@@ -139,20 +139,6 @@ export function DailyBriefing({ tasks, projects, events, googleEvents = [], gmai
       detail: "Prazo vencido em " + displayDate(task.due_at) + (task.tag ? " · prioridade " + task.tag.toLowerCase() : ""),
       destination: "Tarefas", action: "Resolver tarefa",
     });
-  } else if (dueTodayTasks[0]) {
-    const task = dueTodayTasks[0];
-    items.push({
-      key: "task-today:" + task.id, kind: "task", title: task.title,
-      detail: "Vence hoje" + (task.tag ? " · prioridade " + task.tag.toLowerCase() : ""),
-      destination: "Tarefas", action: "Abrir tarefa",
-    });
-  } else if (highPriorityTasks[0]) {
-    const task = highPriorityTasks[0];
-    items.push({
-      key: "task-high:" + task.id, kind: "task", title: task.title,
-      detail: "Sua próxima tarefa de prioridade alta",
-      destination: "Tarefas", action: "Abrir tarefa",
-    });
   }
   if (lateProjects[0]) {
     const project = lateProjects[0];
@@ -160,6 +146,21 @@ export function DailyBriefing({ tasks, projects, events, googleEvents = [], gmai
       key: "project-late:" + project.id, kind: "project", title: project.title,
       detail: "Prazo do projeto passou em " + displayDate(project.due_date) + (project.client ? " · " + project.client : ""),
       destination: "Carreira", action: "Revisar projeto",
+    });
+  }
+  if (!lateTasks[0] && dueTodayTasks[0]) {
+    const task = dueTodayTasks[0];
+    items.push({
+      key: "task-today:" + task.id, kind: "task", title: task.title,
+      detail: "Vence hoje" + (task.tag ? " · prioridade " + task.tag.toLowerCase() : ""),
+      destination: "Tarefas", action: "Abrir tarefa",
+    });
+  } else if (!lateTasks[0] && !dueTodayTasks[0] && !lateProjects[0] && highPriorityTasks[0]) {
+    const task = highPriorityTasks[0];
+    items.push({
+      key: "task-high:" + task.id, kind: "task", title: task.title,
+      detail: "Sua próxima tarefa de prioridade alta",
+      destination: "Tarefas", action: "Abrir tarefa",
     });
   }
   if (mergedEvents[0]) {
@@ -263,5 +264,5 @@ export function DailyBriefing({ tasks, projects, events, googleEvents = [], gmai
 }
 
 function RefreshIcon() {
-  return <Clock3 size={14} />;
+  return <RotateCcw size={14} />;
 }
