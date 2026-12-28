@@ -278,6 +278,7 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
     try {
       const { data: authData, error: authError } = await client.auth.getUser();
       if (authError || !authData.user) throw new Error("Entre na sua conta para anexar arquivos.");
+      let nextAttachments = [...attachments];
       for (const file of files) {
         if (file.size > 15 * 1024 * 1024) throw new Error(file.name + " ultrapassa o limite de 15 MB.");
         const attachmentId = crypto.randomUUID();
@@ -285,9 +286,10 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
         const { error: uploadError } = await client.storage.from("task-attachments").upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type || "application/octet-stream" });
         if (uploadError) throw new Error("Não consegui enviar " + file.name + ": " + uploadError.message);
         const attachment: PlannerTaskAttachment = { id: attachmentId, name: file.name, path, mime_type: file.type || "application/octet-stream", size: file.size, uploaded_at: new Date().toISOString() };
-        const next = [...attachments, attachment];
+        const next = [...nextAttachments, attachment];
         try {
           await onUpdateTask(editing, { attachments: next });
+          nextAttachments = next;
           setAttachments(next);
           setEditing((current) => current ? { ...current, attachments: next } : current);
         } catch (error) { await client.storage.from("task-attachments").remove([path]); throw error; }
