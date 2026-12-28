@@ -4973,3 +4973,33 @@ html[data-theme="dark"] .nav-chip-active:hover svg {
   color: var(--accent) !important;
   stroke: var(--accent) !important;
 }
+
+
+/* FIX: the daily briefing is a full-width section, not a single grid cell.
+   Keep it after the three overview cards and before the task queue. */
+.dashboard-home > .daily-briefing {
+  grid-column: 1 / -1 !important;
+  order: 5 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  justify-self: stretch !important;
+  box-sizing: border-box !important;
+}
+.dashboard-home > .daily-briefing .daily-briefing-header,
+.dashboard-home > .daily-briefing .daily-briefing-stats,
+.dashboard-home > .daily-briefing .daily-briefing-content {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.dashboard-home > .daily-briefing .daily-briefing-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 760px) {
+  .dashboard-home > .daily-briefing {
+    grid-column: 1 / -1 !important;
+  }
+  .dashboard-home > .daily-briefing .daily-briefing-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
