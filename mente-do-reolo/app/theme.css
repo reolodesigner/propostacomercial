@@ -4867,16 +4867,21 @@ button[aria-disabled="true"] {
 :where(.task-planner-calendar, .agenda-calendar-card) {
   scrollbar-width: thin;
 }
-:where(.task-planner-calendar, .task-planner-list-card, .agenda-calendar-card,
-  .workspace-card, .goals-chart-card, .finance-detail-chart) {
+:where(.workspace-card, .task-planner-calendar, .task-planner-list-card,
+  .agenda-calendar-card, .goals-chart-card, .finance-detail-chart) table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  border-collapse: collapse;
+  scrollbar-width: thin;
 }
-:where(.task-planner-calendar, .task-planner-list-card, .agenda-calendar-card,
-  .workspace-card, .goals-chart-card, .finance-detail-chart)::-webkit-scrollbar {
+:where(.workspace-card, .task-planner-calendar, .task-planner-list-card,
+  .agenda-calendar-card, .goals-chart-card, .finance-detail-chart) table::-webkit-scrollbar {
   height: 7px;
 }
-:where(.task-planner-calendar, .task-planner-list-card, .agenda-calendar-card,
-  .workspace-card, .goals-chart-card, .finance-detail-chart)::-webkit-scrollbar-thumb {
+:where(.workspace-card, .task-planner-calendar, .task-planner-list-card,
+  .agenda-calendar-card, .goals-chart-card, .finance-detail-chart) table::-webkit-scrollbar-thumb {
   border-radius: 999px;
   background: var(--line-strong);
 }
@@ -4946,4 +4951,25 @@ button[aria-disabled="true"] {
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
+}
+
+
+/* The selected destination is quiet; orange belongs on the icon stroke. */
+html[data-theme="light"] .nav-chip-active,
+html[data-theme="light"] .nav-chip-active:hover,
+html[data-theme="light"] .nav-chip-active:focus-visible,
+html[data-theme="dark"] .nav-chip-active,
+html[data-theme="dark"] .nav-chip-active:hover,
+html[data-theme="dark"] .nav-chip-active:focus-visible {
+  background: var(--surface-hover) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] .nav-chip-active svg,
+html[data-theme="light"] .nav-chip-active:hover svg,
+html[data-theme="dark"] .nav-chip-active svg,
+html[data-theme="dark"] .nav-chip-active:hover svg {
+  color: var(--accent) !important;
+  stroke: var(--accent) !important;
 }
