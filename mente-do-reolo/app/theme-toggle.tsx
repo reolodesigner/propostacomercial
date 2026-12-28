@@ -7,10 +7,10 @@ type Theme = "light" | "dark";
 const THEME_STORAGE_KEY = "mente-do-reolo-theme";
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {
-    let initialTheme: Theme = "light";
+    let initialTheme: Theme = "dark";
     try {
       const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
       if (storedTheme === "dark" || storedTheme === "light") initialTheme = storedTheme;
