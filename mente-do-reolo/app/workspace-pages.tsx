@@ -73,14 +73,14 @@ type Props = {
 
 const fmtMoney = (value: number | string) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 2 }).format(Number(value) || 0);
 const fmtDate = (value?: string | null) => value ? new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(value + (value.length === 10 ? "T12:00:00" : ""))).replace(".", "") : "Sem prazo";
-const normalizeFinanceText = (value: unknown) => String(value ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim().toLowerCase();
+const normalizeFinanceText = (value: unknown) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 function sheetDateMonth(value: unknown): string {
   const raw = String(value ?? "").trim();
-  const iso = raw.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);
+  const iso = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (iso) return iso[1] + "-" + String(Number(iso[2])).padStart(2, "0");
-  const br = raw.match(/^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})/);
+  const br = raw.match(/^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})/);
   if (br) return br[3] + "-" + String(Number(br[2])).padStart(2, "0");
-  if (/^\\d+(?:\\.\\d+)?$/.test(raw)) {
+  if (/^\d+(?:\.\d+)?$/.test(raw)) {
     const serial = Number(raw);
     if (serial >= 30000 && serial <= 80000) {
       const date = new Date(Date.UTC(1899, 11, 30) + Math.floor(serial) * 86400000);
@@ -93,7 +93,7 @@ function sheetAmount(value: unknown): number {
   if (typeof value === "number") return value;
   const raw = String(value ?? "").trim().replace(/[^0-9,.-]/g, "");
   if (!raw) return 0;
-  const normalized = raw.includes(",") ? raw.replace(/\\./g, "").replace(",", ".") : raw;
+  const normalized = raw.includes(",") ? raw.replace(/\./g, "").replace(",", ".") : raw;
   const parsed = Number(normalized);
   return Number.isFinite(parsed) ? parsed : 0;
 }
@@ -188,11 +188,11 @@ export function WorkspacePages(props: Props) {
   const monthLedgerTransactions = sheetLedgerTransactions.filter((item) => item.occurred_on.slice(0, 7) === month);
   const previousMonthLedgerTransactions = sheetLedgerTransactions.filter((item) => item.occurred_on.slice(0, 7) === previousMonth);
   const personalExpenseTransactions = parsePersonalExpenseRows(sheetPersonalExpenseRows);
-  const personalSpendingForMonth = (targetMonth: string) => personalExpenseTransactions.filter((item) => item.month === targetMonth && item.kind === "saida" && !/reserva\\s*\\/\\s*investimento|caixinha/i.test(normalizeFinanceText(item.category))).reduce((sum, item) => sum + item.amount, 0);
+  const personalSpendingForMonth = (targetMonth: string) => personalExpenseTransactions.filter((item) => item.month === targetMonth && item.kind === "saida" && !/reserva\s*\/\s*investimento|caixinha/i.test(normalizeFinanceText(item.category))).reduce((sum, item) => sum + item.amount, 0);
   const currentPersonalSpending = personalSpendingForMonth(month);
   const previousPersonalSpending = personalSpendingForMonth(previousMonth);
-  const currentPersonalExpenseCount = personalExpenseTransactions.filter((item) => item.month === month && item.kind === "saida" && !/reserva\\s*\\/\\s*investimento|caixinha/i.test(normalizeFinanceText(item.category))).length;
-  const previousPersonalExpenseCount = personalExpenseTransactions.filter((item) => item.month === previousMonth && item.kind === "saida" && !/reserva\\s*\\/\\s*investimento|caixinha/i.test(normalizeFinanceText(item.category))).length;
+  const currentPersonalExpenseCount = personalExpenseTransactions.filter((item) => item.month === month && item.kind === "saida" && !/reserva\s*\/\s*investimento|caixinha/i.test(normalizeFinanceText(item.category))).length;
+  const previousPersonalExpenseCount = personalExpenseTransactions.filter((item) => item.month === previousMonth && item.kind === "saida" && !/reserva\s*\/\s*investimento|caixinha/i.test(normalizeFinanceText(item.category))).length;
   const displayedTransactions = sheetLedgerTableFound ? monthLedgerTransactions : monthFinances;
   const income = monthFinances.filter((item) => item.kind === "entrada").reduce((sum, item) => sum + Number(item.amount), 0);
   const expense = monthFinances.filter((item) => item.kind === "saida").reduce((sum, item) => sum + Number(item.amount), 0);
