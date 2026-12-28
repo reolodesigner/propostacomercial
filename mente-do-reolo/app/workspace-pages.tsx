@@ -46,7 +46,10 @@ type Props = {
   sheetLedgerUnclassifiedCount?: number;
   sheetDashboardAvailable?: boolean;
   sheetDashboardError?: string;
+  sheetPersonalExpenseRows?: string[][];
+  sheetPersonalExpenseError?: string;
   sheetConnected?: boolean;
+  onRepairSheet?: () => void | Promise<void>;
   onOpenIntegrations?: () => void;
   integrations?: ReactNode;
   settingsContent?: ReactNode;
@@ -70,6 +73,46 @@ type Props = {
 
 const fmtMoney = (value: number | string) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 2 }).format(Number(value) || 0);
 const fmtDate = (value?: string | null) => value ? new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(value + (value.length === 10 ? "T12:00:00" : ""))).replace(".", "") : "Sem prazo";
+const normalizeFinanceText = (value: unknown) => String(value ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").trim().toLowerCase();
+function sheetDateMonth(value: unknown): string {
+  const raw = String(value ?? "").trim();
+  const iso = raw.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);
+  if (iso) return iso[1] + "-" + String(Number(iso[2])).padStart(2, "0");
+  const br = raw.match(/^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})/);
+  if (br) return br[3] + "-" + String(Number(br[2])).padStart(2, "0");
+  if (/^\\d+(?:\\.\\d+)?$/.test(raw)) {
+    const serial = Number(raw);
+    if (serial >= 30000 && serial <= 80000) {
+      const date = new Date(Date.UTC(1899, 11, 30) + Math.floor(serial) * 86400000);
+      return date.getUTCFullYear() + "-" + String(date.getUTCMonth() + 1).padStart(2, "0");
+    }
+  }
+  return "";
+}
+function sheetAmount(value: unknown): number {
+  if (typeof value === "number") return value;
+  const raw = String(value ?? "").trim().replace(/[^0-9,.-]/g, "");
+  if (!raw) return 0;
+  const normalized = raw.includes(",") ? raw.replace(/\\./g, "").replace(",", ".") : raw;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+type PersonalExpenseRow = { month: string; kind: string; category: string; amount: number };
+function parsePersonalExpenseRows(rows: string[][]): PersonalExpenseRow[] {
+  const headerIndex = rows.findIndex((row) => normalizeFinanceText(row[1]) === "data" && normalizeFinanceText(row[3]).includes("descricao"));
+  if (headerIndex < 0) return [];
+  return rows.slice(headerIndex + 1).flatMap((row) => {
+    const month = sheetDateMonth(row[1]);
+    const kind = normalizeFinanceText(row[4]);
+    if (!month || (kind !== "saida" && kind !== "entrada")) return [];
+    return [{ month, kind, category: String(row[5] ?? ""), amount: sheetAmount(row[7]) }];
+  });
+}
+function titleForMonth(key: string): string {
+  const [year, month] = key.split("-").map(Number);
+  if (!year || !month) return key;
+  return new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date(Date.UTC(year, month - 1, 15, 12)));
+}
 const todayIso = () => {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const get = (x: string) => parts.find((part) => part.type === x)?.value ?? "00";
@@ -112,7 +155,8 @@ export function WorkspacePages(props: Props) {
     sheetFinanceMetrics = [], sheetFinanceAdvice = "", sheetWeeklyExpenses = [], sheetWeeklyExpenseTotal = null,
     sheetWeeklyExpenseTableFound = false, sheetLedgerTransactions = [], sheetLedgerTableFound = false,
     sheetLedgerUnclassifiedCount = 0, sheetDashboardAvailable = false, sheetDashboardError = "",
-    sheetConnected = false, onOpenIntegrations,
+    sheetPersonalExpenseRows = [], sheetPersonalExpenseError = "",
+    sheetConnected = false, onRepairSheet, onOpenIntegrations,
     integrations, settingsContent, accountEmail, onSignOut,
     onAddCapture, onCreateTask, onUpdateTask, onToggleTask, onToggleHabit, onSaveCheckin, onUpdateStudy, onUpdateProject,
     onCreateWorkout, onDeleteWorkout, onCreateNutrition, onCreateMedia, onUpdateMedia, onDeleteMedia,
@@ -143,6 +187,12 @@ export function WorkspacePages(props: Props) {
   const previousMonthFinances = finances.filter((item) => item.occurred_on.slice(0, 7) === previousMonth);
   const monthLedgerTransactions = sheetLedgerTransactions.filter((item) => item.occurred_on.slice(0, 7) === month);
   const previousMonthLedgerTransactions = sheetLedgerTransactions.filter((item) => item.occurred_on.slice(0, 7) === previousMonth);
+  const personalExpenseTransactions = parsePersonalExpenseRows(sheetPersonalExpenseRows);
+  const personalSpendingForMonth = (targetMonth: string) => personalExpenseTransactions.filter((item) => item.month === targetMonth && item.kind === "saida" && !/reserva\\s*\\/\\s*investimento|caixinha/i.test(normalizeFinanceText(item.category))).reduce((sum, item) => sum + item.amount, 0);
+  const currentPersonalSpending = personalSpendingForMonth(month);
+  const previousPersonalSpending = personalSpendingForMonth(previousMonth);
+  const currentPersonalExpenseCount = personalExpenseTransactions.filter((item) => item.month === month && item.kind === "saida" && !/reserva\\s*\\/\\s*investimento|caixinha/i.test(normalizeFinanceText(item.category))).length;
+  const previousPersonalExpenseCount = personalExpenseTransactions.filter((item) => item.month === previousMonth && item.kind === "saida" && !/reserva\\s*\\/\\s*investimento|caixinha/i.test(normalizeFinanceText(item.category))).length;
   const displayedTransactions = sheetLedgerTableFound ? monthLedgerTransactions : monthFinances;
   const income = monthFinances.filter((item) => item.kind === "entrada").reduce((sum, item) => sum + Number(item.amount), 0);
   const expense = monthFinances.filter((item) => item.kind === "saida").reduce((sum, item) => sum + Number(item.amount), 0);
@@ -337,7 +387,7 @@ export function WorkspacePages(props: Props) {
           ? trend.noBase ? "Sem base do mês anterior" : "Sem movimento nos dois meses"
           : (trend.delta > 0 ? "+" : "") + trend.percent + "% vs. mês passado";
         return <article className="workspace-card workspace-finance-comparison">
-          <div className="workspace-finance-comparison-head"><div><span className="eyebrow">VISÃO DE TENDÊNCIA</span><h3>Comparativo mensal</h3><p>Mesmo critério de classificação nos dois períodos.</p></div><span className="workspace-finance-comparison-source">{comparisonSource}</span></div>
+          <div className="workspace-finance-comparison-head"><div><span className="eyebrow">VISÃO DE TENDÊNCIA</span><h3>Comparativo mensal</h3><p>Mesmo critério de classificação nos dois períodos.</p></div><div className="workspace-finance-comparison-head-actions"><span className="workspace-finance-comparison-source">{comparisonSource}</span>{sheetConnected && <button className="secondary workspace-small-action" onClick={() => void safely(async () => { if (!onRepairSheet) throw new Error("A correção de fórmulas não está disponível."); await onRepairSheet(); }, "Recalculei o painel PF para incluir o histórico até a linha 1000.")} disabled={busyAction} title="Corrigir fórmulas que ainda limitam a leitura à linha 60">Corrigir fórmulas</button>}</div></div>
           <div className="workspace-finance-comparison-grid">
             <div><span>{sheetLedgerTableFound ? "Faturamento profissional" : "Entradas registradas"}</span><strong>{fmtMoney(comparisonIncome)}</strong><small className={"workspace-finance-trend " + (incomeTrend.percent === null ? "neutral" : incomeTrend.delta > 0 ? "good" : incomeTrend.delta < 0 ? "caution" : "neutral")}>{incomeTrend.delta > 0 ? "↑" : incomeTrend.delta < 0 ? "↓" : "→"} {trendText(incomeTrend)}</small></div>
             <div><span>Gastos classificados</span><strong>{fmtMoney(comparisonExpense)}</strong><small className={"workspace-finance-trend " + (expenseTrend.percent === null ? "neutral" : expenseTrend.delta < 0 ? "good" : expenseTrend.delta > 0 ? "caution" : "neutral")}>{expenseTrend.delta > 0 ? "↑" : expenseTrend.delta < 0 ? "↓" : "→"} {trendText(expenseTrend)}</small></div>
@@ -345,6 +395,20 @@ export function WorkspacePages(props: Props) {
           {(incomeTrend.noBase || expenseTrend.noBase) && <p className="workspace-finance-comparison-note">Não encontrei lançamentos do mês anterior para todos os indicadores. A tendência só fica confiável quando os dois períodos estiverem registrados por completo.</p>}
         </article>;
       })()}
+      {personalExpenseTransactions.length > 0 && <article className="workspace-card workspace-finance-pf-comparison">
+        <div className="workspace-finance-comparison-head"><div><span className="eyebrow">PESSOA FÍSICA · PF</span><h3>Gastos pessoais por mês</h3><p>Calculado a partir dos lançamentos detalhados da aba “Gastos Pessoais (PF)”. Aporte para reserva não entra como consumo.</p></div><span className="workspace-finance-comparison-source">{personalExpenseTransactions.length} lançamentos lidos</span></div>
+        {(() => {
+          const trend = comparisonTrend(currentPersonalSpending, previousPersonalSpending);
+          const trendText = trend.percent === null
+            ? trend.noBase ? "Sem base do mês anterior" : "Sem movimento nos dois meses"
+            : (trend.delta > 0 ? "+" : "") + trend.percent + "% vs. mês passado";
+          return <div className="workspace-finance-comparison-grid">
+            <div><span>{titleForMonth(month)}</span><strong>{fmtMoney(currentPersonalSpending)}</strong><small>{currentPersonalExpenseCount} saídas pessoais classificadas</small></div>
+            <div><span>{titleForMonth(previousMonth)}</span><strong>{fmtMoney(previousPersonalSpending)}</strong><small className={"workspace-finance-trend " + (trend.percent === null ? "neutral" : trend.delta < 0 ? "good" : trend.delta > 0 ? "caution" : "neutral")}>{trend.delta > 0 ? "↑" : trend.delta < 0 ? "↓" : "→"} {trendText} · {previousPersonalExpenseCount} saídas</small></div>
+          </div>;
+        })()}
+        {sheetPersonalExpenseError && <p className="workspace-finance-comparison-note">{sheetPersonalExpenseError}</p>}
+      </article>}
       <article className="workspace-card workspace-sheet-finance"><div className="workspace-sheet-finance-head"><span><span className="workspace-sheet-symbol"><TrendingUp size={17}/></span><span><span className="eyebrow">PLANEJAMENTO DE RETIRADAS</span><strong>Teto e retiradas para CPF</strong><small>O teto é um limite planejado, não dinheiro disponível na conta.</small></span></span><button className="secondary workspace-small-action" onClick={() => onOpenIntegrations?.()}>{sheetConnected ? "Ver conexão" : "Conectar planilha"} <ArrowUpRight size={12}/></button></div>
         {sheetFinanceMetrics.some((metric) => metric.key === "monthlyLimit" || metric.key === "withdrawals") ? <div className="workspace-sheet-metrics workspace-sheet-withdrawal-metrics">{sheetFinanceMetrics.filter((metric) => metric.key === "monthlyLimit" || metric.key === "withdrawals").map((metric) => <div key={metric.key}><small>{metric.label}</small><strong>{fmtMoney(metric.value)}</strong></div>)}</div> : <div className="workspace-sheet-empty"><p>{sheetConnected ? "Ainda não encontrei o teto planejado nem as retiradas registradas no mês. Confira a aba Retirada PJ → CPF." : "Conecte a planilha em Ajustes para acompanhar teto e retiradas do mês."}</p><button onClick={() => onOpenIntegrations?.()}>{sheetConnected ? "Revisar conexão" : "Configurar integração"} <ArrowRight size={12}/></button></div>}
         <div className="workspace-sheet-advice"><Sparkles size={14}/><p>{sheetFinanceAdvice || "O app mostrará aqui apenas os limites e retiradas que conseguir confirmar na planilha."}</p></div>
