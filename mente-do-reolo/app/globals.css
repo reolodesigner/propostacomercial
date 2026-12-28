@@ -3287,7 +3287,7 @@ input:focus, textarea:focus, select:focus { border-color: #9eaf93; outline-color
 .greet-focus-copy small{font-size:9px;color:#89857a}
 .greet-focus-action>button{flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;border:1px solid #ead6c8;border-radius:9px;background:#f7ebe3;color:#a86447;transition:transform .16s ease,background .16s ease}
 .greet-focus-action>button:hover{background:#f0ddd0;transform:translateX(2px)}
-.module-search kbd{flex:0 0 auto;padding:4px 6px;border:1px solid #e0e2e4;border-radius:6px;background:#f7f8f9;color:#7c838a;font:600 9px/1.2 inherit}
+.module-search kbd{flex:0 0 auto;padding:4px 6px;border:1px solid #e0e2e4;border-radius:6px;background:#f7f8f9;color:#7c838a;font:inherit;font-size:9px;font-weight:600;line-height:1.2}
 .global-search-results{display:flex;flex-direction:column;gap:5px}
 .global-search-result{width:100%;display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #e9e8e2;border-radius:11px;background:#fff;text-align:left;transition:border-color .16s ease,background .16s ease}
 .global-search-result:hover{border-color:#dec3b0;background:#fffaf5}
