@@ -4695,3 +4695,255 @@ html[data-theme="dark"] .nav-chip-active svg {
   gap: 8px;
   flex-shrink: 0;
 }
+
+
+/* ------------------------------------------------------------------
+   Final frontend polish — consistent hierarchy, restrained surfaces,
+   accessible controls and resilient layouts across every workspace.
+   ------------------------------------------------------------------ */
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+button,
+a,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(.dashboard, .dashboard-home, .workspace-screen, .agenda-screen,
+  .goals-screen, .routine-screen, .task-planner-screen, .module-panel) {
+  min-width: 0;
+}
+:where(.workspace-page-heading, .agenda-page-heading, .goals-page-heading, .module-header) {
+  min-width: 0;
+  margin-bottom: 22px;
+}
+:where(.workspace-page-heading, .agenda-page-heading, .goals-page-heading, .module-header) h1 {
+  margin: 0;
+  font-size: clamp(27px, 3vw, 36px) !important;
+  line-height: 1.08 !important;
+  letter-spacing: -.045em !important;
+  font-weight: 650 !important;
+  overflow-wrap: anywhere;
+}
+:where(.workspace-page-heading, .agenda-page-heading, .goals-page-heading, .module-header) p {
+  max-width: 760px;
+  margin-top: 9px !important;
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+}
+:where(.workspace-section-head, .workspace-card-top, .home-panel-head, .task-planner-list-head) {
+  min-width: 0;
+}
+:where(.card, .module-card, .workspace-card, .workspace-stat, .home-panel,
+  .task-planner-stat, .task-planner-calendar, .task-planner-list-card,
+  .agenda-calendar-card, .agenda-event-card, .agenda-selected-day,
+  .agenda-selected-item, .goals-focus-card, .goals-insight-card,
+  .goals-chart-card, .goals-coach-card, .routine-card, .routine-setup-card,
+  .workspace-journal-card, .workspace-project-card, .workspace-media-card,
+  .integration-card, .modal, .workspace-modal, .task-planner-modal,
+  .agenda-event-modal, .goals-form-modal) {
+  min-width: 0;
+  border-radius: 20px;
+}
+:where(.workspace-stat, .task-planner-stat, .home-finance-metric,
+  .finance-summary > div, .money-big, .tasks-number, .home-mail-count strong) {
+  font-variant-numeric: tabular-nums;
+}
+:where(.workspace-card-top, .workspace-section-head, .home-panel-head,
+  .workspace-page-heading, .agenda-page-heading, .goals-page-heading) > :last-child {
+  flex-shrink: 0;
+}
+:where(.app-shell, .auth-shell) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select
+) {
+  max-width: 100%;
+  border-color: var(--line-strong) !important;
+  border-radius: 11px !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+  font-family: var(--font-family-app) !important;
+  font-size: 13px !important;
+  line-height: 1.45;
+  box-shadow: none;
+}
+:where(.app-shell, .auth-shell) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select
+) {
+  min-height: 42px;
+  padding: 9px 12px;
+}
+:where(.app-shell, .auth-shell) textarea {
+  min-height: 96px;
+  padding: 11px 12px;
+  resize: vertical;
+}
+:where(.app-shell, .auth-shell) :is(input, textarea, select)::placeholder {
+  color: var(--muted) !important;
+  opacity: .72;
+}
+:where(.app-shell, .auth-shell) :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 1px !important;
+  border-color: var(--accent) !important;
+}
+:where(.app-shell, .auth-shell) input[type="file"] {
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 12px;
+}
+button:disabled,
+button[aria-disabled="true"] {
+  cursor: not-allowed !important;
+  opacity: .58;
+  transform: none !important;
+}
+:where(.primary, button.primary, a.primary, .secondary, button.secondary, a.secondary) {
+  min-height: 38px;
+  border-radius: 11px !important;
+  font-weight: 600 !important;
+  transition: background .16s ease, border-color .16s ease, color .16s ease,
+    transform .16s ease, box-shadow .16s ease !important;
+}
+:where(.primary, button.primary, a.primary):active:not(:disabled),
+:where(.secondary, button.secondary, a.secondary):active:not(:disabled) {
+  transform: scale(.985);
+}
+:where(.module-row, .task-row, .home-mail-item, .home-agenda-item, .recent-note) {
+  min-width: 0;
+}
+:where(.module-row-copy, .home-mail-copy, .home-agenda-copy, .task-row .task-title) {
+  min-width: 0;
+}
+:where(.module-row-copy, .home-mail-copy, .home-agenda-copy) :is(strong, small, p) {
+  overflow-wrap: anywhere;
+}
+:where(.module-row, .task-row, .home-mail-item, .home-agenda-item) {
+  transition: background .16s ease, border-color .16s ease;
+}
+:where(.finance-summary > div, .home-finance-metric, .workspace-stat, .task-planner-stat) {
+  border-radius: 15px !important;
+}
+:where(.finance-detail-chart, .finance-category-row, .home-finance-advice) {
+  min-width: 0;
+}
+:where(.finance-flow-row, .finance-category-label) > * {
+  min-width: 0;
+}
+:where(.modal, .workspace-modal, .task-planner-modal, .agenda-event-modal,
+  .goals-form-modal, .auth-panel) {
+  box-shadow: 0 28px 90px -38px rgba(0, 0, 0, .36);
+}
+:where(.modal, .workspace-modal, .task-planner-modal, .agenda-event-modal,
+  .goals-form-modal) {
+  max-height: min(88dvh, 900px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+:where(.modal-subtitle, .integration-help, .empty-copy, .empty-inline) {
+  line-height: 1.6;
+}
+:where(.home-panel-empty, .module-empty, .home-card-manager, .habit-empty) {
+  border-radius: 15px !important;
+}
+:where(.home-panel-empty, .module-empty) :is(p, span) {
+  max-width: 62ch;
+}
+:where(.task-planner-calendar, .task-planner-list-card, .workspace-card,
+  .agenda-calendar-card, .goals-chart-card, .integration-card) {
+  overflow-wrap: anywhere;
+}
+:where(.task-planner-calendar, .agenda-calendar-card) {
+  scrollbar-width: thin;
+}
+:where(.task-planner-calendar, .task-planner-list-card, .agenda-calendar-card,
+  .workspace-card, .goals-chart-card, .finance-detail-chart) {
+  overflow-x: auto;
+}
+:where(.task-planner-calendar, .task-planner-list-card, .agenda-calendar-card,
+  .workspace-card, .goals-chart-card, .finance-detail-chart)::-webkit-scrollbar {
+  height: 7px;
+}
+:where(.task-planner-calendar, .task-planner-list-card, .agenda-calendar-card,
+  .workspace-card, .goals-chart-card, .finance-detail-chart)::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dashboard-home [data-home-card]:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: var(--card-hover-shadow) !important;
+  }
+  :where(.workspace-card, .task-planner-stat, .workspace-journal-card,
+    .workspace-project-card, .workspace-media-card):hover {
+    transform: translateY(-1px);
+  }
+}
+@media (max-width: 760px) {
+  :where(.workspace-page-heading, .agenda-page-heading, .goals-page-heading, .module-header) {
+    margin-bottom: 17px;
+  }
+  :where(.workspace-page-heading, .agenda-page-heading, .goals-page-heading, .module-header) h1 {
+    font-size: clamp(25px, 7vw, 31px) !important;
+  }
+  :where(.workspace-section-head, .workspace-card-top, .home-panel-head) {
+    flex-wrap: wrap;
+  }
+  :where(.workspace-section-head, .workspace-card-top, .home-panel-head) > :last-child {
+    max-width: 100%;
+  }
+  :where(.workspace-screen, .agenda-screen, .goals-screen, .routine-screen, .task-planner-screen) {
+    padding-bottom: 14px;
+  }
+  :where(.modal, .workspace-modal, .task-planner-modal, .agenda-event-modal,
+    .goals-form-modal) {
+    width: min(100%, calc(100vw - 24px)) !important;
+    max-height: calc(100dvh - 34px);
+    border-radius: 18px !important;
+  }
+  :where(.finance-summary > div, .home-finance-metric) {
+    min-width: 0;
+  }
+  :where(.finance-summary > div, .home-finance-metric) strong {
+    overflow-wrap: anywhere;
+  }
+  :where(.home-panel, .workspace-card, .task-planner-list-card, .task-planner-calendar,
+    .agenda-calendar-card, .goals-focus-card, .goals-insight-card, .goals-chart-card,
+    .goals-coach-card, .routine-card, .integration-card) {
+    border-radius: 18px !important;
+  }
+}
+@media (max-width: 420px) {
+  :where(.home-finance-metrics, .finance-summary) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  :where(.task-planner-modal, .workspace-modal, .agenda-event-modal, .goals-form-modal) {
+    padding: 16px !important;
+  }
+  :where(.segmented button, .task-planner-tabs button, .agenda-view-toggle button,
+    .workspace-filter-pills button, .agenda-filter-chip) {
+    font-size: 11px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
