@@ -5026,3 +5026,186 @@ html[data-theme="dark"] .task-summary-tools .home-card-navigate:hover {
 html[data-theme="dark"] .home-card-navigate:focus-visible {
   outline-color: var(--accent) !important;
 }
+
+
+/* ─────────────────────────────────────────────────────────────
+   Design-system parity pass: tokenized surfaces and layout grids
+   shared by Home, planning, wellbeing, finance and integrations.
+   ───────────────────────────────────────────────────────────── */
+
+/* Dense row packing lets cards reclaim empty columns when a card is hidden. */
+.dashboard-home {
+  grid-auto-flow: row dense;
+  align-content: start;
+}
+.dashboard-home > :is(.top-grid, .middle-grid, .bottom-grid, .home-highlights-grid, .lower-grid) {
+  display: contents;
+}
+.dashboard-home [data-home-card] {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.mood-checkin-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.mood-checkin-actions > span {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.mood-checkin-save {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 35px;
+  padding: 0 14px;
+  border-radius: 10px !important;
+}
+.mood-checkin-save:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+html[data-theme="dark"] .mood-checkin-actions > span {
+  color: var(--muted) !important;
+}
+
+/* Shared page canvas and grid constraints. */
+:where(.workspace-screen, .agenda-screen, .goals-screen, .routine-screen, .task-planner-screen, .integrations-panel) {
+  width: 100%;
+  max-width: 1380px;
+  min-width: 0;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+:where(.workspace-screen, .agenda-screen, .goals-screen, .routine-screen, .task-planner-screen, .integrations-panel) * {
+  min-width: 0;
+}
+:where(.workspace-stat-grid, .workspace-habit-grid, .workspace-journal-grid, .workspace-project-grid,
+  .workspace-media-grid, .workspace-form-two, .workspace-content-grid, .goals-overview,
+  .goals-content-grid, .goals-card-grid, .routine-grid, .task-form-grid, .agenda-event-form-grid) {
+  min-width: 0;
+  gap: clamp(9px, 1vw, 14px);
+}
+:where(.workspace-stat-grid, .workspace-habit-grid, .workspace-journal-grid, .workspace-project-grid,
+  .workspace-media-grid, .workspace-content-grid, .goals-overview, .goals-content-grid,
+  .goals-card-grid, .routine-grid) > * {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .workspace-stat-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .workspace-stat-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  :where(.goals-overview, .goals-content-grid, .workspace-content-grid) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  :where(.workspace-project-grid, .workspace-media-grid, .workspace-journal-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  :where(.workspace-stat-grid, .workspace-stat-grid.three, .workspace-stat-grid.four,
+    .workspace-habit-grid, .workspace-journal-grid, .workspace-project-grid, .workspace-media-grid,
+    .workspace-form-two, .workspace-content-grid, .goals-overview, .goals-content-grid,
+    .goals-card-grid, .routine-grid, .task-form-grid, .agenda-event-form-grid) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .mood-checkin-actions { align-items: stretch; flex-direction: column; }
+  .mood-checkin-save { width: 100%; }
+}
+
+/* Tokenize the remaining inner surfaces in dark mode.
+   Semantic accent colors are retained for status, income and expense values. */
+html[data-theme="dark"] :is(.workspace-screen, .agenda-screen, .goals-screen, .routine-screen, .task-planner-screen, .integrations-panel) :is(
+  .workspace-card, .workspace-stat, .workspace-journal-card, .workspace-project-card, .workspace-media-card,
+  .workspace-finance-hero, .workspace-finance-source-warning, .workspace-finance-comparison,
+  .workspace-finance-comparison-card, .workspace-finance-advice, .workspace-sheet-advice,
+  .workspace-house-hero, .workspace-house-progress, .workspace-care-reminder, .workspace-nutrition-tips,
+  .workspace-settings-note, .workspace-empty, .workspace-tip, .workspace-form-card,
+  .agenda-calendar-card, .agenda-selected-day, .agenda-selected-item, .agenda-event-card,
+  .goals-focus-card, .goals-insight-card, .goals-chart-card, .goals-coach-card,
+  .goals-stat, .goal-item-card, .goals-empty-state, .goals-loading,
+  .routine-card, .routine-setup-card, .routine-footnote,
+  .task-planner-stat, .task-planner-calendar, .task-planner-list-card,
+  .integration-card, .integration-card-muted, .integration-current, .google-setup,
+  .sheet-preview, .sheet-preview-title, .callback-copy, .gmail-row, .diagnostic-results,
+  .module-card, .module-search, .finance-summary > div, .home-finance-metric,
+  [class$="-card"]
+) {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+
+/* Shared readable hierarchy in dark mode for cards and their nested content. */
+html[data-theme="dark"] :is(.workspace-screen, .agenda-screen, .goals-screen, .routine-screen, .task-planner-screen, .integrations-panel) :is(
+  h1, h2, h3, h4, .workspace-page-heading h1, .workspace-section-head h2,
+  .workspace-card-top h2, .workspace-card-top h3, .workspace-media-copy h3,
+  .workspace-stat strong, .workspace-card strong, .goals-focus-copy h2,
+  .goals-stat strong, .goal-item-card h3, .agenda-page-heading h1,
+  .goals-page-heading h1, .routine-card h2, .routine-setup-copy strong,
+  .task-planner-stat > strong, .integration-heading-copy h3,
+  .module-header h1, .module-empty h3
+) {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] :is(.workspace-screen, .agenda-screen, .goals-screen, .routine-screen, .task-planner-screen, .integrations-panel) :is(
+  .workspace-page-heading p, .workspace-section-head p, .workspace-card-top p,
+  .workspace-stat > small, .workspace-stat > p, .workspace-empty p,
+  .workspace-tip, .workspace-care-reminder p, .workspace-finance-advice p,
+  .workspace-house-hero p, .workspace-finance-source-warning p,
+  .workspace-media-copy p, .workspace-log-meta, .workspace-range-labels,
+  .agenda-page-heading p, .agenda-footer-note, .agenda-source-note,
+  .goals-page-heading p, .goals-insight-caption, .goals-chart-empty,
+  .goals-area-copy small, .goal-item-due-note, .goals-empty-state p,
+  .routine-setup-copy p, .routine-card > p, .routine-step small, .routine-footnote,
+  .task-planner-stat > small, .task-planner-stat > span,
+  .integration-heading-copy p, .integration-help, .integration-intro p,
+  .integration-last-sync, .diagnostic-row small, .callback-copy p,
+  .module-row-copy small, .module-bottom-actions
+) {
+  color: var(--muted) !important;
+}
+
+/* Form controls and interactive tiles follow the selected theme on every screen. */
+html[data-theme="dark"] :is(.workspace-screen, .agenda-screen, .goals-screen, .routine-screen, .task-planner-screen, .integrations-panel) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select,
+  .module-search, .workspace-filter-pills button, .workspace-destination-toggle button,
+  .routine-destination-toggle button, .agenda-view-toggle, .agenda-icon-button,
+  .agenda-today-button, .goals-period-tab, .goals-list-actions button
+) {
+  border-color: var(--line-strong) !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] :is(.workspace-screen, .agenda-screen, .goals-screen, .routine-screen, .task-planner-screen, .integrations-panel) :is(
+  input, textarea, select
+)::placeholder {
+  color: var(--muted) !important;
+  opacity: 1;
+}
+
+/* Reassert contrast for page chrome and distinct semantic notice states. */
+html[data-theme="dark"] :is(.workspace-notice, .goals-notice, .goals-error, .workspace-finance-source-warning, .sheet-health-warning, .integration-message, .integration-error, .task-planner-error) {
+  border-color: var(--line-strong) !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] :is(.workspace-stat-icon, .workspace-sheet-symbol, .workspace-empty > span, .workspace-house-hero > span,
+  .workspace-log-icon, .goals-insight-icon, .goals-section-icon, .goal-item-icon, .routine-card-icon, .routine-setup-icon, .integration-icon) {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+html[data-theme="dark"] :is(.workspace-page-heading .eyebrow, .agenda-page-heading .eyebrow, .goals-page-heading .eyebrow,
+  .workspace-section-head .eyebrow, .routine-eyebrow, .goals-focus-kicker, .goals-coach-label) {
+  color: var(--accent) !important;
+}

@@ -113,6 +113,7 @@ const HOME_CARD_GROUPS = [
   ]},
 ];
 const HOME_LAYOUT_KEY = "mente-do-reolo-home-layout-v6";
+const HOME_MOOD_CHECKIN_KEY = "mente-do-reolo-mood-checkin-date";
 
 const isPreviewShowcaseAllowed = () => {
   if (typeof window === "undefined") return false;
@@ -522,8 +523,10 @@ export default function Page() {
     try {
       if (window.localStorage.getItem("mente-do-reolo-sidebar-collapsed") === "true") setSidebarCollapsed(true);
       if (window.localStorage.getItem("mente-do-reolo-hide-home-finance-value") === "true") setHideHomeFinanceValue(true);
+      if (demoMode) setMoodCheckinDone(window.localStorage.getItem(HOME_MOOD_CHECKIN_KEY) === todayISO());
+      else setMoodCheckinDone(false);
     } catch {}
-  }, []);
+  }, [demoMode]);
   const [homeEditMode, setHomeEditMode] = useState(false);
   const [homeCardOrder, setHomeCardOrder] = useState<Record<string, string[]>>({});
   const [hiddenHomeCards, setHiddenHomeCards] = useState<string[]>(["spending"]);
@@ -541,6 +544,8 @@ export default function Page() {
   const [notice, setNotice] = useState("");
   const [isError, setIsError] = useState(false);
   const [mood, setMood] = useState(3);
+  const [moodCheckinDone, setMoodCheckinDone] = useState(false);
+  const [moodSaving, setMoodSaving] = useState(false);
   const [stress, setStress] = useState(3);
   const [checkinNotes, setCheckinNotes] = useState("");
   const [tasks, setTasks] = useState<Task[]>(demoMode ? demoTasks : []);
@@ -813,6 +818,7 @@ export default function Page() {
         setNutritionLogs(nutritionRes.data ?? []);
         setMediaItems(mediaRes.data ?? []);
         if (!checkinRes.error && checkinRes.data) {
+          setMoodCheckinDone(true);
           const storedMoodLabel = String(checkinRes.data.mood ?? "").toLocaleLowerCase("pt-BR");
           const storedMood = moodOptions.find((option) => option.label.toLocaleLowerCase("pt-BR") === storedMoodLabel);
           if (typeof checkinRes.data.mood_level === "number") setMood(checkinRes.data.mood_level);
@@ -820,6 +826,8 @@ export default function Page() {
           else if (typeof checkinRes.data.stress_level === "number") setMood(6 - checkinRes.data.stress_level);
           if (typeof checkinRes.data.stress_level === "number") setStress(checkinRes.data.stress_level);
           if (typeof checkinRes.data.notes === "string") setCheckinNotes(checkinRes.data.notes);
+        } else {
+          setMoodCheckinDone(false);
         }
       } catch (error) {
         if (alive) pushToast(error instanceof Error ? error.message : "Não consegui carregar seus dados. Confira o schema do Supabase.", true);
@@ -977,7 +985,7 @@ export default function Page() {
           "lower-grid": 40,
         };
         element.style.order = String((groupOffset[group.key] ?? 100) + (position < 0 ? defaults.indexOf(id) : position));
-        element.style.display = hiddenHomeCards.includes(id) ? "none" : "";
+        element.style.display = hiddenHomeCards.includes(id) || (id === "mood" && moodCheckinDone) ? "none" : "";
         element.draggable = homeEditMode;
         element.classList.toggle("home-card-editable", homeEditMode);
         const start = (event: DragEvent) => {
@@ -1029,7 +1037,7 @@ export default function Page() {
       element.draggable = false;
       element.classList.remove("home-card-editable", "home-card-dragging", "home-card-drop-target");
     });
-  }, [active, homeEditMode, homeCardOrder, hiddenHomeCards, homeLayoutReady]);
+  }, [active, homeEditMode, homeCardOrder, hiddenHomeCards, homeLayoutReady, moodCheckinDone]);
 
   async function createPlannerEvent(entry: { title: string; category: string; starts_at: string; ends_at: string | null; notes: string | null }) {
     const title = entry.title.trim();
@@ -1180,17 +1188,44 @@ export default function Page() {
     setHomeDashboardReload((current) => current + 1);
   }
 
-  async function updateMood(level: number) {
-    const safeLevel = Math.min(5, Math.max(1, Math.round(level)));
-    setMood(safeLevel);
-    if (!demoMode && supabase && user) {
-      const { error } = await supabase.from("daily_checkins").upsert({
-        user_id: user.id,
-        check_date: todayISO(),
-        mood_level: safeLevel,
-        mood: moodOptions[safeLevel - 1].label,
-      }, { onConflict: "user_id,check_date" });
-      if (error) pushToast("Não consegui salvar o Mood: " + error.message, true);
+  function updateMood(level: number) {
+    setMood(Math.min(5, Math.max(1, Math.round(level))));
+  }
+
+  async function saveMoodCheckin() {
+    if (moodSaving) return;
+    const safeMood = Math.min(5, Math.max(1, Math.round(mood)));
+    const today = todayISO();
+    setMoodSaving(true);
+    try {
+      if (demoMode) {
+        try { window.localStorage.setItem(HOME_MOOD_CHECKIN_KEY, today); } catch {}
+      } else {
+        const client = supabase;
+        if (!client || !user) throw new Error("Entre na sua conta para salvar o check-in.");
+        const { error } = await client.from("daily_checkins").upsert({
+          user_id: user.id,
+          check_date: today,
+          mood_level: safeMood,
+          mood: moodOptions[safeMood - 1].label,
+        }, { onConflict: "user_id,check_date" });
+        if (error) throw error;
+      }
+      setCheckinHistory((current) => {
+        const previous = current.find((item) => item.check_date === today);
+        return [...current.filter((item) => item.check_date !== today), {
+          check_date: today,
+          mood_level: safeMood,
+          stress_level: previous?.stress_level ?? null,
+          notes: previous?.notes ?? null,
+        }];
+      });
+      setMoodCheckinDone(true);
+      pushToast("Check-in salvo. A Home foi reorganizada automaticamente.");
+    } catch (error) {
+      pushToast("Não consegui salvar o check-in: " + (error instanceof Error ? error.message : "tente novamente."), true);
+    } finally {
+      setMoodSaving(false);
     }
   }
 
@@ -1294,6 +1329,8 @@ export default function Page() {
     const today = todayISO();
     if (demoMode) {
       setMood(safeMood); setStress(safeStress); setCheckinNotes(values.notes);
+      try { window.localStorage.setItem(HOME_MOOD_CHECKIN_KEY, today); } catch {}
+      setMoodCheckinDone(true);
       setCheckinHistory((current) => [...current.filter((item) => item.check_date !== today), { check_date: today, mood_level: safeMood, stress_level: safeStress, notes: values.notes }]);
       return;
     }
@@ -1305,6 +1342,7 @@ export default function Page() {
     }, { onConflict: "user_id,check_date" });
     if (error) throw error;
     setMood(safeMood); setStress(safeStress); setCheckinNotes(values.notes);
+    setMoodCheckinDone(true);
     setCheckinHistory((current) => [...current.filter((item) => item.check_date !== today), { check_date: today, mood_level: safeMood, stress_level: safeStress, notes: values.notes }]);
   }
 
@@ -1750,7 +1788,7 @@ export default function Page() {
                   max={5}
                   step={1}
                   value={mood}
-                  onChange={(event) => void updateMood(Number(event.target.value))}
+                  onChange={(event) => updateMood(Number(event.target.value))}
                 />
                 <div className="mood-scale-labels"><span>Pra baixo</span><span>Pra cima</span></div>
               </div>
@@ -1761,14 +1799,15 @@ export default function Page() {
                     type="button"
                     className={`mood-option ${mood === option.value ? "selected" : ""}`}
                     aria-pressed={mood === option.value}
-                    onClick={() => void updateMood(option.value)}
+                    onClick={() => updateMood(option.value)}
                     title={option.label}
                   >
                     <span aria-hidden="true">{option.emoji}</span><small>{option.label}</small>
                   </button>
                 ))}
               </div>
-              <div className="mood-foot"><span className="mood-save-dot" />{demoMode ? "Salvo neste navegador" : "Salva automaticamente no seu check-in"}<span className="mood-foot-date">Hoje</span></div>
+              <div className="mood-foot"><span className="mood-save-dot" />Escolha uma opção e confirme para registrar seu dia.<span className="mood-foot-date">Hoje</span></div>
+              <div className="mood-checkin-actions"><span>Depois de salvar, este card sai da Home por hoje.</span><button type="button" className="primary mood-checkin-save" onClick={() => void saveMoodCheckin()} disabled={moodSaving}><Check size={14}/>{moodSaving ? "Salvando…" : "Salvar check-in"}</button></div>
             </article>
           </section>
 
