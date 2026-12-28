@@ -358,7 +358,7 @@ export function IntegrationsPanel() {
                 <span>Aba e intervalo principal dos lançamentos</span>
                 <input value={sheetRange} onChange={(event) => setSheetRange(event.target.value)} placeholder="'Lançamentos'!A1:O2000" required />
               </label>
-              <p className="integration-help">Além deste intervalo, a Mente do Reolo lê automaticamente a aba “Painel PF — Visão Financeira” para mostrar saldo pessoal, limite de retirada e gastos da semana.</p>
+              <p className="integration-help">Além deste intervalo, a Mente do Reolo consulta o “Painel PF — Visão Financeira”, a aba de retiradas e o extrato detalhado “Gastos Pessoais (PF)” para acompanhar saldo pessoal e comparar meses.</p>
               <button className="primary integration-button" type="submit" disabled={sheetBusy}>{sheetBusy ? "Conferindo planilha…" : "Salvar e testar a planilha"}</button>
             </form>
             {sheetPreview && sheetHealth && (
