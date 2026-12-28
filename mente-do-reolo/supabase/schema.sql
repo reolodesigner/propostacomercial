@@ -114,7 +114,26 @@ begin
 end $;
 
 alter table public.tasks
-  add column if not exists project_id uuid references public.projects(id) on delete set null;
+  add column if not exists project_id uuid;
+
+-- The composite foreign key prevents a task from linking to another user's project.
+alter table public.tasks
+  drop constraint if exists tasks_project_id_fkey;
+
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'tasks_project_user_fkey'
+      and conrelid = 'public.tasks'::regclass
+  ) then
+    alter table public.tasks
+      add constraint tasks_project_user_fkey
+      foreign key (project_id, user_id)
+      references public.projects(id, user_id)
+      on delete set null (project_id);
+  end if;
+end $;
 
 create index if not exists idx_tasks_user_project
   on public.tasks(user_id, project_id)
