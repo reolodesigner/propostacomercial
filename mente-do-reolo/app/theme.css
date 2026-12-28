@@ -5281,3 +5281,379 @@ html[data-theme="dark"] .workspace-settings-account .secondary {
     margin-left: 48px;
   }
 }
+
+
+/* ================================================================
+   Global dark-surface audit — learning, journal, finance, wellbeing,
+   fitness, goals, agenda and Home. These rules intentionally follow
+   all legacy component styles so fixed light backgrounds cannot leak
+   through when the user selects the dark theme.
+   ================================================================ */
+
+/* Workspace hero panels and highlighted explanatory surfaces */
+html[data-theme="dark"] :is(
+  .workspace-study-hero, .workspace-journal-banner,
+  .workspace-health-card, .workspace-stress-card, .workspace-water-card,
+  .workspace-nutrition-note, .workspace-care-reminder, .workspace-fitness-tip,
+  .workspace-finance-hero, .workspace-finance-advice, .workspace-finance-comparison-note,
+  .workspace-sheet-finance, .workspace-sheet-advice, .workspace-sheet-empty,
+  .workspace-house-hero, .workspace-house-progress, .workspace-tip,
+  .workspace-nutrition-tips, .workspace-empty, .workspace-saved-label
+) {
+  background: var(--surface) !important;
+  background-image: none !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+
+/* Make all copy inside those surfaces inherit a readable theme color. */
+html[data-theme="dark"] :is(
+  .workspace-study-hero, .workspace-journal-banner,
+  .workspace-health-card, .workspace-stress-card, .workspace-water-card,
+  .workspace-nutrition-note, .workspace-care-reminder, .workspace-fitness-tip,
+  .workspace-finance-hero, .workspace-finance-advice, .workspace-finance-comparison-note,
+  .workspace-sheet-finance, .workspace-sheet-advice, .workspace-sheet-empty,
+  .workspace-house-hero, .workspace-house-progress, .workspace-tip,
+  .workspace-nutrition-tips
+) :is(h1, h2, h3, h4, strong, p, small, span, label, a) {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] :is(
+  .workspace-study-hero, .workspace-journal-banner,
+  .workspace-health-card, .workspace-stress-card, .workspace-water-card,
+  .workspace-nutrition-note, .workspace-care-reminder, .workspace-fitness-tip,
+  .workspace-finance-hero, .workspace-finance-advice, .workspace-finance-comparison-note,
+  .workspace-sheet-finance, .workspace-sheet-advice, .workspace-sheet-empty,
+  .workspace-house-hero, .workspace-house-progress, .workspace-tip,
+  .workspace-nutrition-tips
+) :is(p, small, .eyebrow, .workspace-finance-hero-foot, .workspace-journal-count, .workspace-study-summary) {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] :is(
+  .workspace-study-hero > span, .workspace-journal-banner > span,
+  .workspace-nutrition-note-icon, .workspace-nutrition-note-icon svg,
+  .workspace-nutrition-note > span, .workspace-finance-hero-foot svg,
+  .workspace-nutrition-tips svg, .workspace-fitness-tip svg
+) {
+  background-color: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent) !important;
+}
+
+/* Nested finance comparison tiles, spreadsheet metrics and chart tracks */
+html[data-theme="dark"] :is(
+  .workspace-finance-comparison-grid > div,
+  .workspace-sheet-metrics > div,
+  .workspace-sheet-empty button,
+  .workspace-sheet-empty,
+  .workspace-weekly-expense-row,
+  .workspace-expense-legend-item,
+  .workspace-water-cup,
+  .workspace-week-track,
+  .workspace-finance-chart,
+  .workspace-category-track,
+  .workspace-water-track,
+  .workspace-project-task-progress,
+  .workspace-weekly-total,
+  .workspace-finance-rule,
+  .workspace-expense-card
+) {
+  background: var(--surface-2) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] :is(
+  .workspace-finance-comparison-grid > div,
+  .workspace-sheet-metrics > div,
+  .workspace-sheet-empty,
+  .workspace-weekly-expense-row,
+  .workspace-expense-legend-item,
+  .workspace-water-cup,
+  .workspace-week-track,
+  .workspace-finance-chart,
+  .workspace-category-track,
+  .workspace-water-track,
+  .workspace-project-task-progress,
+  .workspace-weekly-total,
+  .workspace-finance-rule,
+  .workspace-expense-card
+) :is(strong, small, span, p, label) {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] :is(
+  .workspace-finance-comparison-grid > div > span,
+  .workspace-sheet-metrics small,
+  .workspace-sheet-finance-head small,
+  .workspace-sheet-empty p,
+  .workspace-week-bars > div > strong,
+  .workspace-week-bars > div > small,
+  .workspace-water-cup small,
+  .workspace-finance-chart small,
+  .workspace-weekly-expense-copy small,
+  .workspace-weekly-expense-type,
+  .workspace-expense-legend-item > small
+) {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .workspace-finance-comparison-grid > div > strong,
+html[data-theme="dark"] .workspace-sheet-finance-head strong,
+html[data-theme="dark"] .workspace-sheet-metrics strong,
+html[data-theme="dark"] .workspace-nutrition-note h3,
+html[data-theme="dark"] .workspace-health-card h2,
+html[data-theme="dark"] .workspace-finance-hero h2 {
+  color: var(--text) !important;
+}
+
+/* Search bars, text inputs and the journal/library tool row */
+html[data-theme="dark"] :is(.workspace-search, .module-search) {
+  background: var(--surface-2) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .workspace-search input,
+html[data-theme="dark"] .workspace-search textarea,
+html[data-theme="dark"] .workspace-search select {
+  background: transparent !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .workspace-search input::placeholder,
+html[data-theme="dark"] .workspace-search textarea::placeholder {
+  color: var(--muted) !important;
+  opacity: 1;
+}
+
+/* Health / mood check-in choices and habit checkboxes */
+html[data-theme="dark"] .workspace-mood-options button,
+html[data-theme="dark"] .workspace-habit-row > span,
+html[data-theme="dark"] .workspace-water-cup {
+  background: var(--surface-2) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .workspace-mood-options button > small,
+html[data-theme="dark"] .workspace-habit-row > strong,
+html[data-theme="dark"] .workspace-habit-row > small {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .workspace-mood-options button.selected {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--accent-border) !important;
+}
+html[data-theme="dark"] .workspace-mood-options button.selected > small {
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .workspace-mood-reflection {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .workspace-mood-reflection p {
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .workspace-divider {
+  background: var(--line) !important;
+}
+html[data-theme="dark"] .workspace-habit-row {
+  border-color: var(--line) !important;
+}
+html[data-theme="dark"] .workspace-habit-row.done > span {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
+}
+
+/* Agenda: the calendar grid must not remain a light sheet in dark mode. */
+html[data-theme="dark"] :is(
+  .agenda-calendar-card, .agenda-week-scroll, .agenda-week-header,
+  .agenda-grid-body, .agenda-time-rail, .agenda-day-column,
+  .agenda-all-day-row, .agenda-month-view, .agenda-month-grid,
+  .agenda-month-day, .agenda-selected-day, .agenda-selected-item
+) {
+  background-color: var(--surface) !important;
+  background-image: none !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] :is(
+  .agenda-week-header, .agenda-grid-body, .agenda-time-rail,
+  .agenda-day-column, .agenda-all-day-row, .agenda-all-day-cell,
+  .agenda-month-view, .agenda-month-weekdays, .agenda-month-day
+) {
+  background-color: var(--surface-2) !important;
+  border-color: var(--line) !important;
+}
+html[data-theme="dark"] .agenda-day-column {
+  background-image: repeating-linear-gradient(
+    to bottom, transparent 0, transparent 69px,
+    var(--line) 69px, var(--line) 70px
+  ) !important;
+}
+html[data-theme="dark"] :is(
+  .agenda-day-heading, .agenda-all-day-label, .agenda-hour-label,
+  .agenda-more-count, .agenda-month-weekdays span, .agenda-month-day-number,
+  .agenda-footer-note, .agenda-source-note, .agenda-range-label,
+  .agenda-selected-time, .agenda-selected-copy p
+) {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] :is(
+  .agenda-day-heading > strong, .agenda-month-day, .agenda-month-day-number,
+  .agenda-event-title, .agenda-selected-heading strong, .agenda-selected-copy strong
+) {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] :is(.agenda-day-heading.is-selected, .agenda-month-day.is-selected, .agenda-month-day.is-today) {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] :is(.agenda-day-heading.is-selected, .agenda-month-day.is-selected) > strong,
+html[data-theme="dark"] .agenda-day-heading.is-selected > span,
+html[data-theme="dark"] .agenda-month-day.is-selected .agenda-month-day-number {
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .agenda-all-day-cell.is-today,
+html[data-theme="dark"] .agenda-day-column.is-today {
+  background-color: color-mix(in srgb, var(--accent-soft) 42%, var(--surface)) !important;
+}
+html[data-theme="dark"] .agenda-event-card,
+html[data-theme="dark"] .agenda-month-event {
+  box-shadow: none !important;
+  border-color: var(--line-strong) !important;
+}
+html[data-theme="dark"] .agenda-source-note {
+  background: var(--surface-2) !important;
+  border-color: var(--line) !important;
+}
+
+/* Goal period pills, mini charts, focus footer and empty-state tiles */
+html[data-theme="dark"] :is(
+  .goals-period-tab, .goals-stat, .goals-micro-track,
+  .goals-area-track, .goal-item-progress-track, .goals-focus-footer,
+  .goals-coach-tip, .goals-coach-tip > span, .goals-chart-empty-art,
+  .goals-overview .goals-insight-card, .goals-content-grid .goals-chart-card
+) {
+  background: var(--surface-2) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .goals-period-tab > span,
+html[data-theme="dark"] .goals-period-tab > svg,
+html[data-theme="dark"] .goals-stat > small,
+html[data-theme="dark"] .goals-focus-footer small,
+html[data-theme="dark"] .goals-coach-tip small,
+html[data-theme="dark"] .goals-micro-bar > small,
+html[data-theme="dark"] .goals-area-copy small,
+html[data-theme="dark"] .goal-item-due-note {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .goals-period-tab.active {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .goals-period-tab.active > span,
+html[data-theme="dark"] .goals-period-tab.active > svg {
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .goals-focus-footer {
+  border-top-color: var(--line) !important;
+}
+html[data-theme="dark"] .goals-focus-footer :is(strong, span) {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .goals-area-track,
+html[data-theme="dark"] .goal-item-progress-track {
+  background: var(--surface-hover) !important;
+}
+html[data-theme="dark"] .goals-micro-bar > strong,
+html[data-theme="dark"] .goals-stat strong,
+html[data-theme="dark"] .goals-chart-empty strong,
+html[data-theme="dark"] .goals-coach-tip strong {
+  color: var(--text) !important;
+}
+
+/* Task planner and routine widgets that used pale fixed-color mini-cards */
+html[data-theme="dark"] .task-week-strip button,
+html[data-theme="dark"] .task-month-grid > button,
+html[data-theme="dark"] .task-month-grid > button > i,
+html[data-theme="dark"] .task-planner-empty > span,
+html[data-theme="dark"] .routine-step > span,
+html[data-theme="dark"] .routine-setup-icon,
+html[data-theme="dark"] .routine-card-icon {
+  background: var(--surface-2) !important;
+  border-color: var(--line) !important;
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .task-week-strip button > strong,
+html[data-theme="dark"] .task-week-strip button > small,
+html[data-theme="dark"] .task-month-grid > button,
+html[data-theme="dark"] .task-planner-empty > strong,
+html[data-theme="dark"] .routine-step strong,
+html[data-theme="dark"] .routine-card h2,
+html[data-theme="dark"] .routine-setup-copy strong {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .task-week-strip button.selected,
+html[data-theme="dark"] .task-month-grid > button.selected {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .task-week-strip button.selected > strong,
+html[data-theme="dark"] .task-month-grid > button.selected {
+  color: var(--accent-ink) !important;
+}
+
+/* Home focus action was still using a translucent white legacy surface. */
+html[data-theme="dark"] .greet-focus-action {
+  background: var(--surface-2) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .greet-focus-copy > span {
+  color: var(--accent) !important;
+}
+html[data-theme="dark"] .greet-focus-copy > strong {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .greet-focus-copy > small {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .greet-focus-action > button {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+
+/* Any remaining common nested surface should use the same tokens rather than
+   white / cream literals. Intentional status colors (income, expense, events)
+   and the primary button treatment are not flattened by this reset. */
+html[data-theme="dark"] :is(
+  .workspace-screen, .agenda-screen, .goals-screen, .task-planner-screen, .routine-screen
+) :is(
+  .workspace-main-add, .workspace-small-action, .workspace-filter-pills button,
+  .workspace-icon-button, .agenda-icon-button, .agenda-today-button,
+  .agenda-view-toggle, .goals-list-actions button
+) {
+  background-color: var(--surface-2);
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+html[data-theme="dark"] :is(
+  .workspace-screen, .agenda-screen, .goals-screen, .task-planner-screen, .routine-screen
+) :is(
+  .workspace-main-add, .workspace-small-action, .workspace-filter-pills button,
+  .workspace-icon-button, .agenda-icon-button, .agenda-today-button,
+  .agenda-view-toggle, .goals-list-actions button
+):hover {
+  background-color: var(--surface-hover);
+  border-color: var(--accent-border);
+  color: var(--text);
+}
