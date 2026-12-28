@@ -10,8 +10,14 @@ type GoogleStatus = {
   email?: string;
   spreadsheetId?: string;
   spreadsheetRange?: string;
+  lastSheetSyncAt?: string | null;
+  lastCalendarSyncAt?: string | null;
 };
-type SheetPreview = { rows?: string[][]; rowCountPreview?: number; range?: string; note?: string; error?: string };
+type SheetPreview = {
+  rows?: string[][]; rowCountPreview?: number; range?: string; note?: string; error?: string;
+  ledgerRows?: string[][]; ledgerRange?: string; dashboardRows?: string[][]; dashboardError?: string;
+  withdrawalRows?: string[][]; withdrawalError?: string; syncedAt?: string;
+};
 type GmailPreviewItem = { id: string; threadId: string; from: string; subject: string; date: string; snippet: string; url: string };
 type GoogleDiagnostic = { account: string; allOk: boolean; checks: Array<{ name: string; ok: boolean; detail: string }>; testedAt: string };
 
@@ -144,7 +150,7 @@ export function IntegrationsPanel() {
       const response = await fetch("/api/integrations/google/sheet", { headers, cache: "no-store" });
       const preview = await response.json() as SheetPreview;
       if (!response.ok) throw new Error(preview.error || "Não consegui ler essa planilha.");
-      setSheetPreview(preview);
+      setSheetPreview({ ...preview, syncedAt: new Date().toISOString() });
       setGoogleMessage("Planilha conferida. O app lê a aba Lançamentos completa e a aba Painel PF separadamente; nenhum lançamento foi alterado.");
       setSheetRange(preview.range || "'Lançamentos'!A1:O2000");
       setGoogle((current) => ({ ...current, spreadsheetId: sheetUrl, spreadsheetRange: preview.range || "'Lançamentos'!A1:O2000" }));
@@ -226,6 +232,26 @@ export function IntegrationsPanel() {
     }
   }
 
+  const formatSyncDate = (value?: string | null) => value ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value)) : "Ainda não consultada";
+
+  const sheetHealth = (() => {
+    if (!sheetPreview) return null;
+    const rows = sheetPreview.ledgerRows || sheetPreview.rows || [];
+    const normalize = (value: string) => String(value || "").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    const required = ["data", "descricao", "categoria", "tipo", "natureza", "valor"];
+    const headerIndex = rows.slice(0, 30).findIndex((row) => required.every((key) => row.some((cell) => normalize(cell).includes(key))));
+    const missing = headerIndex < 0 ? required : required.filter((key) => !rows[headerIndex].some((cell) => normalize(cell).includes(key)));
+    const populatedRows = rows.filter((row) => row.some((cell) => String(cell || "").trim())).length;
+    return {
+      rowCount: populatedRows,
+      transactionCount: headerIndex >= 0 ? rows.slice(headerIndex + 1).filter((row) => row.some((cell) => String(cell || "").trim())).length : 0,
+      headersOk: headerIndex >= 0,
+      missing,
+      dashboardOk: !!sheetPreview.dashboardRows?.length && !sheetPreview.dashboardError,
+      withdrawalOk: !!sheetPreview.withdrawalRows?.length && !sheetPreview.withdrawalError,
+    };
+  })();
+
   return (
     <div className="integrations-panel">
       <div className="integration-intro">
@@ -274,6 +300,10 @@ export function IntegrationsPanel() {
               <span><Mail size={14} /> Gmail · leitura</span>
               <span><CalendarDays size={14} /> Agenda · leitura</span>
               <span><Sheet size={14} /> Planilhas · leitura</span>
+            </div>
+            <div className="integration-last-sync">
+              <span><Sheet size={13}/> Planilha <strong>{formatSyncDate(google.lastSheetSyncAt)}</strong></span>
+              <span><CalendarDays size={13}/> Agenda <strong>{formatSyncDate(google.lastCalendarSyncAt)}</strong></span>
             </div>
             <div className="integration-sync-actions">
               <button className="secondary integration-button" type="button" onClick={() => void searchImportantMail()} disabled={gmailBusy}>
@@ -327,6 +357,19 @@ export function IntegrationsPanel() {
               <p className="integration-help">Além deste intervalo, a Mente do Reolo lê automaticamente a aba “Painel PF — Visão Financeira” para mostrar saldo pessoal, limite de retirada e gastos da semana.</p>
               <button className="primary integration-button" type="submit" disabled={sheetBusy}>{sheetBusy ? "Conferindo planilha…" : "Salvar e testar a planilha"}</button>
             </form>
+            {sheetPreview && sheetHealth && (
+              <div className="sheet-health" aria-live="polite">
+                <div className="sheet-health-heading"><strong>Integridade das fontes</strong><span>{sheetHealth.headersOk ? "Estrutura conferida" : "Precisa de revisão"}</span></div>
+                <div className="sheet-health-grid">
+                  <div className={"sheet-health-check " + (sheetHealth.headersOk ? "ok" : "warning")}><strong>{sheetHealth.headersOk ? "✓" : "!"} Livro-caixa</strong><small>{sheetHealth.headersOk ? `${sheetHealth.transactionCount} linhas com conteúdo após o cabeçalho` : "Cabeçalho não reconhecido"}</small></div>
+                  <div className={"sheet-health-check " + (sheetHealth.dashboardOk ? "ok" : "warning")}><strong>{sheetHealth.dashboardOk ? "✓" : "!"} Painel PF</strong><small>{sheetHealth.dashboardOk ? "Aba encontrada e com dados" : sheetPreview.dashboardError || "A aba não retornou dados; saldo e resumo podem ficar indisponíveis."}</small></div>
+                  <div className={"sheet-health-check " + (sheetHealth.withdrawalOk ? "ok" : "warning")}><strong>{sheetHealth.withdrawalOk ? "✓" : "!"} Retiradas</strong><small>{sheetHealth.withdrawalOk ? "Aba encontrada e com dados" : sheetPreview.withdrawalError || "Aba vazia ou sem valores retornados."}</small></div>
+                </div>
+                {!sheetHealth.headersOk && <p className="sheet-health-warning">Use cabeçalhos identificáveis para Data, Descrição, Categoria, Tipo, Natureza e Valor. Sem eles, os totais não são considerados confiáveis.</p>}
+                <small className="sheet-health-meta">Intervalo lido: {sheetPreview.ledgerRange || sheetPreview.range || sheetRange} · Conferido em {sheetPreview.syncedAt ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(sheetPreview.syncedAt)) : "agora"}</small>
+              </div>
+            )}
+
             {sheetPreview?.rows && (
               <div className="sheet-preview">
                 <div className="sheet-preview-title"><strong>Prévia da planilha</strong><span>{sheetPreview.rowCountPreview || 0} linhas exibidas</span></div>
