@@ -100,6 +100,26 @@ create table if not exists public.projects (
   updated_at timestamptz not null default now()
 );
 
+-- Optional project link on tasks. Existing rows remain valid and unlinked.
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'projects_id_user_id_unique'
+      and conrelid = 'public.projects'::regclass
+  ) then
+    alter table public.projects
+      add constraint projects_id_user_id_unique unique (id, user_id);
+  end if;
+end $;
+
+alter table public.tasks
+  add column if not exists project_id uuid references public.projects(id) on delete set null;
+
+create index if not exists idx_tasks_user_project
+  on public.tasks(user_id, project_id)
+  where project_id is not null;
+
 create table if not exists public.journal_entries (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
