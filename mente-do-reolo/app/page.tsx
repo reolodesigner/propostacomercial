@@ -13,6 +13,7 @@ import { classifyEntry, cleanCaptureTitle, parseAmount, parseDateTime } from "@/
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { IntegrationsPanel } from "./integrations-panel";
 import { NotificationsCenter } from "./notifications-center";
+import { DailyBriefing } from "./daily-briefing";
 import { MonthlyRecap } from "./monthly-recap";
 import { AgendaView } from "./agenda-view";
 import { GoalsView, type GoalDraft, type GoalRow, type GoalUpdate } from "./goals-view";
@@ -1732,6 +1733,15 @@ export default function Page() {
               <div className="mood-foot"><span className="mood-save-dot" />{demoMode ? "Salvo neste navegador" : "Salva automaticamente no seu check-in"}<span className="mood-foot-date">Hoje</span></div>
             </article>
           </section>
+
+          <DailyBriefing
+            tasks={tasks}
+            projects={projects}
+            events={events}
+            googleEvents={homeAgenda ?? []}
+            gmail={homeGmail}
+            onNavigate={setActive}
+          />
 
           <section className="home-highlights-grid" aria-label="Resumo conectado do dia">
             <article data-home-card="inbox" className="card home-panel home-mail-panel">
