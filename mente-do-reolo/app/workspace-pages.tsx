@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { TaskPlanner, type PlannerTaskDraft, type PlannerTaskUpdates } from "./task-planner";
+import { TaskPlanner, type PlannerTaskAttachment, type PlannerTaskDraft, type PlannerTaskStatus, type PlannerTaskStep, type PlannerTaskUpdates } from "./task-planner";
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, BriefcaseBusiness,
   CalendarDays, Check, CircleCheck, CirclePlus, Clock3, Coffee, Dumbbell,
@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 type Id = string | number;
-type Task = { id: Id; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string; project_id?: string | null };
+type Task = { id: Id; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string; project_id?: string | null; description?: string | null; status?: PlannerTaskStatus; steps?: PlannerTaskStep[]; attachments?: PlannerTaskAttachment[] };
 type Habit = { id: Id; title: string; done: boolean; icon: string };
 type Finance = { id: Id; title: string; kind: "entrada" | "saida"; category: string; amount: number | string; occurred_on: string; notes?: string | null };
 type Journal = { id: Id; title: string; body: string; mood?: string | null; entry_date: string; kind?: string };
