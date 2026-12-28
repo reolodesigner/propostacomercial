@@ -107,7 +107,7 @@ const HOME_CARD_GROUPS = [
     { id: "recent-notes", label: "Notas recentes" },
   ]},
 ];
-const HOME_LAYOUT_KEY = "mente-do-reolo-home-layout-v5";
+const HOME_LAYOUT_KEY = "mente-do-reolo-home-layout-v6";
 
 const isPreviewShowcaseAllowed = () => {
   if (typeof window === "undefined") return false;
@@ -521,7 +521,7 @@ export default function Page() {
   }, []);
   const [homeEditMode, setHomeEditMode] = useState(false);
   const [homeCardOrder, setHomeCardOrder] = useState<Record<string, string[]>>({});
-  const [hiddenHomeCards, setHiddenHomeCards] = useState<string[]>([]);
+  const [hiddenHomeCards, setHiddenHomeCards] = useState<string[]>(["spending"]);
   const [homeLayoutReady, setHomeLayoutReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
@@ -641,6 +641,11 @@ export default function Page() {
   const openTasks = tasks.filter((task) => !task.done);
   const completedTasks = tasks.filter((task) => task.done);
   const taskCount = openTasks.length;
+  const focusTask = openTasks.slice().sort((a, b) => {
+    const dueA = a.due_at ? (Date.parse(a.due_at) || Number.POSITIVE_INFINITY) : Number.POSITIVE_INFINITY;
+    const dueB = b.due_at ? (Date.parse(b.due_at) || Number.POSITIVE_INFINITY) : Number.POSITIVE_INFINITY;
+    return dueA - dueB || (a.tag === "Alta" ? 0 : a.tag === "Média" ? 1 : 2) - (b.tag === "Alta" ? 0 : b.tag === "Média" ? 1 : 2);
+  })[0] ?? null;
   const habitCount = habits.filter((habit) => habit.done).length;
   const expenses = finances.filter((item) => item.kind === "saida");
   const income = finances.filter((item) => item.kind === "entrada").reduce((sum, item) => sum + Number(item.amount), 0);
@@ -732,6 +737,21 @@ export default function Page() {
       setHomeLayoutReady(true);
     }
   }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const editing = !!target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+      const modifier = event.metaKey || event.ctrlKey;
+      const key = event.key.toLowerCase();
+      if (modifier && key === "k") { event.preventDefault(); setShowComposer(false); setSearchQuery(""); setActive("Busca"); return; }
+      if (modifier && key === "n") { event.preventDefault(); setComposeDraft(""); setNotice(""); setAuthError(""); setShowComposer(true); return; }
+      if (event.key === "Escape" && showComposer) { setShowComposer(false); return; }
+      if (!editing && !modifier && event.key === "/") { event.preventDefault(); setSearchQuery(""); setActive("Busca"); }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showComposer]);
 
   useEffect(() => {
     if (!homeLayoutReady) return;
@@ -926,7 +946,8 @@ export default function Page() {
 
   function restoreHomeLayout() {
     setHomeCardOrder({});
-    setHiddenHomeCards([]);
+    // Prioriza foco, agenda, caixa de entrada e resumo PF; os gastos detalhados seguem disponíveis no editor.
+    setHiddenHomeCards(["spending"]);
   }
 
   useEffect(() => {
@@ -1394,6 +1415,21 @@ export default function Page() {
   }
 
   const filteredTasks = tasks.filter((task) => cleanTitle(task.title).toLowerCase().includes(searchQuery.toLowerCase()));
+  const normalizedSearchQuery = normalizeSheetText(searchQuery.trim());
+  const globalSearchResults = (() => {
+    type Result = { id: string; title: string; detail: string; kind: string; destination: string; searchText: string };
+    if (!normalizedSearchQuery) return [] as Result[];
+    const records: Result[] = [
+      ...tasks.map((x) => ({ id: `task-${x.id}`, title: cleanTitle(x.title), detail: x.category || x.when || "Sem categoria", kind: "Tarefa", destination: "Tarefas", searchText: `${x.tag} ${x.when} ${x.due_at || ""}` })),
+      ...projects.map((x) => ({ id: `project-${x.id}`, title: cleanTitle(x.title), detail: [x.client, x.status].filter(Boolean).join(" · ") || "Projeto", kind: "Projeto", destination: "Carreira", searchText: `${x.client || ""} ${x.notes || ""} ${x.due_date || ""}` })),
+      ...journal.map((x) => ({ id: `journal-${x.id}`, title: cleanTitle(x.title), detail: `${x.entry_date} · Diário`, kind: "Nota", destination: "Diário", searchText: `${x.body || ""} ${x.kind || ""}` })),
+      ...goals.map((x) => ({ id: `goal-${x.id}`, title: cleanTitle(x.title), detail: `${x.area} · ${x.progress}% concluída`, kind: "Meta", destination: "Metas", searchText: `${x.next_action || ""} ${x.target_date || ""}` })),
+      ...studies.map((x) => ({ id: `study-${x.id}`, title: cleanTitle(x.title), detail: `${x.kind} · ${x.status}`, kind: "Estudo", destination: "Estudos", searchText: x.notes || "" })),
+      ...events.map((x) => ({ id: `event-${x.id}`, title: cleanTitle(x.title), detail: `${x.category} · ${x.starts_at}`, kind: "Compromisso", destination: "Agenda", searchText: x.notes || "" })),
+      ...mediaItems.map((x) => ({ id: `media-${x.id}`, title: cleanTitle(x.title), detail: `${x.media_type} · ${x.status}`, kind: "Repertório", destination: "Entretenimento", searchText: x.notes || "" })),
+    ];
+    return records.filter((x) => normalizeSheetText(`${x.title} ${x.detail} ${x.kind} ${x.searchText}`).includes(normalizedSearchQuery)).slice(0, 40);
+  })();
   const taskList = (items: Task[]) => items.map((task) => (
     <div key={task.id} className={`task-row ${task.done ? "done" : ""}`}>
       <button className={`check ${task.done ? "checked" : ""}`} onClick={() => void toggleTask(task)} aria-label={task.done ? "Reabrir tarefa" : "Concluir tarefa"} disabled={saving}>
@@ -1404,6 +1440,12 @@ export default function Page() {
       <span className="task-when">{task.done ? "Feita" : task.when}</span>
     </div>
   ));
+
+  const globalSearchList = () => {
+    if (!normalizedSearchQuery) return <div className="global-search-empty"><Search size={18}/><strong>Encontre qualquer coisa na sua central</strong><span>Busque tarefas, projetos, notas, metas, estudos, compromissos e repertório.</span></div>;
+    if (globalSearchResults.length === 0) return <div className="global-search-empty"><Search size={18}/><strong>Nada encontrado para “{searchQuery.trim()}”</strong><span>Tente outro termo ou registre uma nova ideia pela captura rápida.</span><button type="button" className="secondary" onClick={() => openComposer(searchQuery.trim())}>Criar a partir da busca</button></div>;
+    return <div className="global-search-results">{globalSearchResults.map((item) => <button type="button" className="global-search-result" key={item.id} onClick={() => setActive(item.destination)}><span className="global-search-result-kind">{item.kind}</span><span className="global-search-result-copy"><strong>{item.title}</strong><small>{item.detail}</small></span><ArrowUpRight size={15}/></button>)}</div>;
+  };
 
   const moduleRows = () => {
     if (active === "Agenda") return <>{events.slice().sort((a,b)=>a.starts_at.localeCompare(b.starts_at)).map((event) => <div className="module-row" key={event.id}><span className="module-icon"><CalendarDays size={17}/></span><div className="module-row-copy"><strong>{cleanTitle(event.title)}</strong><small>{longDate(event.starts_at)} · {timeLabel(event.starts_at)} · {event.category}</small></div></div>)}{events.length===0&&<p className="empty-copy">Agenda vazia por enquanto. Adiciona um compromisso ou joga no chat.</p>}</>;
@@ -1571,7 +1613,7 @@ export default function Page() {
           ))}
         </div>
         <div className="sidebar-bottom">
-          <button className="sidebar-capture" onClick={()=>openComposer()}><span className="sidebar-capture-icon"><Plus size={16}/></span><span><strong>Captura rápida</strong><small>Uma ideia, tarefa ou nota</small></span><Search size={14}/></button>
+          <button className="sidebar-capture" onClick={()=>openComposer()}><span className="sidebar-capture-icon"><Plus size={16}/></span><span><strong>Captura rápida</strong><small>Ctrl/⌘ N · Busca Ctrl/⌘ K</small></span><Search size={14}/></button>
           <div className="sidebar-footnote"><span className="sidebar-status-dot"/><span>Um passo de cada vez.</span><Sparkles size={13}/></div>
         </div>
       </aside>
@@ -1614,6 +1656,10 @@ export default function Page() {
                 <div className="greet-stat"><strong>{taskCount}</strong><span>Em aberto</span></div>
                 <div className="greet-stat"><strong>{dayEvents.length}</strong><span>Hoje na agenda</span></div>
                 <div className="greet-stat"><strong>{habitCount}</strong><span>Hábitos feitos</span></div>
+              </div>
+              <div className="greet-focus-action">
+                <div className="greet-focus-copy"><span>PRÓXIMA MELHOR AÇÃO</span><strong>{focusTask ? cleanTitle(focusTask.title) : "Você está livre para escolher o próximo passo."}</strong><small>{focusTask ? [focusTask.tag === "Alta" ? "Prioridade alta" : null, focusTask.due_at ? whenLabel(focusTask.due_at) : null].filter(Boolean).join(" · ") || "Tarefa em aberto" : "Nenhuma tarefa pendente"}</small></div>
+                <button type="button" onClick={() => focusTask ? setActive("Tarefas") : openComposer("Tarefa: ")} aria-label={focusTask ? "Abrir tarefas" : "Criar tarefa"}>{focusTask ? <ArrowRight size={15}/> : <Plus size={15}/>}</button>
               </div>
               {(() => { const inspiration = getDailyInspiration(); return <div className="greet-inspiration">
                 <span className="greet-inspiration-icon"><Sparkles size={16}/></span>
@@ -1890,9 +1936,9 @@ export default function Page() {
           <section className="module-panel">
             <div className="module-header"><div><span className="eyebrow">MENTE DO REOLO / SUA CENTRAL</span><h1>{active}<span>.</span></h1><p>Seu espaço, do seu jeito. Sem precisar complicar.</p></div><button className="primary" onClick={addPrefillForPage}><Plus size={14}/> Adicionar</button></div>
             {active==="Ajustes"&&<div className="settings-connection"><div className="connection-icon"><Settings size={20}/></div><div><strong>{demoMode?"Banco ainda não conectado":"Supabase conectado"}</strong><p>{demoMode?"Crie o projeto Supabase, execute o schema e configure as duas variáveis na Vercel para que seus registros sejam sincronizados.":"Seus registros são filtrados pela sessão e protegidos por políticas RLS."}</p><a href="https://github.com/reolodesigner/propostacomercial/tree/main/mente-do-reolo/supabase" target="_blank" rel="noreferrer">Abrir schema SQL no GitHub ↗</a></div>{!demoMode&&<button className="secondary" onClick={()=>void signOut()}><LogOut size={14}/> Sair</button>}</div>}
-            {active==="Busca"&&<div className="module-search"><Search size={17}/><input value={searchQuery} onChange={(event)=>setSearchQuery(event.target.value)} placeholder="Buscar tarefas..." autoFocus/></div>}
+            {active==="Busca"&&<div className="module-search"><Search size={17}/><input value={searchQuery} onChange={(event)=>setSearchQuery(event.target.value)} placeholder="Buscar tarefas, projetos, notas..." aria-label="Buscar em toda a central" autoFocus/><kbd>Ctrl K</kbd></div>}
             <div className="module-card">
-              {active==="Ajustes"?moduleRows():active==="Busca"?taskList(filteredTasks):moduleRows()}
+              {active==="Ajustes"?moduleRows():active==="Busca"?globalSearchList():moduleRows()}
             </div>
             <div className="module-bottom-actions"><button className="secondary" onClick={()=>openComposer()}>Captura rápida</button><span>{loadingData?"Atualizando…":demoMode?"modo demonstração":user?.email??"local"}</span></div>
           </section>
