@@ -136,8 +136,13 @@ export function WorkspacePages(props: Props) {
   const [busyAction, setBusyAction] = useState(false);
 
   const month = todayIso().slice(0, 7);
+  const [monthYear, monthNumber] = month.split("-").map(Number);
+  const previousMonthDate = new Date(Date.UTC(monthYear, monthNumber - 2, 1));
+  const previousMonth = previousMonthDate.getUTCFullYear() + "-" + String(previousMonthDate.getUTCMonth() + 1).padStart(2, "0");
   const monthFinances = finances.filter((item) => item.occurred_on.slice(0, 7) === month);
+  const previousMonthFinances = finances.filter((item) => item.occurred_on.slice(0, 7) === previousMonth);
   const monthLedgerTransactions = sheetLedgerTransactions.filter((item) => item.occurred_on.slice(0, 7) === month);
+  const previousMonthLedgerTransactions = sheetLedgerTransactions.filter((item) => item.occurred_on.slice(0, 7) === previousMonth);
   const displayedTransactions = sheetLedgerTableFound ? monthLedgerTransactions : monthFinances;
   const income = monthFinances.filter((item) => item.kind === "entrada").reduce((sum, item) => sum + Number(item.amount), 0);
   const expense = monthFinances.filter((item) => item.kind === "saida").reduce((sum, item) => sum + Number(item.amount), 0);
@@ -164,6 +169,21 @@ export function WorkspacePages(props: Props) {
     item.kind === "saida" && !isInternalOrPlannedMovement(item);
   const ledgerRevenue = monthLedgerTransactions.filter(isRevenueTransaction).reduce((sum, item) => sum + item.amount, 0);
   const ledgerSpending = monthLedgerTransactions.filter(isSpendingTransaction).reduce((sum, item) => sum + item.amount, 0);
+  const previousLedgerRevenue = previousMonthLedgerTransactions.filter(isRevenueTransaction).reduce((sum, item) => sum + item.amount, 0);
+  const previousLedgerSpending = previousMonthLedgerTransactions.filter(isSpendingTransaction).reduce((sum, item) => sum + item.amount, 0);
+  const previousManualIncome = previousMonthFinances.filter((item) => item.kind === "entrada").reduce((sum, item) => sum + Number(item.amount), 0);
+  const previousManualExpense = previousMonthFinances.filter((item) => item.kind === "saida").reduce((sum, item) => sum + Number(item.amount), 0);
+  const comparisonIncome = sheetLedgerTableFound ? ledgerRevenue : income;
+  const comparisonExpense = sheetLedgerTableFound ? ledgerSpending : expense;
+  const comparisonPreviousIncome = sheetLedgerTableFound ? previousLedgerRevenue : previousManualIncome;
+  const comparisonPreviousExpense = sheetLedgerTableFound ? previousLedgerSpending : previousManualExpense;
+  const comparisonSource = sheetLedgerTableFound ? "livro-caixa da planilha" : "registros manuais da central";
+  const comparisonHasData = sheetLedgerTableFound || monthFinances.length > 0 || previousMonthFinances.length > 0;
+  const comparisonTrend = (current: number, previous: number) => ({
+    delta: current - previous,
+    percent: previous > 0 ? Math.round(((current - previous) / previous) * 100) : null,
+    noBase: previous <= 0 && current > 0,
+  });
   const displayedIncome = sheetRevenue ?? (sheetLedgerTableFound ? ledgerRevenue : income);
   const displayedExpense = sheetMonthlyExpense ?? (sheetLedgerTableFound ? ledgerSpending : expense);
   const localExpenseByCategory = Object.entries(monthFinances.filter((item) => item.kind === "saida").reduce<Record<string, number>>((acc, item) => {
@@ -310,6 +330,21 @@ export function WorkspacePages(props: Props) {
       {sheetLedgerTableFound && sheetLedgerUnclassifiedCount > 0 && <article className="workspace-finance-source-warning"><strong>{sheetLedgerUnclassifiedCount} lançamento(s) precisam de classificação.</strong><p>Classifique a natureza como Profissional, Pessoal ou Mista. Enquanto isso, não conto esses valores como faturamento profissional confirmado.</p></article>}
       <div className="workspace-finance-hero"><div><span className="eyebrow">{sheetPfAvailable !== null ? "SALDO PF DISPONÍVEL" : "SALDO PF NÃO INFORMADO"}</span><h2 className={sheetPfAvailable !== null ? (sheetPfAvailable < 0 ? "negative" : "") : "workspace-finance-unknown"}>{sheetPfAvailable !== null ? fmtMoney(sheetPfAvailable) : "—"}</h2><p>{sheetPfAvailable !== null ? "Saldo bancário pessoal informado no painel. Confira se está atualizado." : "Não vou substituir o saldo bancário por faturamento menos gastos. Preencha o saldo PF real na planilha para exibir esse número."}</p><div className="workspace-finance-hero-foot"><span><ArrowDownRight size={13}/> {sheetLedgerTableFound ? monthLedgerTransactions.length + " lançamentos da planilha no mês" : monthFinances.length + " lançamentos manuais"}</span><span><CalendarDays size={13}/> {new Intl.DateTimeFormat("pt-BR",{month:"long",year:"numeric"}).format(new Date())}</span></div></div><div className="workspace-finance-chart"><div><small>{sheetRevenue !== null || sheetLedgerTableFound ? "Faturamento profissional recebido" : "Entradas manuais"}</small><strong>{fmtMoney(displayedIncome)}</strong><span className="workspace-finance-bar income" style={{width:Math.max(5,displayedIncome/maxBar*100)+"%"}}/></div><div><small>{sheetMonthlyExpense !== null || sheetLedgerTableFound ? "Gastos classificados" : "Saídas manuais"}</small><strong>{fmtMoney(displayedExpense)}</strong><span className="workspace-finance-bar expense" style={{width:Math.max(5,displayedExpense/maxBar*100)+"%"}}/></div></div></div>
       <div className="workspace-stat-grid three"><MiniStat label={sheetRevenue !== null || sheetLedgerTableFound ? "Faturamento profissional recebido" : "Entradas manuais"} value={fmtMoney(displayedIncome)} detail={sheetRevenue !== null ? "Indicador do painel financeiro" : sheetLedgerTableFound ? "Entradas com natureza profissional confirmada" : "Soma dos lançamentos manuais deste mês"} tone="mint" icon={<TrendingUp size={16}/>} /><MiniStat label={sheetMonthlyExpense !== null || sheetLedgerTableFound ? "Gastos classificados no mês" : "Saídas manuais"} value={fmtMoney(displayedExpense)} detail={sheetMonthlyExpense !== null ? "Indicador do painel financeiro" : sheetLedgerTableFound ? "Sem transferências, retiradas, reservas ou equipamentos" : "Soma das saídas manuais deste mês"} tone="rose" icon={<TrendingDown size={16}/>} /><MiniStat label={sheetAvailableToWithdraw !== null ? "Restante do teto planejado" : sheetWeeklyExpenseTableFound ? "Maior categoria da semana" : "Maior categoria de gasto"} value={sheetAvailableToWithdraw !== null ? fmtMoney(sheetAvailableToWithdraw) : largestExpense?.[0] ?? "—"} detail={sheetAvailableToWithdraw !== null ? "Limite de planejamento; não é saldo bancário" : largestExpense ? fmtMoney(largestExpense[1]) : "Sem gastos categorizados ainda"} tone="gold" icon={<Wallet size={16}/>} /></div>
+      {comparisonHasData && (() => {
+        const incomeTrend = comparisonTrend(comparisonIncome, comparisonPreviousIncome);
+        const expenseTrend = comparisonTrend(comparisonExpense, comparisonPreviousExpense);
+        const trendText = (trend: ReturnType<typeof comparisonTrend>) => trend.percent === null
+          ? trend.noBase ? "Sem base do mês anterior" : "Sem movimento nos dois meses"
+          : (trend.delta > 0 ? "+" : "") + trend.percent + "% vs. mês passado";
+        return <article className="workspace-card workspace-finance-comparison">
+          <div className="workspace-finance-comparison-head"><div><span className="eyebrow">VISÃO DE TENDÊNCIA</span><h3>Comparativo mensal</h3><p>Mesmo critério de classificação nos dois períodos.</p></div><span className="workspace-finance-comparison-source">{comparisonSource}</span></div>
+          <div className="workspace-finance-comparison-grid">
+            <div><span>{sheetLedgerTableFound ? "Faturamento profissional" : "Entradas registradas"}</span><strong>{fmtMoney(comparisonIncome)}</strong><small className={"workspace-finance-trend " + (incomeTrend.percent === null ? "neutral" : incomeTrend.delta > 0 ? "good" : incomeTrend.delta < 0 ? "caution" : "neutral")}>{incomeTrend.delta > 0 ? "↑" : incomeTrend.delta < 0 ? "↓" : "→"} {trendText(incomeTrend)}</small></div>
+            <div><span>Gastos classificados</span><strong>{fmtMoney(comparisonExpense)}</strong><small className={"workspace-finance-trend " + (expenseTrend.percent === null ? "neutral" : expenseTrend.delta < 0 ? "good" : expenseTrend.delta > 0 ? "caution" : "neutral")}>{expenseTrend.delta > 0 ? "↑" : expenseTrend.delta < 0 ? "↓" : "→"} {trendText(expenseTrend)}</small></div>
+          </div>
+          {(incomeTrend.noBase || expenseTrend.noBase) && <p className="workspace-finance-comparison-note">Não encontrei lançamentos do mês anterior para todos os indicadores. A tendência só fica confiável quando os dois períodos estiverem registrados por completo.</p>}
+        </article>;
+      })()}
       <article className="workspace-card workspace-sheet-finance"><div className="workspace-sheet-finance-head"><span><span className="workspace-sheet-symbol"><TrendingUp size={17}/></span><span><span className="eyebrow">PLANEJAMENTO DE RETIRADAS</span><strong>Teto e retiradas para CPF</strong><small>O teto é um limite planejado, não dinheiro disponível na conta.</small></span></span><button className="secondary workspace-small-action" onClick={() => onOpenIntegrations?.()}>{sheetConnected ? "Ver conexão" : "Conectar planilha"} <ArrowUpRight size={12}/></button></div>
         {sheetFinanceMetrics.some((metric) => metric.key === "monthlyLimit" || metric.key === "withdrawals") ? <div className="workspace-sheet-metrics workspace-sheet-withdrawal-metrics">{sheetFinanceMetrics.filter((metric) => metric.key === "monthlyLimit" || metric.key === "withdrawals").map((metric) => <div key={metric.key}><small>{metric.label}</small><strong>{fmtMoney(metric.value)}</strong></div>)}</div> : <div className="workspace-sheet-empty"><p>{sheetConnected ? "Ainda não encontrei o teto planejado nem as retiradas registradas no mês. Confira a aba Retirada PJ → CPF." : "Conecte a planilha em Ajustes para acompanhar teto e retiradas do mês."}</p><button onClick={() => onOpenIntegrations?.()}>{sheetConnected ? "Revisar conexão" : "Configurar integração"} <ArrowRight size={12}/></button></div>}
         <div className="workspace-sheet-advice"><Sparkles size={14}/><p>{sheetFinanceAdvice || "O app mostrará aqui apenas os limites e retiradas que conseguir confirmar na planilha."}</p></div>
