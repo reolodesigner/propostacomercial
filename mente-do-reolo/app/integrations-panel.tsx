@@ -301,6 +301,10 @@ export function IntegrationsPanel() {
               <span><CalendarDays size={14} /> Agenda · leitura</span>
               <span><Sheet size={14} /> Planilhas · leitura</span>
             </div>
+            <div className="integration-sheet-edit-permission">
+              <div><strong>Revisar fórmulas financeiras</strong><p>Para corrigir o painel PF e considerar todas as linhas de extrato, reconecte o Google uma vez e autorize edição da planilha. Nenhum lançamento será alterado.</p></div>
+              <button className="secondary integration-button" type="button" onClick={() => void connectGoogle()} disabled={googleBusy}><Sheet size={14}/>{googleBusy ? "Abrindo autorização…" : "Ativar edição da planilha"}</button>
+            </div>
             <div className="integration-last-sync">
               <span><Sheet size={13}/> Planilha <strong>{formatSyncDate(google.lastSheetSyncAt)}</strong></span>
               <span><CalendarDays size={13}/> Agenda <strong>{formatSyncDate(google.lastCalendarSyncAt)}</strong></span>
