@@ -20,7 +20,7 @@ import { WorkspacePages } from "./workspace-pages";
 import { RoutineTemplates } from "./routine-templates";
 import { ThemeToggle } from "./theme-toggle";
 
-type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string; created_at?: string | null };
+type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string; project_id?: string | null; created_at?: string | null };
 type Habit = { id: string | number; title: string; done: boolean; icon: string; created_at?: string | null };
 type HabitLogRow = { id?: string | number; habit_id: string | number; log_date: string; completed: boolean };
 type CheckinHistoryRow = { check_date: string; mood_level?: number | null; stress_level?: number | null; notes?: string | null };
@@ -796,7 +796,7 @@ export default function Page() {
         const doneHabitIds = new Set((logRes.data ?? []).filter((log: any) => log.completed).map((log: any) => log.habit_id));
         setHabitLogs((habitHistoryRes.data ?? []) as HabitLogRow[]);
         setCheckinHistory((checkinHistoryRes.data ?? []) as CheckinHistoryRow[]);
-        setTasks((taskRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, tag: row.priority, when: whenLabel(row.due_at), done: row.completed, due_at: row.due_at, category: row.category, created_at: row.created_at })));
+        setTasks((taskRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, tag: row.priority, when: whenLabel(row.due_at), done: row.completed, due_at: row.due_at, category: row.category, project_id: row.project_id ?? null, created_at: row.created_at })));
         setEvents(eventRes.data ?? []);
         setHabits((habitRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, icon: row.icon ?? "sparkles", done: doneHabitIds.has(row.id), created_at: row.created_at })));
         setGoals(goalRes.data ?? []);
@@ -1052,14 +1052,14 @@ export default function Page() {
     }, ...current]);
   }
 
-  async function createPlannerTask(draft: { title: string; category: string; tag: Task["tag"]; due_at: string | null }) {
+  async function createPlannerTask(draft: { title: string; category: string; tag: Task["tag"]; due_at: string | null; project_id?: string | null }) {
     const title = draft.title.trim();
     if (!title) throw new Error("Escreva um título para a tarefa.");
     if (demoMode) {
       const id = "local-task-" + Date.now();
       setTasks((current) => [{
         id, title, tag: draft.tag, when: whenLabel(draft.due_at), done: false,
-        due_at: draft.due_at, category: draft.category || "Pessoal", created_at: new Date().toISOString(),
+        due_at: draft.due_at, category: draft.category || "Pessoal", project_id: draft.project_id ?? null, created_at: new Date().toISOString(),
       }, ...current]);
       return;
     }
@@ -1070,17 +1070,18 @@ export default function Page() {
       category: draft.category || "Pessoal",
       priority: draft.tag,
       due_at: draft.due_at,
+      project_id: draft.project_id || null,
       completed: false,
     }).select("*").single();
     if (error) throw new Error(error.message);
     setTasks((current) => [{
       id: data.id, title: data.title, tag: data.priority as Task["tag"],
       when: whenLabel(data.due_at), done: Boolean(data.completed),
-      due_at: data.due_at, category: data.category, created_at: data.created_at,
+      due_at: data.due_at, category: data.category, project_id: data.project_id ?? null, created_at: data.created_at,
     }, ...current]);
   }
 
-  async function updatePlannerTask(task: Task, updates: Partial<Pick<Task, "title" | "category" | "tag" | "due_at">>) {
+  async function updatePlannerTask(task: Task, updates: Partial<Pick<Task, "title" | "category" | "tag" | "due_at" | "project_id">>) {
     const nextDueAt = "due_at" in updates ? updates.due_at ?? null : task.due_at ?? null;
     if (demoMode) {
       setTasks((current) => current.map((item) => item.id === task.id ? {
@@ -1094,11 +1095,12 @@ export default function Page() {
     if ("category" in updates) payload.category = updates.category;
     if ("tag" in updates) payload.priority = updates.tag;
     if ("due_at" in updates) payload.due_at = updates.due_at ?? null;
+    if ("project_id" in updates) payload.project_id = updates.project_id ?? null;
     const { data, error } = await supabase.from("tasks").update(payload).eq("id", task.id).eq("user_id", user.id).select("*").single();
     if (error) throw new Error(error.message);
     setTasks((current) => current.map((item) => item.id === task.id ? {
       ...item, title: data.title, category: data.category, tag: data.priority as Task["tag"],
-      done: Boolean(data.completed), due_at: data.due_at, when: whenLabel(data.due_at),
+      done: Boolean(data.completed), due_at: data.due_at, when: whenLabel(data.due_at), project_id: data.project_id ?? null,
     } : item));
   }
 
