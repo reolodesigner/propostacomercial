@@ -5740,3 +5740,261 @@ html[data-theme="dark"] :is(
     font-size: 17px;
   }
 }
+
+
+/* Task editor modal — cohesive dark theme, including nested checklist and attachments. */
+html[data-theme="dark"] .task-planner-modal {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--line-strong) !important;
+  box-shadow: 0 28px 90px rgba(0,0,0,.58) !important;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+html[data-theme="dark"] .task-planner-modal::-webkit-scrollbar {
+  width: 8px;
+}
+html[data-theme="dark"] .task-planner-modal::-webkit-scrollbar-track {
+  background: transparent;
+}
+html[data-theme="dark"] .task-planner-modal::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+}
+html[data-theme="dark"] .task-planner-modal .workspace-modal-head {
+  position: sticky;
+  top: -16px;
+  z-index: 10;
+  margin: -16px -16px 14px !important;
+  padding: 16px 16px 12px;
+  background: var(--surface) !important;
+  border-bottom: 1px solid var(--line);
+}
+html[data-theme="dark"] .task-planner-modal .workspace-modal-head h2,
+html[data-theme="dark"] .task-planner-modal .workspace-modal-head p,
+html[data-theme="dark"] .task-planner-modal .workspace-modal-head .eyebrow {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .task-planner-modal .workspace-modal-head p {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .task-planner-modal .workspace-modal-head > button {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-form-field {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-form-field > span {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .task-planner-modal :is(
+  .task-form-field input:not([type="file"]),
+  .task-form-field select,
+  .task-form-field textarea,
+  .task-step-row input,
+  .task-add-step-row input
+) {
+  background: var(--surface-2) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--text) !important;
+  box-shadow: none;
+}
+html[data-theme="dark"] .task-planner-modal :is(
+  .task-form-field input,
+  .task-form-field select,
+  .task-form-field textarea
+)::placeholder,
+html[data-theme="dark"] .task-planner-modal .task-add-step-row input::placeholder {
+  color: var(--muted) !important;
+  opacity: 1;
+}
+html[data-theme="dark"] .task-planner-modal :is(
+  .task-form-field input,
+  .task-form-field select,
+  .task-form-field textarea
+):focus {
+  border-color: var(--accent) !important;
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring) !important;
+}
+
+/* Checklist / steps area */
+html[data-theme="dark"] .task-planner-modal .task-steps-section,
+html[data-theme="dark"] .task-planner-modal .task-attachment-section {
+  background: var(--surface-2) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-detail-section-heading > div > strong {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-detail-section-heading > div > small {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-detail-heading-icon,
+html[data-theme="dark"] .task-planner-modal .task-attachment-file-icon {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-steps-count {
+  background: var(--surface) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-step-row {
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-step-row.is-done {
+  background: var(--success-soft) !important;
+  border-color: var(--line-strong) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-step-check {
+  background: var(--surface-2) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-step-check.checked {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #171316 !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-step-number,
+html[data-theme="dark"] .task-planner-modal .task-step-remove {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-step-row.is-done input {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-step-remove:hover {
+  background: var(--danger-soft) !important;
+  color: var(--danger-ink) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-add-step-row {
+  background: var(--surface) !important;
+  border-color: var(--line-strong) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-add-step-row button {
+  background: var(--surface-2) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-add-step-row button:hover:not(:disabled) {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-add-step-row button:disabled {
+  color: var(--muted) !important;
+  opacity: .5;
+}
+
+/* Attachment upload and rows */
+html[data-theme="dark"] .task-planner-modal .task-attachment-hint,
+html[data-theme="dark"] .task-planner-modal .task-attachment-hint strong {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-attachment-upload {
+  background: var(--surface) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-attachment-upload small {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-attachment-upload:hover:not(.is-disabled) {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-attachment-item {
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-attachment-file-copy strong {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-attachment-file-copy small {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-attachment-item > button {
+  background: var(--surface-2) !important;
+  border-color: var(--line) !important;
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-attachment-item > button:hover {
+  color: var(--accent-ink) !important;
+  border-color: var(--accent-border) !important;
+}
+
+/* Footer stays visible while scrolling the long form; the modal has one
+   deliberate scroll area, with a predictable footer and no nested panels. */
+html[data-theme="dark"] .task-planner-modal .task-planner-modal-note {
+  background: var(--surface-2) !important;
+  border-color: var(--line) !important;
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-planner-modal-note span {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .task-planner-modal .task-planner-modal-note button {
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .task-planner-modal .workspace-modal-actions {
+  position: sticky;
+  bottom: -16px;
+  z-index: 10;
+  margin: 14px -16px -16px !important;
+  padding: 12px 16px 16px;
+  background: var(--surface) !important;
+  border-top: 1px solid var(--line);
+}
+html[data-theme="dark"] .task-planner-modal .workspace-modal-actions .secondary {
+  background: var(--surface-2) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--text) !important;
+}
+@media (max-width: 560px) {
+  html[data-theme="dark"] .task-planner-modal-backdrop {
+    align-items: flex-start;
+    padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+  }
+  html[data-theme="dark"] .task-planner-modal {
+    width: 100%;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+    padding: 14px;
+    border-radius: 16px;
+  }
+  html[data-theme="dark"] .task-planner-modal .workspace-modal-head {
+    top: -14px;
+    margin: -14px -14px 12px !important;
+    padding: 14px 14px 11px;
+  }
+  html[data-theme="dark"] .task-planner-modal .workspace-modal-actions {
+    bottom: -14px;
+    margin: 12px -14px -14px !important;
+    padding: 11px 14px 14px;
+  }
+  html[data-theme="dark"] .task-planner-modal .task-add-step-row {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+  html[data-theme="dark"] .task-planner-modal .task-add-step-row input {
+    flex: 1 1 100%;
+    min-height: 38px;
+  }
+  html[data-theme="dark"] .task-planner-modal .task-add-step-row button {
+    min-height: 34px;
+    justify-content: center;
+    flex: 1 1 auto;
+  }
+}
