@@ -2,11 +2,16 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import {
-  CalendarDays, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, Inbox, ListTodo,
-  Pencil, Plus, Search, Sparkles, Target, X,
+  CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock3, Download, FileText, Inbox,
+  ListChecks, ListTodo, Paperclip, Pencil, Plus, Search, Sparkles, Target, Trash2, Upload, X,
 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 type Priority = "Alta" | "Média" | "Baixa";
+export type PlannerTaskStatus = "A fazer" | "Em andamento" | "Pausada" | "Aguardando" | "Bloqueada" | "Concluída";
+export type PlannerTaskStep = { id: string; title: string; done: boolean };
+export type PlannerTaskAttachment = { id: string; name: string; path: string; mime_type: string; size: number; uploaded_at: string };
+const TASK_STATUSES: PlannerTaskStatus[] = ["A fazer", "Em andamento", "Pausada", "Aguardando", "Bloqueada", "Concluída"];
 export type PlannerTask = {
   id: string | number;
   title: string;
@@ -16,6 +21,10 @@ export type PlannerTask = {
   due_at?: string | null;
   category?: string;
   project_id?: string | null;
+  description?: string | null;
+  status?: PlannerTaskStatus;
+  steps?: PlannerTaskStep[];
+  attachments?: PlannerTaskAttachment[];
 };
 export type PlannerProjectOption = { id: string | number; title: string; client?: string | null; status?: string };
 export type PlannerTaskDraft = {
@@ -24,8 +33,11 @@ export type PlannerTaskDraft = {
   tag: Priority;
   due_at: string | null;
   project_id?: string | null;
+  description: string;
+  status: PlannerTaskStatus;
+  steps: PlannerTaskStep[];
 };
-export type PlannerTaskUpdates = Partial<PlannerTaskDraft>;
+export type PlannerTaskUpdates = Partial<PlannerTaskDraft> & { attachments?: PlannerTaskAttachment[] };
 
 type View = "Entrada" | "Hoje" | "Semana" | "Mês" | "Atrasadas" | "Concluídas" | "Todas";
 type Props = {
@@ -111,18 +123,27 @@ function taskMatchesDate(task: PlannerTask, key: string) {
   return !task.done && localDateKey(task.due_at) === key;
 }
 function blankDraft(date = "") {
-  return { title: "", category: "Pessoal", tag: "Média" as Priority, date, time: "", project_id: "" };
+  return { title: "", category: "Pessoal", tag: "Média" as Priority, date, time: "", project_id: "", description: "", status: "A fazer" as PlannerTaskStatus, steps: [] as PlannerTaskStep[] };
 }
+function taskStatus(task: PlannerTask): PlannerTaskStatus { return task.status || (task.done ? "Concluída" : "A fazer"); }
+function statusClass(status: PlannerTaskStatus) { return status.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+function formatFileSize(size: number) { if (size < 1024) return size + " B"; if (size < 1048576) return Math.round(size / 1024) + " KB"; return (size / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " MB"; }
+function safeFileName(name: string) { return name.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(-100) || "anexo"; }
 
 export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTask, onCreateTask, onUpdateTask }: Props) {
   const projectById = useMemo(() => new Map<string, PlannerProjectOption>(projects.map((project) => [String(project.id), project] as const)), [projects]);
   const [view, setView] = useState<View>("Hoje");
   const [query, setQuery] = useState("");
   const [areaFilter, setAreaFilter] = useState("Todas");
+  const [statusFilter, setStatusFilter] = useState("Todos");
   const [calendarDate, setCalendarDate] = useState(todayKey());
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<PlannerTask | null>(null);
   const [draft, setDraft] = useState(blankDraft(todayKey()));
+  const [newStepTitle, setNewStepTitle] = useState("");
+  const [attachments, setAttachments] = useState<PlannerTaskAttachment[]>([]);
+  const [attachmentBusy, setAttachmentBusy] = useState(false);
+  const [attachmentError, setAttachmentError] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -172,21 +193,23 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
       (view === "Mês" && !task.done && due !== "" && due.slice(0, 7) === calendarDate.slice(0, 7) && due === calendarDate) ||
       (view === "Atrasadas" && !task.done && offset !== null && offset < 0);
     const matchesArea = areaFilter === "Todas" || (task.category || "Pessoal") === areaFilter;
+    const matchesStatus = statusFilter === "Todos" || taskStatus(task) === statusFilter;
     const linkedProject = task.project_id ? projectById.get(String(task.project_id)) : undefined;
-    const matchesText = (task.title + " " + (task.category ?? "") + " " + (linkedProject?.title ?? "") + " " + (linkedProject?.client ?? "")).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"));
-    return matchesView && matchesArea && matchesText;
+    const matchesText = (task.title + " " + (task.category ?? "") + " " + (task.description ?? "") + " " + taskStatus(task) + " " + (task.steps ?? []).map((step) => step.title).join(" ") + " " + (linkedProject?.title ?? "") + " " + (linkedProject?.client ?? "")).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"));
+    return matchesView && matchesArea && matchesStatus && matchesText;
   }).sort((a, b) => {
     if (a.done !== b.done) return a.done ? 1 : -1;
     const priority = RANK[a.tag] - RANK[b.tag];
     if (priority) return priority;
     return localDateKey(a.due_at || "9999-12-31").localeCompare(localDateKey(b.due_at || "9999-12-31"));
-  }), [tasks, projectById, view, areaFilter, query, today, weekDays, calendarDate]);
+  }), [tasks, projectById, view, areaFilter, statusFilter, query, today, weekDays, calendarDate]);
 
   function openCreate() {
     setEditing(null);
     setError("");
     setMessage("");
     setDraft(blankDraft(view === "Hoje" ? today : view === "Mês" ? calendarDate : ""));
+    setNewStepTitle(""); setAttachments([]); setAttachmentError("");
     setShowForm(true);
   }
   function openEdit(task: PlannerTask) {
@@ -195,11 +218,13 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
     setMessage("");
     const date = localDateKey(task.due_at);
     const time = task.due_at ? new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(task.due_at)) : "";
-    setDraft({ title: task.title, category: task.category || "Pessoal", tag: task.tag, date, time: date ? time : "", project_id: task.project_id ? String(task.project_id) : "" });
+    setDraft({ title: task.title, category: task.category || "Pessoal", tag: task.tag, date, time: date ? time : "", project_id: task.project_id ? String(task.project_id) : "", description: task.description ?? "", status: taskStatus(task), steps: Array.isArray(task.steps) ? task.steps.map((step) => ({ ...step })) : [] });
+    setAttachments(Array.isArray(task.attachments) ? task.attachments.map((item) => ({ ...item })) : []);
+    setNewStepTitle(""); setAttachmentError("");
     setShowForm(true);
   }
   function closeForm() {
-    if (busy) return;
+    if (busy || attachmentBusy) return;
     setShowForm(false);
     setEditing(null);
     setError("");
@@ -213,8 +238,9 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
     try {
       const updates: PlannerTaskDraft = {
         title, category: draft.category, tag: draft.tag,
-        due_at: dueIso(draft.date, draft.time),
-        project_id: draft.project_id || null,
+        due_at: dueIso(draft.date, draft.time), project_id: draft.project_id || null,
+        description: draft.description.trim(), status: draft.status,
+        steps: draft.steps.map((step) => ({ ...step, title: step.title.trim() })).filter((step) => step.title),
       };
       if (editing) {
         await onUpdateTask(editing, updates);
@@ -225,12 +251,74 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
       }
       setShowForm(false);
       setEditing(null);
-      setDraft(blankDraft());
+      setDraft(blankDraft()); setAttachments([]); setNewStepTitle("");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Não consegui salvar a tarefa.");
     } finally {
       setBusy(false);
     }
+  }
+
+  function addStep() {
+    const title = newStepTitle.trim(); if (!title) return;
+    setDraft((current) => ({ ...current, steps: [...current.steps, { id: "step-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7), title, done: false }] }));
+    setNewStepTitle("");
+  }
+  function updateStep(stepId: string, updates: Partial<PlannerTaskStep>) {
+    setDraft((current) => ({ ...current, steps: current.steps.map((step) => step.id === stepId ? { ...step, ...updates } : step) }));
+  }
+  function removeStep(stepId: string) { setDraft((current) => ({ ...current, steps: current.steps.filter((step) => step.id !== stepId) })); }
+
+  async function uploadFiles(files: File[]) {
+    if (!files.length) return;
+    if (!editing) { setAttachmentError("Salve a tarefa primeiro; depois abra a edição para anexar arquivos."); return; }
+    const client = supabase;
+    if (!client) { setAttachmentError("Anexos precisam de uma conta conectada. O modo local salva detalhes e etapas."); return; }
+    setAttachmentBusy(true); setAttachmentError("");
+    try {
+      const { data: authData, error: authError } = await client.auth.getUser();
+      if (authError || !authData.user) throw new Error("Entre na sua conta para anexar arquivos.");
+      for (const file of files) {
+        if (file.size > 15 * 1024 * 1024) throw new Error(file.name + " ultrapassa o limite de 15 MB.");
+        const attachmentId = crypto.randomUUID();
+        const path = authData.user.id + "/" + String(editing.id) + "/" + attachmentId + "-" + safeFileName(file.name);
+        const { error: uploadError } = await client.storage.from("task-attachments").upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type || "application/octet-stream" });
+        if (uploadError) throw new Error("Não consegui enviar " + file.name + ": " + uploadError.message);
+        const attachment: PlannerTaskAttachment = { id: attachmentId, name: file.name, path, mime_type: file.type || "application/octet-stream", size: file.size, uploaded_at: new Date().toISOString() };
+        const next = [...attachments, attachment];
+        try {
+          await onUpdateTask(editing, { attachments: next });
+          setAttachments(next);
+          setEditing((current) => current ? { ...current, attachments: next } : current);
+        } catch (error) { await client.storage.from("task-attachments").remove([path]); throw error; }
+      }
+      setMessage(files.length === 1 ? "Anexo adicionado." : "Anexos adicionados.");
+    } catch (caught) { setAttachmentError(caught instanceof Error ? caught.message : "Não consegui anexar o arquivo."); }
+    finally { setAttachmentBusy(false); }
+  }
+
+  async function openAttachment(attachment: PlannerTaskAttachment) {
+    const client = supabase;
+    if (!client) { setAttachmentError("Conecte sua conta para abrir anexos."); return; }
+    setAttachmentError("");
+    const { data, error } = await client.storage.from("task-attachments").createSignedUrl(attachment.path, 60);
+    if (error || !data?.signedUrl) { setAttachmentError(error?.message || "Não consegui abrir o anexo."); return; }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function deleteAttachment(attachment: PlannerTaskAttachment) {
+    const task = editing; const client = supabase;
+    if (!task || !client) { setAttachmentError("Conecte sua conta para remover anexos."); return; }
+    setAttachmentBusy(true); setAttachmentError("");
+    const next = attachments.filter((item) => item.id !== attachment.id);
+    try {
+      await onUpdateTask(task, { attachments: next });
+      setAttachments(next); setEditing((current) => current ? { ...current, attachments: next } : current);
+      const { error } = await client.storage.from("task-attachments").remove([attachment.path]);
+      if (error) setAttachmentError("A referência foi removida, mas não consegui apagar o arquivo: " + error.message);
+      else setMessage("Anexo removido.");
+    } catch (caught) { setAttachmentError(caught instanceof Error ? caught.message : "Não consegui remover o anexo."); }
+    finally { setAttachmentBusy(false); }
   }
 
   const displayTasks = visibleTasks.filter((task) => view !== "Semana" || localDateKey(task.due_at) === calendarDate);
@@ -282,12 +370,12 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
 
       <section className="workspace-card task-planner-list-card">
         <div className="workspace-card-top task-planner-list-head"><div><span className="eyebrow">{view === "Entrada" ? "AINDA SEM DATA" : view === "Hoje" ? "FOCO DO DIA" : view === "Semana" || view === "Mês" ? "DIA SELECIONADO" : "SUA LISTA"}</span><h2>{view === "Entrada" ? "Caixa de entrada" : view === "Hoje" ? "O que importa hoje" : view === "Semana" || view === "Mês" ? formatDay(calendarDate, { weekday: "long", day: "numeric", month: "long" }) : view === "Atrasadas" ? "Vamos reorganizar" : view === "Concluídas" ? "O que você já fez" : "Todas as tarefas"}</h2><p>{view === "Entrada" ? "Deixe aqui o que você ainda não decidiu quando fazer." : view === "Hoje" ? "Priorize o essencial. O resto pode ser planejado depois." : view === "Semana" || view === "Mês" ? "Selecione uma tarefa para editar, concluir ou ajustar o prazo." : "Filtre por área e encontre o que precisa de atenção."}</p></div><span className="workspace-count">{displayTasks.length} itens</span></div>
-        <div className="workspace-toolbar task-planner-toolbar"><div className="workspace-search"><Search size={13}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar tarefa ou área"/></div><label className="task-area-filter">Área <select value={areaFilter} onChange={(event) => setAreaFilter(event.target.value)}>{areas.map((item) => <option key={item}>{item}</option>)}</select></label></div>
+        <div className="workspace-toolbar task-planner-toolbar"><div className="workspace-search"><Search size={13}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar tarefa, detalhe ou projeto"/></div><label className="task-area-filter">Área <select value={areaFilter} onChange={(event) => setAreaFilter(event.target.value)}>{areas.map((item) => <option key={item}>{item}</option>)}</select></label><label className="task-area-filter">Status <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>Todos</option>{TASK_STATUSES.map((item) => <option key={item}>{item}</option>)}</select></label></div>
         {loading && <p className="workspace-muted">Sincronizando suas tarefas…</p>}
         <div className="workspace-task-list task-planner-list">
           {displayTasks.map((task) => <article key={task.id} className={"workspace-task-row task-planner-row" + (task.done ? " complete" : "")}>
             <button className={"workspace-check" + (task.done ? " checked" : "")} onClick={() => void onToggleTask(task)} aria-label={task.done ? "Reabrir tarefa" : "Concluir tarefa"}>{task.done && <Check size={13}/>}</button>
-            <button className="task-planner-taskcopy" onClick={() => openEdit(task)}><strong>{task.title.replace(/^DEMO\s*·\s*/i, "")}</strong><span><small>{task.category || "Pessoal"}</small>{task.project_id && projectById.get(String(task.project_id)) && <><i/><small className="task-project-label">{projectById.get(String(task.project_id))?.title}</small></>}<i/><small className={"workspace-priority " + task.tag.toLowerCase().replace("é","e")}>{task.tag}</small></span></button>
+            <button className="task-planner-taskcopy" onClick={() => openEdit(task)}><strong>{task.title.replace(/^DEMO\s*·\s*/i, "")}</strong><span><small>{task.category || "Pessoal"}</small><em className={"task-status-chip task-status-" + statusClass(taskStatus(task))}>{taskStatus(task)}</em>{task.project_id && projectById.get(String(task.project_id)) && <><i/><small className="task-project-label">{projectById.get(String(task.project_id))?.title}</small></>}<i/><small className={"workspace-priority " + task.tag.toLowerCase().replace("é","e")}>{task.tag}</small>{(task.steps?.length ?? 0) > 0 && <small className="task-planner-mini-meta"><ListChecks size={11}/>{task.steps?.filter((step) => step.done).length}/{task.steps?.length} etapas</small>}{(task.attachments?.length ?? 0) > 0 && <small className="task-planner-mini-meta"><Paperclip size={11}/>{task.attachments?.length}</small>}</span>{task.description?.trim() && <small className="task-planner-description-preview">{task.description}</small>}</button>
             <span className={"task-planner-due" + (task.due_at && dayOffset(localDateKey(task.due_at)) < 0 && !task.done ? " overdue" : "")}><CalendarDays size={12}/>{task.done ? "Concluída" : formatDue(task.due_at)}</span>
             <button className="task-planner-edit" onClick={() => openEdit(task)} aria-label={"Editar " + task.title}><Pencil size={13}/></button>
           </article>)}
@@ -301,15 +389,31 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
           <div className="workspace-modal-head"><div><span className="eyebrow">{editing ? "AJUSTAR PLANEJAMENTO" : "NOVA TAREFA"}</span><h2>{editing ? "Editar tarefa" : "Tirar da cabeça"}</h2><p>Uma tarefa clara, com contexto e um prazo realista.</p></div><button type="button" onClick={closeForm} aria-label="Fechar"><X size={16}/></button></div>
           <label className="task-form-field task-form-title">O que precisa ser feito?<input autoFocus maxLength={160} value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} placeholder="Ex.: enviar proposta para a Casa Contra" required/></label>
           <label className="task-form-field task-project-field">Projeto vinculado <span>(opcional)</span><select value={draft.project_id || ""} onChange={(event) => setDraft((current) => ({ ...current, project_id: event.target.value }))}><option value="">Sem projeto</option>{projects.map((project) => <option key={project.id} value={String(project.id)}>{project.title}{project.client ? " · " + project.client : ""}</option>)}</select></label>
-          <div className="task-form-grid">
+          <div className="task-form-grid task-form-grid-status">
             <label className="task-form-field">Área<select value={draft.category} onChange={(event) => setDraft((current) => ({ ...current, category: event.target.value }))}>{areas.filter((item) => item !== "Todas").map((item) => <option key={item}>{item}</option>)}</select></label>
             <label className="task-form-field">Prioridade<select value={draft.tag} onChange={(event) => setDraft((current) => ({ ...current, tag: event.target.value as Priority }))}>{PRIORITIES.map((item) => <option key={item}>{item}</option>)}</select></label>
+            <label className="task-form-field">Status<select value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value as PlannerTaskStatus }))}>{TASK_STATUSES.map((item) => <option key={item}>{item}</option>)}</select></label>
+          </div>
+          <div className="task-form-grid">
             <label className="task-form-field">Data<input type="date" value={draft.date} onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))}/></label>
             <label className="task-form-field">Horário <span>(opcional)</span><input type="time" value={draft.time} disabled={!draft.date} onChange={(event) => setDraft((current) => ({ ...current, time: event.target.value }))}/></label>
           </div>
+          <label className="task-form-field task-description-field">Detalhes e contexto <span>(opcional)</span><textarea rows={4} maxLength={6000} value={draft.description} onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} placeholder="Descreva o resultado esperado, referências, links, instruções ou informações importantes."/></label>
+          <div className="task-steps-section">
+            <div className="task-detail-section-heading"><span className="task-detail-heading-icon"><ListChecks size={15}/></span><div><strong>Etapas</strong><small>Quebre a tarefa em ações menores.</small></div><span className="task-steps-count">{draft.steps.filter((step) => step.done).length}/{draft.steps.length}</span></div>
+            {draft.steps.length > 0 && <div className="task-steps-list">{draft.steps.map((step, index) => <div className={"task-step-row" + (step.done ? " is-done" : "")} key={step.id}><button type="button" className={"task-step-check" + (step.done ? " checked" : "")} onClick={() => updateStep(step.id, { done: !step.done })} aria-label={step.done ? "Reabrir etapa" : "Concluir etapa"}>{step.done && <Check size={12}/>}</button><span className="task-step-number">{String(index + 1).padStart(2, "0")}</span><input value={step.title} maxLength={240} onChange={(event) => updateStep(step.id, { title: event.target.value })} aria-label={"Nome da etapa " + (index + 1)}/><button type="button" className="task-step-remove" onClick={() => removeStep(step.id)} aria-label="Remover etapa"><X size={13}/></button></div>)}</div>}
+            <div className="task-add-step-row"><input value={newStepTitle} maxLength={240} onChange={(event) => setNewStepTitle(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addStep(); } }} placeholder="Adicionar uma etapa…"/><button type="button" onClick={addStep} disabled={!newStepTitle.trim()}><Plus size={13}/> Adicionar</button></div>
+          </div>
+          <div className="task-attachment-section">
+            <div className="task-detail-section-heading"><span className="task-detail-heading-icon"><Paperclip size={15}/></span><div><strong>Anexos</strong><small>Referências, briefing, imagens e documentos.</small></div><span className="task-steps-count">{attachments.length}</span></div>
+            {!editing && <p className="task-attachment-hint">Crie a tarefa e depois abra <strong>Editar</strong> para enviar arquivos. Os detalhes e as etapas já podem ser preenchidos agora.</p>}
+            <label className={"task-attachment-upload" + ((!editing || attachmentBusy) ? " is-disabled" : "")}><Upload size={15}/><span>{attachmentBusy ? "Enviando arquivo…" : "Escolher arquivos"}</span><small>Até 15 MB por arquivo</small><input type="file" multiple accept="image/*,.pdf,.txt,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" disabled={!editing || attachmentBusy} onChange={(event) => { const files = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ""; void uploadFiles(files); }}/></label>
+            {attachments.length > 0 && <div className="task-attachment-list">{attachments.map((attachment) => <div className="task-attachment-item" key={attachment.id}><span className="task-attachment-file-icon"><FileText size={15}/></span><div className="task-attachment-file-copy"><strong title={attachment.name}>{attachment.name}</strong><small>{formatFileSize(attachment.size)} · {new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(attachment.uploaded_at))}</small></div><button type="button" onClick={() => void openAttachment(attachment)} title="Abrir anexo" aria-label={"Abrir " + attachment.name}><Download size={14}/></button><button type="button" disabled={attachmentBusy} onClick={() => void deleteAttachment(attachment)} title="Remover anexo" aria-label={"Remover " + attachment.name}><Trash2 size={14}/></button></div>)}</div>}
+            {attachmentError && <div className="task-planner-error">{attachmentError}</div>}
+          </div>
           <div className="task-planner-modal-note"><Inbox size={14}/><span>{draft.date ? "A tarefa aparecerá no calendário na data escolhida." : "Sem data? Sem problema. Ela fica na Caixa de entrada para você planejar depois."}</span>{draft.date && <button type="button" onClick={() => setDraft((current) => ({ ...current, date: "", time: "" }))}>Tirar data</button>}</div>
           {error && <div className="task-planner-error">{error}</div>}
-          <div className="workspace-modal-actions"><button type="button" className="secondary" onClick={closeForm} disabled={busy}>Cancelar</button><button type="submit" className="primary" disabled={busy || !draft.title.trim()}>{busy ? "Salvando…" : editing ? "Salvar alterações" : "Adicionar tarefa"}</button></div>
+          <div className="workspace-modal-actions"><button type="button" className="secondary" onClick={closeForm} disabled={busy || attachmentBusy}>Cancelar</button><button type="submit" className="primary" disabled={busy || attachmentBusy || !draft.title.trim()}>{busy ? "Salvando…" : editing ? "Salvar alterações" : "Adicionar tarefa"}</button></div>
         </form>
       </div>}
     </section>
