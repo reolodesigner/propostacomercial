@@ -14,6 +14,7 @@ import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { IntegrationsPanel } from "./integrations-panel";
 import { NotificationsCenter } from "./notifications-center";
 import { DailyBriefing } from "./daily-briefing";
+import type { PlannerTaskAttachment, PlannerTaskStatus, PlannerTaskStep, PlannerTaskDraft, PlannerTaskUpdates } from "./task-planner";
 import { MonthlyRecap } from "./monthly-recap";
 import { AgendaView } from "./agenda-view";
 import { GoalsView, type GoalDraft, type GoalRow, type GoalUpdate } from "./goals-view";
@@ -21,7 +22,7 @@ import { WorkspacePages } from "./workspace-pages";
 import { RoutineTemplates } from "./routine-templates";
 import { ThemeToggle } from "./theme-toggle";
 
-type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string; project_id?: string | null; created_at?: string | null };
+type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string; project_id?: string | null; created_at?: string | null; description?: string | null; status?: PlannerTaskStatus; steps?: PlannerTaskStep[]; attachments?: PlannerTaskAttachment[] };
 type Habit = { id: string | number; title: string; done: boolean; icon: string; created_at?: string | null };
 type HabitLogRow = { id?: string | number; habit_id: string | number; log_date: string; completed: boolean };
 type CheckinHistoryRow = { check_date: string; mood_level?: number | null; stress_level?: number | null; notes?: string | null };
@@ -797,7 +798,7 @@ export default function Page() {
         const doneHabitIds = new Set((logRes.data ?? []).filter((log: any) => log.completed).map((log: any) => log.habit_id));
         setHabitLogs((habitHistoryRes.data ?? []) as HabitLogRow[]);
         setCheckinHistory((checkinHistoryRes.data ?? []) as CheckinHistoryRow[]);
-        setTasks((taskRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, tag: row.priority, when: whenLabel(row.due_at), done: row.completed, due_at: row.due_at, category: row.category, project_id: row.project_id ?? null, created_at: row.created_at })));
+        setTasks((taskRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, tag: row.priority, when: whenLabel(row.due_at), done: row.completed, due_at: row.due_at, category: row.category, project_id: row.project_id ?? null, created_at: row.created_at, description: row.description ?? "", status: (row.status || (row.completed ? "Concluída" : "A fazer")) as PlannerTaskStatus, steps: Array.isArray(row.steps) ? row.steps : [], attachments: Array.isArray(row.attachments) ? row.attachments : [] })));
         setEvents(eventRes.data ?? []);
         setHabits((habitRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, icon: row.icon ?? "sparkles", done: doneHabitIds.has(row.id), created_at: row.created_at })));
         setGoals(goalRes.data ?? []);
@@ -1053,14 +1054,14 @@ export default function Page() {
     }, ...current]);
   }
 
-  async function createPlannerTask(draft: { title: string; category: string; tag: Task["tag"]; due_at: string | null; project_id?: string | null }) {
+  async function createPlannerTask(draft: PlannerTaskDraft) {
     const title = draft.title.trim();
     if (!title) throw new Error("Escreva um título para a tarefa.");
     if (demoMode) {
       const id = "local-task-" + Date.now();
       setTasks((current) => [{
         id, title, tag: draft.tag, when: whenLabel(draft.due_at), done: false,
-        due_at: draft.due_at, category: draft.category || "Pessoal", project_id: draft.project_id ?? null, created_at: new Date().toISOString(),
+        due_at: draft.due_at, category: draft.category || "Pessoal", project_id: draft.project_id ?? null, created_at: new Date().toISOString(), description: draft.description, status: draft.status, steps: draft.steps, attachments: [],
       }, ...current]);
       return;
     }
@@ -1072,21 +1073,24 @@ export default function Page() {
       priority: draft.tag,
       due_at: draft.due_at,
       project_id: draft.project_id || null,
-      completed: false,
+      description: draft.description || "", status: draft.status || "A fazer", steps: draft.steps || [], attachments: [],
+      completed: draft.status === "Concluída",
     }).select("*").single();
     if (error) throw new Error(error.message);
     setTasks((current) => [{
       id: data.id, title: data.title, tag: data.priority as Task["tag"],
       when: whenLabel(data.due_at), done: Boolean(data.completed),
-      due_at: data.due_at, category: data.category, project_id: data.project_id ?? null, created_at: data.created_at,
+      due_at: data.due_at, category: data.category, project_id: data.project_id ?? null, created_at: data.created_at, description: data.description ?? "", status: (data.status || (data.completed ? "Concluída" : "A fazer")) as PlannerTaskStatus, steps: Array.isArray(data.steps) ? data.steps : [], attachments: Array.isArray(data.attachments) ? data.attachments : [],
     }, ...current]);
   }
 
-  async function updatePlannerTask(task: Task, updates: Partial<Pick<Task, "title" | "category" | "tag" | "due_at" | "project_id">>) {
+  async function updatePlannerTask(task: Task, updates: PlannerTaskUpdates) {
     const nextDueAt = "due_at" in updates ? updates.due_at ?? null : task.due_at ?? null;
     if (demoMode) {
       setTasks((current) => current.map((item) => item.id === task.id ? {
         ...item, ...updates, due_at: nextDueAt, when: whenLabel(nextDueAt),
+        status: updates.status ?? item.status ?? (item.done ? "Concluída" : "A fazer"),
+        done: updates.status ? updates.status === "Concluída" : item.done,
       } : item));
       return;
     }
@@ -1097,26 +1101,32 @@ export default function Page() {
     if ("tag" in updates) payload.priority = updates.tag;
     if ("due_at" in updates) payload.due_at = updates.due_at ?? null;
     if ("project_id" in updates) payload.project_id = updates.project_id ?? null;
+    if ("description" in updates) payload.description = updates.description ?? "";
+    if ("status" in updates) payload.status = updates.status ?? "A fazer";
+    if ("steps" in updates) payload.steps = updates.steps ?? [];
+    if ("attachments" in updates) payload.attachments = updates.attachments ?? [];
     const { data, error } = await supabase.from("tasks").update(payload).eq("id", task.id).eq("user_id", user.id).select("*").single();
     if (error) throw new Error(error.message);
     setTasks((current) => current.map((item) => item.id === task.id ? {
       ...item, title: data.title, category: data.category, tag: data.priority as Task["tag"],
       done: Boolean(data.completed), due_at: data.due_at, when: whenLabel(data.due_at), project_id: data.project_id ?? null,
+      description: data.description ?? "", status: (data.status || (data.completed ? "Concluída" : "A fazer")) as PlannerTaskStatus,
+      steps: Array.isArray(data.steps) ? data.steps : [], attachments: Array.isArray(data.attachments) ? data.attachments : [],
     } : item));
   }
 
   async function toggleTask(task: Task) {
     if (demoMode) {
-      setTasks((current) => current.map((item) => item.id === task.id ? { ...item, done: !item.done, when: !item.done ? "Feita" : item.when } : item));
+      setTasks((current) => current.map((item) => item.id === task.id ? { ...item, done: !item.done, status: !item.done ? "Concluída" : "A fazer", when: !item.done ? "Feita" : item.when } : item));
       pushToast(task.done ? "Tarefa reaberta." : "Boa! Tarefa concluída.");
       return;
     }
     if (!supabase || !user) return;
     setSaving(true);
-    const { error } = await supabase.from("tasks").update({ completed: !task.done }).eq("id", task.id).eq("user_id", user.id);
+    const { error } = await supabase.from("tasks").update({ completed: !task.done, status: !task.done ? "Concluída" : "A fazer" }).eq("id", task.id).eq("user_id", user.id);
     setSaving(false);
     if (error) { pushToast(error.message, true); return; }
-    setTasks((current) => current.map((item) => item.id === task.id ? { ...item, done: !item.done, when: !item.done ? "Feita" : whenLabel(item.due_at) } : item));
+    setTasks((current) => current.map((item) => item.id === task.id ? { ...item, done: !item.done, status: !item.done ? "Concluída" : "A fazer", when: !item.done ? "Feita" : whenLabel(item.due_at) } : item));
   }
 
   async function toggleHabit(habit: Habit) {
@@ -1179,7 +1189,7 @@ export default function Page() {
         if (parsed.kind === "tarefa") {
           const dueAt = dateTime?.toISOString() ?? null;
           const priority: Task["tag"] = /urgente|importante|hoje|prazo apertado/i.test(raw) ? "Alta" : /quando der|sem pressa/i.test(raw) ? "Baixa" : "Média";
-          setTasks((current) => [{ id: demoId, title, tag: priority, when: whenLabel(dueAt), done: false, due_at: dueAt, created_at: new Date().toISOString(), category: /casa/i.test(raw) ? "Casa" : /estudo|curso|livro/i.test(raw) ? "Estudos" : /cliente|branding|identidade|reolo/i.test(raw) ? "Reolo Studio" : "Pessoal" }, ...current]);
+          setTasks((current) => [{ id: demoId, title, tag: priority, when: whenLabel(dueAt), done: false, due_at: dueAt, created_at: new Date().toISOString(), category: /casa/i.test(raw) ? "Casa" : /estudo|curso|livro/i.test(raw) ? "Estudos" : /cliente|branding|identidade|reolo/i.test(raw) ? "Reolo Studio" : "Pessoal", description: "", status: "A fazer", steps: [], attachments: [] }, ...current]);
         } else if (parsed.kind === "agenda") {
           setEvents((current) => [{ id: demoId, title, category: /ministério|embaixada|igreja/i.test(raw) ? "Ministério" : "Pessoal", starts_at: dateTime!.toISOString() }, ...current]);
         } else if (parsed.kind === "financa") {
@@ -1233,7 +1243,7 @@ export default function Page() {
         const { error: historyError } = await supabase.from("entries").insert({ user_id: user.id, kind: normalizedKind, title, body: raw, details: { destination: parsed.label, table, record_id: saved.id } });
         if (historyError) pushToast("Salvei em " + parsed.label + ", mas não consegui registrar o histórico de captura.", true);
 
-        if (table === "tasks") setTasks((current) => [{ id: saved.id, title: saved.title, tag: saved.priority, when: whenLabel(saved.due_at), done: saved.completed, due_at: saved.due_at, category: saved.category, created_at: saved.created_at }, ...current]);
+        if (table === "tasks") setTasks((current) => [{ id: saved.id, title: saved.title, tag: saved.priority, when: whenLabel(saved.due_at), done: saved.completed, due_at: saved.due_at, category: saved.category, created_at: saved.created_at, description: saved.description ?? "", status: (saved.status || (saved.completed ? "Concluída" : "A fazer")) as PlannerTaskStatus, steps: Array.isArray(saved.steps) ? saved.steps : [], attachments: Array.isArray(saved.attachments) ? saved.attachments : [] }, ...current]);
         if (table === "events") setEvents((current) => [saved as EventRow, ...current]);
         if (table === "finances") setFinances((current) => [saved as FinanceRow, ...current]);
         if (table === "goals") setGoals((current) => [saved as GoalRow, ...current]);
