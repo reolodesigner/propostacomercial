@@ -33,9 +33,9 @@ export type PlannerTaskDraft = {
   tag: Priority;
   due_at: string | null;
   project_id?: string | null;
-  description: string;
-  status: PlannerTaskStatus;
-  steps: PlannerTaskStep[];
+  description?: string;
+  status?: PlannerTaskStatus;
+  steps?: PlannerTaskStep[];
 };
 export type PlannerTaskUpdates = Partial<PlannerTaskDraft> & { attachments?: PlannerTaskAttachment[] };
 
