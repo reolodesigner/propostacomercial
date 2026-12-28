@@ -15,12 +15,15 @@ export type PlannerTask = {
   done: boolean;
   due_at?: string | null;
   category?: string;
+  project_id?: string | null;
 };
+export type PlannerProjectOption = { id: string | number; title: string; client?: string | null; status?: string };
 export type PlannerTaskDraft = {
   title: string;
   category: string;
   tag: Priority;
   due_at: string | null;
+  project_id?: string | null;
 };
 export type PlannerTaskUpdates = Partial<PlannerTaskDraft>;
 
@@ -31,6 +34,7 @@ type Props = {
   onToggleTask: (task: PlannerTask) => void | Promise<void>;
   onCreateTask: (draft: PlannerTaskDraft) => void | Promise<void>;
   onUpdateTask: (task: PlannerTask, updates: PlannerTaskUpdates) => void | Promise<void>;
+  projects?: PlannerProjectOption[];
 };
 
 const VIEWS: { key: View; label: string; icon: typeof Inbox }[] = [
@@ -107,10 +111,11 @@ function taskMatchesDate(task: PlannerTask, key: string) {
   return !task.done && localDateKey(task.due_at) === key;
 }
 function blankDraft(date = "") {
-  return { title: "", category: "Pessoal", tag: "Média" as Priority, date, time: "" };
+  return { title: "", category: "Pessoal", tag: "Média" as Priority, date, time: "", project_id: "" };
 }
 
-export function TaskPlanner({ tasks, loading = false, onToggleTask, onCreateTask, onUpdateTask }: Props) {
+export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTask, onCreateTask, onUpdateTask }: Props) {
+  const projectById = useMemo(() => new Map(projects.map((project) => [String(project.id), project])), [projects]);
   const [view, setView] = useState<View>("Hoje");
   const [query, setQuery] = useState("");
   const [areaFilter, setAreaFilter] = useState("Todas");
@@ -167,14 +172,15 @@ export function TaskPlanner({ tasks, loading = false, onToggleTask, onCreateTask
       (view === "Mês" && !task.done && due !== "" && due.slice(0, 7) === calendarDate.slice(0, 7) && due === calendarDate) ||
       (view === "Atrasadas" && !task.done && offset !== null && offset < 0);
     const matchesArea = areaFilter === "Todas" || (task.category || "Pessoal") === areaFilter;
-    const matchesText = (task.title + " " + (task.category ?? "")).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"));
+    const linkedProject = task.project_id ? projectById.get(String(task.project_id)) : undefined;
+    const matchesText = (task.title + " " + (task.category ?? "") + " " + (linkedProject?.title ?? "") + " " + (linkedProject?.client ?? "")).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"));
     return matchesView && matchesArea && matchesText;
   }).sort((a, b) => {
     if (a.done !== b.done) return a.done ? 1 : -1;
     const priority = RANK[a.tag] - RANK[b.tag];
     if (priority) return priority;
     return localDateKey(a.due_at || "9999-12-31").localeCompare(localDateKey(b.due_at || "9999-12-31"));
-  }), [tasks, view, areaFilter, query, today, weekDays, calendarDate]);
+  }), [tasks, projectById, view, areaFilter, query, today, weekDays, calendarDate]);
 
   function openCreate() {
     setEditing(null);
@@ -189,7 +195,7 @@ export function TaskPlanner({ tasks, loading = false, onToggleTask, onCreateTask
     setMessage("");
     const date = localDateKey(task.due_at);
     const time = task.due_at ? new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(task.due_at)) : "";
-    setDraft({ title: task.title, category: task.category || "Pessoal", tag: task.tag, date, time: date ? time : "" });
+    setDraft({ title: task.title, category: task.category || "Pessoal", tag: task.tag, date, time: date ? time : "", project_id: task.project_id ? String(task.project_id) : "" });
     setShowForm(true);
   }
   function closeForm() {
@@ -208,6 +214,7 @@ export function TaskPlanner({ tasks, loading = false, onToggleTask, onCreateTask
       const updates: PlannerTaskDraft = {
         title, category: draft.category, tag: draft.tag,
         due_at: dueIso(draft.date, draft.time),
+        project_id: draft.project_id || null,
       };
       if (editing) {
         await onUpdateTask(editing, updates);
@@ -280,7 +287,7 @@ export function TaskPlanner({ tasks, loading = false, onToggleTask, onCreateTask
         <div className="workspace-task-list task-planner-list">
           {displayTasks.map((task) => <article key={task.id} className={"workspace-task-row task-planner-row" + (task.done ? " complete" : "")}>
             <button className={"workspace-check" + (task.done ? " checked" : "")} onClick={() => void onToggleTask(task)} aria-label={task.done ? "Reabrir tarefa" : "Concluir tarefa"}>{task.done && <Check size={13}/>}</button>
-            <button className="task-planner-taskcopy" onClick={() => openEdit(task)}><strong>{task.title.replace(/^DEMO\s*·\s*/i, "")}</strong><span><small>{task.category || "Pessoal"}</small><i/><small className={"workspace-priority " + task.tag.toLowerCase().replace("é","e")}>{task.tag}</small></span></button>
+            <button className="task-planner-taskcopy" onClick={() => openEdit(task)}><strong>{task.title.replace(/^DEMO\s*·\s*/i, "")}</strong><span><small>{task.category || "Pessoal"}</small>{task.project_id && projectById.get(String(task.project_id)) && <><i/><small className="task-project-label">{projectById.get(String(task.project_id))?.title}</small></>}<i/><small className={"workspace-priority " + task.tag.toLowerCase().replace("é","e")}>{task.tag}</small></span></button>
             <span className={"task-planner-due" + (task.due_at && dayOffset(localDateKey(task.due_at)) < 0 && !task.done ? " overdue" : "")}><CalendarDays size={12}/>{task.done ? "Concluída" : formatDue(task.due_at)}</span>
             <button className="task-planner-edit" onClick={() => openEdit(task)} aria-label={"Editar " + task.title}><Pencil size={13}/></button>
           </article>)}
@@ -293,6 +300,7 @@ export function TaskPlanner({ tasks, loading = false, onToggleTask, onCreateTask
         <form className="workspace-modal task-planner-modal" onSubmit={submitTask}>
           <div className="workspace-modal-head"><div><span className="eyebrow">{editing ? "AJUSTAR PLANEJAMENTO" : "NOVA TAREFA"}</span><h2>{editing ? "Editar tarefa" : "Tirar da cabeça"}</h2><p>Uma tarefa clara, com contexto e um prazo realista.</p></div><button type="button" onClick={closeForm} aria-label="Fechar"><X size={16}/></button></div>
           <label className="task-form-field task-form-title">O que precisa ser feito?<input autoFocus maxLength={160} value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} placeholder="Ex.: enviar proposta para a Casa Contra" required/></label>
+          <label className="task-form-field task-project-field">Projeto vinculado <span>(opcional)</span><select value={draft.project_id || ""} onChange={(event) => setDraft((current) => ({ ...current, project_id: event.target.value }))}><option value="">Sem projeto</option>{projects.map((project) => <option key={project.id} value={String(project.id)}>{project.title}{project.client ? " · " + project.client : ""}</option>)}</select></label>
           <div className="task-form-grid">
             <label className="task-form-field">Área<select value={draft.category} onChange={(event) => setDraft((current) => ({ ...current, category: event.target.value }))}>{areas.filter((item) => item !== "Todas").map((item) => <option key={item}>{item}</option>)}</select></label>
             <label className="task-form-field">Prioridade<select value={draft.tag} onChange={(event) => setDraft((current) => ({ ...current, tag: event.target.value as Priority }))}>{PRIORITIES.map((item) => <option key={item}>{item}</option>)}</select></label>
