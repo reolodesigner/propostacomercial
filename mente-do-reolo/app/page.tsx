@@ -1061,7 +1061,7 @@ export default function Page() {
       const id = "local-task-" + Date.now();
       setTasks((current) => [{
         id, title, tag: draft.tag, when: whenLabel(draft.due_at), done: false,
-        due_at: draft.due_at, category: draft.category || "Pessoal", project_id: draft.project_id ?? null, created_at: new Date().toISOString(), description: draft.description, status: draft.status, steps: draft.steps, attachments: [],
+        due_at: draft.due_at, category: draft.category || "Pessoal", project_id: draft.project_id ?? null, created_at: new Date().toISOString(), description: draft.description ?? "", status: draft.status ?? "A fazer", steps: draft.steps ?? [], attachments: [],
       }, ...current]);
       return;
     }
