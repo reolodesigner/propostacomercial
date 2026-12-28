@@ -3541,3 +3541,99 @@ input:focus, textarea:focus, select:focus { border-color: #9eaf93; outline-color
   .integration-sheet-edit-permission { align-items:flex-start; flex-direction:column; }
   .integration-sheet-edit-permission button { width:100%; justify-content:center; }
 }
+
+
+/* Ajustes de viewport: o modal de tarefas permanece acessível em telas baixas. */
+.task-planner-modal-backdrop {
+  align-items: flex-start;
+  justify-content: center;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+.task-planner-modal {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: auto 0;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - max(32px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+  overscroll-behavior: contain;
+  scroll-padding-block: 16px;
+}
+@media (max-height: 760px) {
+  .task-planner-modal-backdrop { padding: 12px 14px; }
+  .task-planner-modal { padding: 16px; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+  .task-planner-modal .workspace-modal-head { margin-bottom: 12px; }
+  .task-form-title { margin-bottom: 9px; }
+  .task-form-field { gap: 5px; }
+  .task-form-field input, .task-form-field select { min-height: 36px; padding: 7px 9px; }
+  .task-form-grid { gap: 9px; }
+  .task-planner-modal .workspace-modal-actions { margin-top: 12px; }
+  .task-description-field textarea { min-height: 84px; }
+}
+
+/* Ações de navegação dos cards da Home */
+.home-card-navigate {
+  display: inline-grid;
+  flex: 0 0 30px;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #e7e1d6;
+  border-radius: 9px;
+  background: transparent;
+  color: #82796b;
+  cursor: pointer;
+  transition: border-color .16s, background .16s, color .16s, transform .16s;
+}
+.home-card-navigate:hover {
+  border-color: #d7a287;
+  background: #fbf1e9;
+  color: #a95f42;
+  transform: translateY(-1px);
+}
+.home-card-navigate:focus-visible {
+  outline: 2px solid #c96f4e;
+  outline-offset: 2px;
+}
+.home-panel-head-actions,
+.home-finance-actions,
+.expense-card-actions,
+.reading-card-header,
+.greet-head-actions,
+.mood-head-actions,
+.calendar-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.home-panel-head-actions { flex: 0 0 auto; }
+.reading-card-header { justify-content: space-between; gap: 12px; }
+.reading-card-heading { min-width: 0; flex: 1 1 auto; }
+.expense-card-actions { flex: 0 0 auto; }
+.greet-head-actions { flex: 0 0 auto; }
+.mood-head-actions { margin-left: auto; color: #8b9297; }
+.calendar-arrows .home-card-navigate,
+.goal-meta-top .home-card-navigate,
+.task-summary-tools .home-card-navigate {
+  border: 1px solid #e7e1d6;
+  border-radius: 9px;
+  background: transparent;
+  color: #82796b;
+  width: 30px;
+  height: 30px;
+}
+.calendar-arrows .home-card-navigate:hover,
+.goal-meta-top .home-card-navigate:hover,
+.task-summary-tools .home-card-navigate:hover {
+  border-color: #d7a287;
+  background: #fbf1e9;
+  color: #a95f42;
+}
+@media (max-width: 560px) {
+  .greet-head-actions { gap: 5px; }
+  .home-panel-head-actions, .home-finance-actions { gap: 5px; }
+  .home-card-navigate { width: 29px; height: 29px; flex-basis: 29px; }
+}

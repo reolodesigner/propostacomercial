@@ -5003,3 +5003,26 @@ html[data-theme="dark"] .nav-chip-active:hover svg {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Dark theme support for the new Home navigation arrows. */
+html[data-theme="dark"] .home-card-navigate,
+html[data-theme="dark"] .calendar-arrows .home-card-navigate,
+html[data-theme="dark"] .goal-meta-top .home-card-navigate,
+html[data-theme="dark"] .task-summary-tools .home-card-navigate {
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--muted) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .home-card-navigate:hover,
+html[data-theme="dark"] .calendar-arrows .home-card-navigate:hover,
+html[data-theme="dark"] .goal-meta-top .home-card-navigate:hover,
+html[data-theme="dark"] .task-summary-tools .home-card-navigate:hover {
+  border-color: var(--accent-border) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+html[data-theme="dark"] .home-card-navigate:focus-visible {
+  outline-color: var(--accent) !important;
+}
