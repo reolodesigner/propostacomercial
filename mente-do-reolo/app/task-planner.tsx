@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import {
-  CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock3, Download, FileText, Inbox,
+  CalendarDays, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, Download, FileText, Inbox,
   ListChecks, ListTodo, Paperclip, Pencil, Plus, Search, Sparkles, Target, Trash2, Upload, X,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -126,9 +126,9 @@ function blankDraft(date = "") {
   return { title: "", category: "Pessoal", tag: "Média" as Priority, date, time: "", project_id: "", description: "", status: "A fazer" as PlannerTaskStatus, steps: [] as PlannerTaskStep[] };
 }
 function taskStatus(task: PlannerTask): PlannerTaskStatus { return task.status || (task.done ? "Concluída" : "A fazer"); }
-function statusClass(status: PlannerTaskStatus) { return status.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+function statusClass(status: PlannerTaskStatus) { const classes: Record<PlannerTaskStatus, string> = { "A fazer": "todo", "Em andamento": "in-progress", "Pausada": "paused", "Aguardando": "waiting", "Bloqueada": "blocked", "Concluída": "done" }; return classes[status]; }
 function formatFileSize(size: number) { if (size < 1024) return size + " B"; if (size < 1048576) return Math.round(size / 1024) + " KB"; return (size / 1048576).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " MB"; }
-function safeFileName(name: string) { return name.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(-100) || "anexo"; }
+function safeFileName(name: string) { return name.replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(-100) || "anexo"; }
 
 export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTask, onCreateTask, onUpdateTask }: Props) {
   const projectById = useMemo(() => new Map<string, PlannerProjectOption>(projects.map((project) => [String(project.id), project] as const)), [projects]);
