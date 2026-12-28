@@ -3277,3 +3277,28 @@ input:focus, textarea:focus, select:focus { border-color: #9eaf93; outline-color
 @media (max-width:520px) {
   .workspace-sheet-withdrawal-metrics { grid-template-columns:1fr; }
 }
+
+
+/* Daily focus and cross-workspace search */
+.greet-focus-action{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:11px 12px;border:1px solid #e8dfd2;border-radius:12px;background:rgba(255,255,255,.68)}
+.greet-focus-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.greet-focus-copy>span{font-size:8px;font-weight:800;letter-spacing:.12em;color:#a96b4f}
+.greet-focus-copy strong{font-size:11px;line-height:1.45;color:#34352f;overflow-wrap:anywhere}
+.greet-focus-copy small{font-size:9px;color:#89857a}
+.greet-focus-action>button{flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;border:1px solid #ead6c8;border-radius:9px;background:#f7ebe3;color:#a86447;transition:transform .16s ease,background .16s ease}
+.greet-focus-action>button:hover{background:#f0ddd0;transform:translateX(2px)}
+.module-search kbd{flex:0 0 auto;padding:4px 6px;border:1px solid #e0e2e4;border-radius:6px;background:#f7f8f9;color:#7c838a;font:600 9px/1.2 inherit}
+.global-search-results{display:flex;flex-direction:column;gap:5px}
+.global-search-result{width:100%;display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #e9e8e2;border-radius:11px;background:#fff;text-align:left;transition:border-color .16s ease,background .16s ease}
+.global-search-result:hover{border-color:#dec3b0;background:#fffaf5}
+.global-search-result-kind{flex:0 0 92px;color:#a56c50;font-size:9px;font-weight:750;letter-spacing:.02em}
+.global-search-result-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.global-search-result-copy strong{font-size:11px;line-height:1.4;color:#353832;overflow-wrap:anywhere}
+.global-search-result-copy small{font-size:9px;line-height:1.4;color:#858a82;overflow-wrap:anywhere}
+.global-search-result>svg{flex:0 0 auto;color:#9a9e95}
+.global-search-empty{display:flex;align-items:center;flex-direction:column;gap:8px;padding:35px 16px;text-align:center;color:#898e83}
+.global-search-empty>svg{color:#ba8061}
+.global-search-empty strong{font-size:12px;color:#41453c}
+.global-search-empty span{max-width:340px;font-size:10px;line-height:1.6}
+.global-search-empty button{margin-top:5px}
+@media(max-width:560px){.greet-focus-action{align-items:flex-start}.global-search-result{gap:8px;padding:10px}.global-search-result-kind{flex-basis:72px;font-size:8px}.global-search-result-copy strong{font-size:10px}}
