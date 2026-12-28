@@ -49,6 +49,9 @@ type HomeSheetData = {
   withdrawalRows?: string[][];
   withdrawalRange?: string;
   withdrawalError?: string;
+  personalExpenseRows?: string[][];
+  personalExpenseRange?: string;
+  personalExpenseError?: string;
   error?: string;
 };
 type HomeCalendarEvent = { id: string | number; title: string; starts_at: string; ends_at?: string | null; location?: string; url?: string; category?: string };
@@ -1152,6 +1155,31 @@ export default function Page() {
     updateMonthlyHistory();
   }
 
+  async function repairSpreadsheetFormulas(): Promise<void> {
+    const client = supabase;
+    if (!client || !user) throw new Error("Entre na sua conta para atualizar a planilha.");
+    const { data, error } = await client.auth.getSession();
+    const token = data.session?.access_token;
+    if (error || !token) throw new Error("Sua sessão expirou. Entre novamente para atualizar a planilha.");
+    const response = await fetch("/api/integrations/google/sheet", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "repairPersonalSheetFormulas" }),
+      cache: "no-store",
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string; message?: string; updatedCells?: number };
+    if (!response.ok) {
+      const detail = result.error || "Não consegui atualizar a planilha.";
+      if (/insufficient authentication scopes|insufficient permission|insufficient permissions|forbidden/i.test(detail)) {
+        throw new Error("Para permitir a correção automática, reconecte o Google em Ajustes e aceite a permissão de edição da planilha.");
+      }
+      throw new Error(detail);
+    }
+    if (result.updatedCells) pushToast("Planilha PF atualizada: " + result.updatedCells + " fórmulas agora consideram lançamentos até a linha 1000.");
+    else pushToast(result.message || "A planilha já estava atualizada.");
+    setHomeDashboardReload((current) => current + 1);
+  }
+
   async function updateMood(level: number) {
     const safeLevel = Math.min(5, Math.max(1, Math.round(level)));
     setMood(safeLevel);
@@ -1913,7 +1941,10 @@ export default function Page() {
             sheetLedgerUnclassifiedCount={sheetLedgerUnclassifiedCount}
             sheetDashboardAvailable={sheetDashboardAvailable}
             sheetDashboardError={homeSheet?.dashboardError ?? ""}
+            sheetPersonalExpenseRows={homeSheet?.personalExpenseRows ?? []}
+            sheetPersonalExpenseError={homeSheet?.personalExpenseError ?? ""}
             sheetConnected={Boolean(homeSheet)}
+            onRepairSheet={repairSpreadsheetFormulas}
             onOpenIntegrations={() => setActive("Ajustes")}
             integrations={<IntegrationsPanel />}
             settingsContent={<>
