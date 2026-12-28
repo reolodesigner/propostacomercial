@@ -115,7 +115,7 @@ function blankDraft(date = "") {
 }
 
 export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTask, onCreateTask, onUpdateTask }: Props) {
-  const projectById = useMemo(() => new Map(projects.map((project) => [String(project.id), project])), [projects]);
+  const projectById = useMemo(() => new Map<string, PlannerProjectOption>(projects.map((project) => [String(project.id), project] as const)), [projects]);
   const [view, setView] = useState<View>("Hoje");
   const [query, setQuery] = useState("");
   const [areaFilter, setAreaFilter] = useState("Todas");
