@@ -3521,3 +3521,23 @@ input:focus, textarea:focus, select:focus { border-color: #9eaf93; outline-color
   .task-attachment-upload small { margin-left:0; width:100%; }
   .task-planner-description-preview { font-size:8px; }
 }
+
+
+/* Financial sheet maintenance and expanded PF month comparison */
+.workspace-finance-comparison-head-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; min-width:0; }
+.workspace-finance-comparison-head-actions .workspace-finance-comparison-source { max-width:240px; }
+.workspace-finance-comparison-head-actions .workspace-small-action { border-radius:9px; padding:7px 10px; font-size:9px; }
+.workspace-finance-pf-comparison { display:flex; flex-direction:column; gap:13px; }
+.workspace-finance-pf-comparison .workspace-finance-comparison-head { align-items:flex-start; }
+.workspace-finance-pf-comparison .workspace-finance-comparison-source { max-width:180px; }
+.integration-sheet-edit-permission { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:12px 0; padding:12px 13px; border:1px solid #e8e2d8; border-radius:12px; background:#fbf7f1; }
+.integration-sheet-edit-permission > div { min-width:0; }
+.integration-sheet-edit-permission strong { display:block; color:#51483c; font-size:11px; font-weight:800; }
+.integration-sheet-edit-permission p { margin:4px 0 0; color:#887e70; font-size:9px; line-height:1.5; }
+.integration-sheet-edit-permission button { flex:0 0 auto; }
+@media(max-width:560px) {
+  .workspace-finance-comparison-head-actions { align-items:flex-start; justify-content:flex-start; flex-direction:column; }
+  .workspace-finance-comparison-head-actions .workspace-finance-comparison-source { max-width:100%; }
+  .integration-sheet-edit-permission { align-items:flex-start; flex-direction:column; }
+  .integration-sheet-edit-permission button { width:100%; justify-content:center; }
+}
