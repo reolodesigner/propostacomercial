@@ -3310,3 +3310,19 @@ input:focus, textarea:focus, select:focus { border-color: #9eaf93; outline-color
 .workspace-project-task-progress strong{color:#5d6f52;font-size:10px}
 .workspace-project-task-track{display:block;height:5px;overflow:hidden;border-radius:999px;background:#e4e7df}
 .workspace-project-task-track i{display:block;height:100%;border-radius:inherit;background:#9eae8d;transition:width .2s ease}
+
+.workspace-finance-comparison{display:flex;flex-direction:column;gap:13px}
+.workspace-finance-comparison-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.workspace-finance-comparison-head h3{margin:4px 0;font-size:15px;color:#34382f}
+.workspace-finance-comparison-head p{margin:0;color:#858b80;font-size:10px;line-height:1.5}
+.workspace-finance-comparison-source{max-width:45%;padding:5px 8px;border-radius:999px;background:#f2f4ee;color:#6f7966;font-size:9px;line-height:1.4;text-align:center}
+.workspace-finance-comparison-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.workspace-finance-comparison-grid>div{display:flex;flex-direction:column;gap:7px;min-width:0;padding:14px;border:1px solid #e9ebe4;border-radius:12px;background:#fbfcf9}
+.workspace-finance-comparison-grid>div>span{font-size:10px;color:#787f72}
+.workspace-finance-comparison-grid>div>strong{font-size:19px;letter-spacing:-.03em;color:#363d33;overflow-wrap:anywhere}
+.workspace-finance-trend{font-size:9px;font-weight:700;line-height:1.4}
+.workspace-finance-trend.good{color:#4d805e}
+.workspace-finance-trend.caution{color:#b56f48}
+.workspace-finance-trend.neutral{color:#838a7d}
+.workspace-finance-comparison-note{margin:0;padding:9px 10px;border-radius:8px;background:#fff5e9;color:#97643e;font-size:10px;line-height:1.5}
+@media(max-width:560px){.workspace-finance-comparison-grid{grid-template-columns:1fr}.workspace-finance-comparison-head{flex-direction:column}.workspace-finance-comparison-source{max-width:100%}}
