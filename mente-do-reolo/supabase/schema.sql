@@ -327,3 +327,62 @@ grant select, insert, update, delete on public.google_connections to authenticat
 -- Keep imported Google Calendar events idempotent during repeated syncs.
 alter table public.events add column if not exists google_event_id text;
 create unique index if not exists events_user_google_event_unique on public.events (user_id, google_event_id);
+
+
+-- Expanded task workflow: context, checklist, status, and private file attachments.
+alter table public.tasks
+  add column if not exists description text not null default '',
+  add column if not exists status text not null default 'A fazer',
+  add column if not exists steps jsonb not null default '[]'::jsonb,
+  add column if not exists attachments jsonb not null default '[]'::jsonb;
+
+update public.tasks set status = 'Concluída' where completed = true and status = 'A fazer';
+alter table public.tasks drop constraint if exists tasks_status_check;
+alter table public.tasks add constraint tasks_status_check
+  check (status = any (array['A fazer','Em andamento','Pausada','Aguardando','Bloqueada','Concluída']));
+
+create or replace function public.sync_task_completion_status()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.status = 'Concluída' or new.completed then
+      new.status := 'Concluída'; new.completed := true;
+    else
+      new.status := coalesce(nullif(new.status, ''), 'A fazer'); new.completed := false;
+    end if;
+  else
+    if new.status is distinct from old.status then
+      new.completed := (new.status = 'Concluída');
+    elsif new.completed is distinct from old.completed then
+      new.status := case when new.completed then 'Concluída' else 'A fazer' end;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists tasks_sync_completion_status on public.tasks;
+create trigger tasks_sync_completion_status
+before insert or update of status, completed on public.tasks
+for each row execute function public.sync_task_completion_status();
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('task-attachments', 'task-attachments', false, 15728640,
+  array['image/*','application/pdf','text/plain','application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/zip'])
+on conflict (id) do update set public = false, file_size_limit = 15728640, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists task_attachments_select_own on storage.objects;
+create policy task_attachments_select_own on storage.objects for select to authenticated
+using (bucket_id = 'task-attachments' and (storage.foldername(name))[1] = auth.uid()::text
+  and exists (select 1 from public.tasks t where t.id::text = (storage.foldername(name))[2] and t.user_id = auth.uid()));
+drop policy if exists task_attachments_insert_own on storage.objects;
+create policy task_attachments_insert_own on storage.objects for insert to authenticated
+with check (bucket_id = 'task-attachments' and (storage.foldername(name))[1] = auth.uid()::text
+  and exists (select 1 from public.tasks t where t.id::text = (storage.foldername(name))[2] and t.user_id = auth.uid()));
+drop policy if exists task_attachments_delete_own on storage.objects;
+create policy task_attachments_delete_own on storage.objects for delete to authenticated
+using (bucket_id = 'task-attachments' and (storage.foldername(name))[1] = auth.uid()::text
+  and exists (select 1 from public.tasks t where t.id::text = (storage.foldername(name))[2] and t.user_id = auth.uid()));
