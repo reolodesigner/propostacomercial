@@ -182,6 +182,7 @@ export function DailyBriefing({ tasks, projects, events, googleEvents = [], gmai
   const criticalCount = lateTasks.length + lateProjects.length;
   const nextItem = items[0];
   const emailCount = gmail === null ? null : (gmail.totalEstimate ?? gmail.count ?? emails.length);
+  const secondaryItems = items.slice(1, 4);
 
   function toggleReviewed() {
     const next = !reviewed;
@@ -243,7 +244,7 @@ export function DailyBriefing({ tasks, projects, events, googleEvents = [], gmai
 
         <div className="daily-briefing-attention">
           <strong className="daily-briefing-attention-title">Para não passar batido</strong>
-          {items.length ? items.slice(0, 4).map((item) => (
+          {secondaryItems.length ? secondaryItems.map((item) => (
             <div className="daily-briefing-item" key={item.key}>
               <span className={"daily-briefing-item-icon daily-briefing-item-" + item.kind}>
                 {item.kind === "task" || item.kind === "project" ? <CircleAlert size={15} /> : item.kind === "event" ? <Clock3 size={15} /> : <Mail size={15} />}
@@ -253,7 +254,7 @@ export function DailyBriefing({ tasks, projects, events, googleEvents = [], gmai
                 ? <a href={item.href} target="_blank" rel="noreferrer" aria-label={item.action} title={item.action}><ArrowUpRight size={15} /></a>
                 : <button type="button" onClick={() => onNavigate(item.destination || "Tarefas")} aria-label={item.action} title={item.action}><ChevronRight size={15} /></button>}
             </div>
-          )) : <p className="daily-briefing-empty">Nenhuma urgência encontrada nas tarefas, projetos e agenda carregados.</p>}
+          )) : <p className="daily-briefing-empty">Sem outros itens que precisem de atenção agora.</p>}
           {gmail === null && <button className="daily-briefing-connect" type="button" onClick={() => onNavigate("Ajustes")}>Conectar ou atualizar Gmail <ChevronRight size={13} /></button>}
         </div>
       </div>}
