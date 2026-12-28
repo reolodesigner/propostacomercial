@@ -5209,3 +5209,75 @@ html[data-theme="dark"] :is(.workspace-page-heading .eyebrow, .agenda-page-headi
   .workspace-section-head .eyebrow, .routine-eyebrow, .goals-focus-kicker, .goals-coach-label) {
   color: var(--accent) !important;
 }
+
+
+/* Dark-mode regression fix: the Settings intro/account cards used fixed light
+   gradients and text colors in globals.css, so token-based generic rules missed them. */
+html[data-theme="dark"] .workspace-settings-intro,
+html[data-theme="dark"] .workspace-settings-account,
+html[data-theme="dark"] .settings-connection {
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .workspace-settings-intro > span,
+html[data-theme="dark"] .workspace-settings-account > span,
+html[data-theme="dark"] .connection-icon {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent) !important;
+}
+html[data-theme="dark"] .workspace-settings-intro h2,
+html[data-theme="dark"] .workspace-settings-account > div > strong,
+html[data-theme="dark"] .settings-connection strong {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .workspace-settings-intro .eyebrow,
+html[data-theme="dark"] .workspace-settings-intro p,
+html[data-theme="dark"] .workspace-settings-account > div > small,
+html[data-theme="dark"] .workspace-settings-account > div > p,
+html[data-theme="dark"] .settings-connection p,
+html[data-theme="dark"] .settings-connection a {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .workspace-settings-account .secondary {
+  background: var(--surface-2) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--text) !important;
+}
+
+/* Settings and integration sections follow the same width and spacing grid as
+   the other workspace pages, including narrow viewports. */
+.workspace-screen:has(.workspace-settings-intro) .workspace-settings-intro,
+.workspace-screen:has(.workspace-settings-intro) .workspace-settings-account,
+.workspace-screen:has(.workspace-settings-intro) .workspace-integrations,
+.workspace-screen:has(.workspace-settings-intro) .workspace-settings-note {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.workspace-settings-intro > div,
+.workspace-settings-account > div {
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .workspace-settings-intro {
+    align-items: flex-start !important;
+    padding: 15px !important;
+    border-radius: var(--radius-lg) !important;
+  }
+  .workspace-settings-account {
+    align-items: flex-start !important;
+    flex-wrap: wrap;
+    padding: 13px !important;
+    border-radius: var(--radius-lg) !important;
+  }
+  .workspace-settings-account > div {
+    flex: 1 1 calc(100% - 52px);
+  }
+  .workspace-settings-account > button {
+    margin-left: 48px;
+  }
+}
