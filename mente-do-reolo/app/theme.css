@@ -5657,3 +5657,86 @@ html[data-theme="dark"] :is(
   border-color: var(--accent-border);
   color: var(--text);
 }
+
+
+/* Goals progress chart: remove the decorative oversized ring that overlapped
+   the actual SVG chart and make the progress indicator a single clear visual. */
+.goals-focus-card::after {
+  display: none !important;
+  content: none !important;
+}
+.goals-focus-main {
+  align-items: center;
+}
+.goals-focus-progress {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 112px;
+  min-width: 0;
+  gap: 8px;
+  align-self: center;
+}
+.goal-ring {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  isolation: isolate;
+  overflow: visible;
+}
+.goal-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: hidden;
+}
+.goal-ring circle {
+  fill: none;
+  stroke-width: 7;
+}
+.goal-ring .goal-ring-track {
+  stroke: var(--line-strong);
+  opacity: .68;
+}
+.goal-ring .goal-ring-value {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset .35s ease;
+}
+.goal-ring strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-family-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.goals-focus-progress > span {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.3;
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .goals-focus-progress {
+    flex-basis: 84px;
+    gap: 6px;
+  }
+  .goals-focus-progress .goal-ring {
+    width: 78px !important;
+    height: 78px !important;
+  }
+  .goals-focus-progress .goal-ring strong {
+    font-size: 17px;
+  }
+}
