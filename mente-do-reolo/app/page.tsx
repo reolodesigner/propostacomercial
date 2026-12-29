@@ -1954,7 +1954,7 @@ export default function Page() {
         ) : active==="Agenda" ? (
           <AgendaView localEvents={events} googleEvents={homeAgenda ?? []} googleConnected={homeAgenda !== null} selectedDate={selectedDate} onSelectDate={setSelectedDate} onCreateEvent={createPlannerEvent} />
         ) : active==="Metas" ? (
-          <GoalsView goals={goals} loading={loadingData} onCreate={createGoal} onUpdate={updateGoal} />
+          <GoalsView goals={goals} loading={loadingData} onCreate={createGoal} onUpdate={updateGoal} onCreateTask={createPlannerTask} />
         ) : ["Tarefas","Saúde","Fitness","Nutrição","Finanças","Casa","Diário","Estudos","Carreira","Entretenimento","Ajustes"].includes(active) ? (
           <WorkspacePages
             active={active}

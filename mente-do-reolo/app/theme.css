@@ -6377,3 +6377,41 @@ html[data-theme="dark"] .agenda-screen .agenda-selected-empty .secondary:hover {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+
+/* Goal-to-task bridge: keep the action clear but secondary to progress controls. */
+.goal-task-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--accent-border);
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.goal-task-link:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #201512;
+}
+.goal-task-link:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+html[data-theme="dark"] .goal-task-link {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .goal-task-link:hover:not(:disabled) {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #201512 !important;
+}

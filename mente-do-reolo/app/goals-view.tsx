@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import type { PlannerTaskDraft } from "./task-planner";
 import {
-  ArrowRight, BookOpen, BriefcaseBusiness, CalendarDays, Check,
+  ArrowRight, BookOpen, BriefcaseBusiness, CalendarDays, Check, ListTodo,
   CircleCheck, Clock3, Compass, Heart, Lightbulb, Plus,
   Pencil, RefreshCw, Save, Sparkles, Target, TrendingUp, Trophy, Wallet, X,
 } from "lucide-react";
@@ -36,6 +37,7 @@ type GoalsViewProps = {
   loading?: boolean;
   onCreate: (draft: GoalDraft) => Promise<void>;
   onUpdate: (id: string | number, updates: GoalUpdate) => Promise<void>;
+  onCreateTask?: (draft: PlannerTaskDraft) => Promise<void>;
 };
 
 const PERIODS: { id: GoalPeriod; label: string; short: string; eyebrow: string; description: string; icon: typeof CalendarDays }[] = [
@@ -132,7 +134,7 @@ const initialDraft = (period: GoalPeriod): GoalDraft => ({
   progress: 0,
 });
 
-export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsViewProps) {
+export function GoalsView({ goals, loading = false, onCreate, onUpdate, onCreateTask }: GoalsViewProps) {
   const [period, setPeriod] = useState<GoalPeriod>("monthly");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<GoalRow | null>(null);
@@ -228,6 +230,30 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
       setNotice(success);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Não consegui atualizar essa meta.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createNextActionTask(goal: GoalRow) {
+    const action = goal.next_action?.trim();
+    if (!onCreateTask || !action) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await onCreateTask({
+        title: action,
+        category: goal.area || "Pessoal",
+        tag: "Média",
+        due_at: goal.target_date ? parseLocalDate(goal.target_date).toISOString() : null,
+        description: "Próximo passo da meta: " + goal.title,
+        status: "A fazer",
+        steps: [],
+      });
+      setNotice("Próxima ação adicionada à sua lista de tarefas.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Não consegui transformar essa ação em tarefa.");
     } finally {
       setBusy(false);
     }
@@ -387,6 +413,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
                 <div className="goal-item-progress-track"><span style={{ width: Math.max(0, Math.min(100, goal.progress)) + "%" }}/></div>
                 <div className="goal-item-due-note">{remainingDays === null ? <><Clock3 size={12}/> Defina uma data para acompanhar o ritmo.</> : remainingDays < 0 && goal.progress < 100 ? <><Clock3 size={12}/> Prazo passou há {Math.abs(remainingDays)} {Math.abs(remainingDays) === 1 ? "dia" : "dias"} — vale ajustar o plano.</> : remainingDays === 0 ? <><Clock3 size={12}/> O prazo é hoje. Foque no próximo passo.</> : <><Clock3 size={12}/> {remainingDays} {remainingDays === 1 ? "dia restante" : "dias restantes"}</>}</div>
                 <div className="goal-item-actions">
+                  {onCreateTask && goal.next_action?.trim() && <button className="goal-task-link" disabled={busy} onClick={() => void createNextActionTask(goal)} title="Criar uma tarefa a partir do próximo passo"><ListTodo size={13}/> Criar tarefa</button>}
                   {goal.progress < 100 ? <button className="goal-advance" disabled={busy} onClick={() => void updateGoal(goal, { progress: Math.min(100, goal.progress + 10) }, goal.progress >= 90 ? "Meta concluída! Parabéns pelo caminho. 🎉" : "Progresso registrado. Pequenos passos, de verdade.")}><Plus size={13}/> +10%</button> : <span className="goal-celebration"><Trophy size={13}/> Mandou bem!</span>}
                   {goal.progress < 100 && <button className="goal-complete" disabled={busy} onClick={() => void updateGoal(goal, { progress: 100 }, "Meta concluída! Celebre essa conquista. 🎉")}><Check size={13}/> Concluir</button>}
                   <button className="goal-cycle" disabled={busy} onClick={() => void startNextCycle(goal)} title="Criar uma nova cópia para o próximo período"><RefreshCw size={13}/> Próximo ciclo</button>
