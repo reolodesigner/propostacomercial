@@ -425,8 +425,8 @@ export function IntegrationsPanel() {
                   <li>Abra o <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noreferrer">Google Auth Platform</a> e configure o público como <strong>External / Externo</strong>.</li>
                   <li>Em <strong>Audience / Público</strong>, adicione seu e-mail Google e o da Melissa como <strong>test users</strong> enquanto o app estiver em teste.</li>
                   <li>Crie um cliente OAuth do tipo <strong>Web application / Aplicativo da Web</strong> e cadastre os dois URIs de retorno: integração Google e login Supabase.</li>
-                  <li>Integração Google: <code>${CALLBACK_URL}</code></li>
-                  <li>Login Google: <code>${SUPABASE_GOOGLE_CALLBACK_URL}</code></li>
+                  <li>Integração Google: <code>{"https://mente-do-reolo-app.vercel.app/api/integrations/google/callback"}</code></li>
+                  <li>Login Google: <code>{"https://fkrhavjpuwitnttyimuy.supabase.co/auth/v1/callback"}</code></li>
                   <li>Copie o <strong>Client ID</strong> e o <strong>Client secret</strong>. Use esse mesmo cliente em Vercel (integrações Google) e no provedor Google do Supabase (login).</li>
                   <li>Na Biblioteca de APIs, ative <strong>Gmail API</strong>, <strong>Google Calendar API</strong> e <strong>Google Sheets API</strong>, se forem usar esses serviços.</li>
                 </ol>
