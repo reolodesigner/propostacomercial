@@ -6862,3 +6862,241 @@ html[data-theme="dark"] .integration-scope-note {
   .integration-permission-actions { flex-direction: column; }
   .integration-permission-actions .integration-button { width: 100%; }
 }
+
+
+/* Final navigation theme pass: the legacy sidebar still contains fixed
+   charcoal/white colors. Bind all of its surfaces and states to theme tokens. */
+html[data-theme="light"] {
+  --sidebar-bg: #ffffff;
+  --sidebar-muted: #777b84;
+}
+html[data-theme="dark"] {
+  --sidebar-bg: #17191f;
+  --sidebar-muted: #a0a5ae;
+}
+
+/* LIGHT: desktop sidebar and mobile bottom navigation */
+html[data-theme="light"] .top-nav {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: #25262b !important;
+  border-color: #e5e5e3 !important;
+  border-right-color: #e5e5e3 !important;
+  border-top-color: #e5e5e3 !important;
+  box-shadow: 0 8px 28px rgba(24,28,34,.045) !important;
+  scrollbar-color: #d3d5d8 transparent !important;
+}
+html[data-theme="light"] .sidebar-brand .brand-avatar,
+html[data-theme="light"] .brand-avatar {
+  background: #fafaf9 !important;
+  border-color: #e5e5e3 !important;
+  color: #25262b !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] .sidebar-brand-copy strong {
+  color: #25262b !important;
+}
+html[data-theme="light"] .sidebar-brand-copy span,
+html[data-theme="light"] .sidebar-section-label,
+html[data-theme="light"] .sidebar-group-label,
+html[data-theme="light"] .sidebar-footnote,
+html[data-theme="light"] .sidebar-footnote > svg {
+  color: #777b84 !important;
+}
+html[data-theme="light"] .nav-track {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] .nav-chip,
+html[data-theme="light"] .nav-chip:visited {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #686d76 !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] .nav-chip svg {
+  color: #858a93 !important;
+  stroke: currentColor !important;
+}
+html[data-theme="light"] .nav-chip:hover,
+html[data-theme="light"] .nav-chip:focus-visible {
+  background: #f3f3f1 !important;
+  border-color: #e5e5e3 !important;
+  color: #25262b !important;
+}
+html[data-theme="light"] .nav-chip:hover svg,
+html[data-theme="light"] .nav-chip:focus-visible svg {
+  color: #df6c4d !important;
+  stroke: #df6c4d !important;
+}
+html[data-theme="light"] .nav-chip-active,
+html[data-theme="light"] .nav-chip-active:hover,
+html[data-theme="light"] .nav-chip-active:focus-visible {
+  background: #fff0eb !important;
+  border-color: #f0c8ba !important;
+  color: #7a3d2b !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] .nav-chip-active svg,
+html[data-theme="light"] .nav-chip-active:hover svg {
+  color: #df6c4d !important;
+  stroke: #df6c4d !important;
+}
+html[data-theme="light"] .nav-active-indicator {
+  background: #df6c4d !important;
+  color: #df6c4d !important;
+  box-shadow: 0 0 0 3px rgba(223,108,77,.12) !important;
+}
+html[data-theme="light"] .sidebar-collapse-toggle {
+  background: #f8f8f7 !important;
+  border-color: #e5e5e3 !important;
+  color: #686d76 !important;
+}
+html[data-theme="light"] .sidebar-collapse-toggle:hover {
+  background: #fff0eb !important;
+  border-color: #f0c8ba !important;
+  color: #7a3d2b !important;
+}
+html[data-theme="light"] .sidebar-capture {
+  background: #fafaf9 !important;
+  border-color: #e5e5e3 !important;
+  color: #25262b !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] .sidebar-capture:hover {
+  background: #f3f3f1 !important;
+  border-color: #d3d5d8 !important;
+}
+html[data-theme="light"] .sidebar-capture-icon {
+  background: #fff0eb !important;
+  color: #df6c4d !important;
+}
+html[data-theme="light"] .sidebar-capture small,
+html[data-theme="light"] .sidebar-capture > svg {
+  color: #777b84 !important;
+}
+html[data-theme="light"] .sidebar-status-dot {
+  background: #df6c4d !important;
+  box-shadow: 0 0 0 3px rgba(223,108,77,.12) !important;
+}
+
+/* DARK: keep the same structure without fixed white/light legacy elements */
+html[data-theme="dark"] .top-nav {
+  background: #17191f !important;
+  background-color: #17191f !important;
+  color: #f1f2f4 !important;
+  border-color: #2e323a !important;
+  border-right-color: #2e323a !important;
+  border-top-color: #2e323a !important;
+  box-shadow: 0 12px 28px rgba(0,0,0,.22) !important;
+  scrollbar-color: #3d424c transparent !important;
+}
+html[data-theme="dark"] .sidebar-brand .brand-avatar,
+html[data-theme="dark"] .brand-avatar {
+  background: #202228 !important;
+  border-color: #3d424c !important;
+  color: #f1f2f4 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .sidebar-brand-copy strong {
+  color: #f1f2f4 !important;
+}
+html[data-theme="dark"] .sidebar-brand-copy span,
+html[data-theme="dark"] .sidebar-section-label,
+html[data-theme="dark"] .sidebar-group-label,
+html[data-theme="dark"] .sidebar-footnote,
+html[data-theme="dark"] .sidebar-footnote > svg {
+  color: #a0a5ae !important;
+}
+html[data-theme="dark"] .nav-track {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .nav-chip,
+html[data-theme="dark"] .nav-chip:visited {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #a0a5ae !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .nav-chip svg {
+  color: #8e949e !important;
+  stroke: currentColor !important;
+}
+html[data-theme="dark"] .nav-chip:hover,
+html[data-theme="dark"] .nav-chip:focus-visible {
+  background: #2b2e36 !important;
+  border-color: #3d424c !important;
+  color: #f1f2f4 !important;
+}
+html[data-theme="dark"] .nav-chip:hover svg,
+html[data-theme="dark"] .nav-chip:focus-visible svg {
+  color: #ff937b !important;
+  stroke: #ff937b !important;
+}
+html[data-theme="dark"] .nav-chip-active,
+html[data-theme="dark"] .nav-chip-active:hover,
+html[data-theme="dark"] .nav-chip-active:focus-visible {
+  background: #3d2823 !important;
+  border-color: #694335 !important;
+  color: #ffd0c3 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .nav-chip-active svg,
+html[data-theme="dark"] .nav-chip-active:hover svg {
+  color: #ff937b !important;
+  stroke: #ff937b !important;
+}
+html[data-theme="dark"] .nav-active-indicator {
+  background: #ff937b !important;
+  color: #ff937b !important;
+  box-shadow: 0 0 0 3px rgba(255,147,123,.12) !important;
+}
+html[data-theme="dark"] .sidebar-collapse-toggle {
+  background: #202228 !important;
+  border-color: #3d424c !important;
+  color: #a0a5ae !important;
+}
+html[data-theme="dark"] .sidebar-collapse-toggle:hover {
+  background: #2b2e36 !important;
+  border-color: #694335 !important;
+  color: #f1f2f4 !important;
+}
+html[data-theme="dark"] .sidebar-capture {
+  background: #202228 !important;
+  border-color: #3d424c !important;
+  color: #f1f2f4 !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .sidebar-capture:hover {
+  background: #2b2e36 !important;
+  border-color: #694335 !important;
+}
+html[data-theme="dark"] .sidebar-capture-icon {
+  background: #3d2823 !important;
+  color: #ff937b !important;
+}
+html[data-theme="dark"] .sidebar-capture small,
+html[data-theme="dark"] .sidebar-capture > svg {
+  color: #a0a5ae !important;
+}
+html[data-theme="dark"] .sidebar-status-dot {
+  background: #ff937b !important;
+  box-shadow: 0 0 0 3px rgba(255,147,123,.12) !important;
+}
+
+/* On mobile the same navigation becomes a bottom bar: preserve theme colors. */
+@media (max-width: 760px) {
+  html[data-theme="light"] .top-nav {
+    background: rgba(255,255,255,.98) !important;
+    border-top-color: #e5e5e3 !important;
+    box-shadow: 0 -6px 24px rgba(24,28,34,.07) !important;
+  }
+  html[data-theme="dark"] .top-nav {
+    background: rgba(23,25,31,.98) !important;
+    border-top-color: #2e323a !important;
+    box-shadow: 0 -6px 24px rgba(0,0,0,.28) !important;
+  }
+}
