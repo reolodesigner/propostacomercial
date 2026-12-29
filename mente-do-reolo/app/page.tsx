@@ -698,12 +698,14 @@ export default function Page() {
       return;
     }
     if (!isSupabaseConfigured || !supabase) { setAuthReady(true); return; }
+    const shouldOpenSignup = url.searchParams.get("criar-conta") === "1";
     let alive = true;
     supabase.auth.getSession().then(({ data, error }) => {
       if (!alive) return;
       if (error) setAuthError(error.message);
       const sessionUser = data.session?.user ?? null;
       setUser(sessionUser);
+      if (!sessionUser && shouldOpenSignup) setAuthMode("signup");
       setAuthReady(true);
     }).catch((error: unknown) => {
       if (alive) {
@@ -1551,14 +1553,14 @@ export default function Page() {
     return <main className="auth-shell"><ThemeToggle /><form className="auth-panel" onSubmit={handleAuth}>
       <div className="auth-mark"><Brain className="brand-brain-mark" size={24} strokeWidth={1.8} aria-hidden="true" /></div><span className="eyebrow">MENTE DO REOLO</span>
       <h1>{authMode==="login"?"Bora voltar.":"Criar seu acesso."}</h1>
-      <p>{authMode==="login"?"Entra para acessar seus dados pessoais.":"Crie a primeira conta para começar a guardar suas informações."}</p>
+      <p>{authMode==="login"?"Entre com seu acesso pessoal. Cada conta tem seus próprios dados.":"Crie sua conta pessoal. Suas metas, tarefas, agenda, diário e registros ficam separados dos demais usuários."}</p>
       <label>E-mail<input className="auth-input" type="email" autoComplete="email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} required placeholder="voce@exemplo.com"/></label>
       <label>Senha<input className="auth-input" type="password" autoComplete={authMode==="login"?"current-password":"new-password"} minLength={8} value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} required placeholder="Pelo menos 8 caracteres"/></label>
       {authError&&<div className="auth-error"><AlertCircle size={14}/>{authError}</div>}
       {authMessage&&<div className="auth-message">{authMessage}</div>}
-      <button className="primary auth-submit" type="submit" disabled={authBusy}>{authBusy?"Só um instante…":authMode==="login"?"Entrar na minha central":"Criar conta"}</button>
+      <button className="primary auth-submit" type="submit" disabled={authBusy}>{authBusy?"Só um instante…":authMode==="login"?"Entrar na minha central":"Criar conta pessoal"}</button>
       <button type="button" className="auth-switch" onClick={()=>{setAuthMode(authMode==="login"?"signup":"login");setAuthError("");setAuthMessage("");}}>{authMode==="login"?"Primeiro acesso? Criar conta":"Já tem conta? Entrar"}</button>
-      <div className="auth-foot"><LockKeyhole size={13}/> Seus registros ficam privados pelas políticas do banco.</div>
+      <div className="auth-foot"><LockKeyhole size={13}/> Cada conta acessa apenas os próprios registros. Sua planilha Google não é compartilhada automaticamente; cada pessoa pode conectar a sua.</div>
     </form></main>;
   }
 
