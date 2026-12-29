@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
 
     const { data: previous } = await client
       .from("google_connections")
-      .select("encrypted_tokens, scopes, spreadsheet_id, spreadsheet_range")
+      .select("google_email, encrypted_tokens, scopes, spreadsheet_id, spreadsheet_range")
       .eq("user_id", user.id)
       .maybeSingle();
 
