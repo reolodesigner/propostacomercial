@@ -86,7 +86,7 @@ const GOAL_SUGGESTIONS: Record<GoalPeriod, GoalSuggestion[]> = {
 };
 
 function normalizeGoalTitle(value: string) {
-  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g, " ").trim();
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g, " ").trim();
 }
 const TODAY = () => {
   const date = new Date();
