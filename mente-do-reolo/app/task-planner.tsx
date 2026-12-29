@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import {
   CalendarDays, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, Download, FileText, Inbox,
   ListChecks, ListTodo, Paperclip, Pencil, Plus, Search, Sparkles, Target, Trash2, Upload, X,
@@ -386,7 +387,7 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
       </section>
       <p className="task-planner-footer"><Sparkles size={13}/> A sua caixa de entrada é para capturar. O calendário é para decidir quando fazer.</p>
 
-      {showForm && <div className="workspace-modal-backdrop task-planner-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeForm(); }}>
+      {showForm && createPortal(<div className="workspace-modal-backdrop task-planner-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeForm(); }}>
         <form className="workspace-modal task-planner-modal" onSubmit={submitTask}>
           <div className="workspace-modal-head"><div><span className="eyebrow">{editing ? "AJUSTAR PLANEJAMENTO" : "NOVA TAREFA"}</span><h2>{editing ? "Editar tarefa" : "Tirar da cabeça"}</h2><p>Uma tarefa clara, com contexto e um prazo realista.</p></div><button type="button" onClick={closeForm} aria-label="Fechar"><X size={16}/></button></div>
           <label className="task-form-field task-form-title">O que precisa ser feito?<input autoFocus maxLength={160} value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} placeholder="Ex.: enviar proposta para a Casa Contra" required/></label>
@@ -417,7 +418,7 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
           {error && <div className="task-planner-error">{error}</div>}
           <div className="workspace-modal-actions"><button type="button" className="secondary" onClick={closeForm} disabled={busy || attachmentBusy}>Cancelar</button><button type="submit" className="primary" disabled={busy || attachmentBusy || !draft.title.trim()}>{busy ? "Salvando…" : editing ? "Salvar alterações" : "Adicionar tarefa"}</button></div>
         </form>
-      </div>}
+      </div>, document.body)}
     </section>
   );
 }

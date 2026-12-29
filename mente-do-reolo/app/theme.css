@@ -6155,3 +6155,60 @@ html[data-theme="dark"] .dashboard-home .goal-card .empty-inline {
     flex-wrap: wrap;
   }
 }
+
+
+/* Task modal must live above the entire page viewport, not inside the planner
+   scroll container. The React portal handles containment; these dimensions make
+   the overlay and its own scroll region match the available screen height. */
+.task-planner-modal-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10000 !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)) !important;
+}
+.task-planner-modal-backdrop .task-planner-modal {
+  flex: 0 1 auto;
+  width: min(550px, calc(100vw - 32px)) !important;
+  max-height: calc(100vh - 32px) !important;
+  max-height: calc(100dvh - max(32px, env(safe-area-inset-top) + env(safe-area-inset-bottom))) !important;
+  min-height: 0 !important;
+  margin: auto 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  box-sizing: border-box !important;
+}
+@media (max-height: 760px) {
+  .task-planner-modal-backdrop {
+    padding-top: max(10px, env(safe-area-inset-top)) !important;
+    padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
+  }
+  .task-planner-modal-backdrop .task-planner-modal {
+    max-height: calc(100vh - 20px) !important;
+    max-height: calc(100dvh - max(20px, env(safe-area-inset-top) + env(safe-area-inset-bottom))) !important;
+    padding: 16px !important;
+  }
+}
+@media (max-width: 560px) {
+  .task-planner-modal-backdrop {
+    padding-right: 10px !important;
+    padding-left: 10px !important;
+  }
+  .task-planner-modal-backdrop .task-planner-modal {
+    width: calc(100vw - 20px) !important;
+    max-height: calc(100vh - 24px) !important;
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom))) !important;
+    padding: 14px !important;
+  }
+}
