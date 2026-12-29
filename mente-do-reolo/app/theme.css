@@ -6602,3 +6602,142 @@ html[data-theme="dark"] .goals-suggestion-add.is-added {
     width: 100%;
   }
 }
+
+
+/* Goal list cards: fix low-contrast light subcomponents in dark theme. */
+html[data-theme="dark"] .goals-screen .goal-item-card {
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-card:hover {
+  background: var(--surface) !important;
+  border-color: var(--line-strong) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.18) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-card.is-complete {
+  background: var(--surface) !important;
+  border-color: var(--success-border, var(--line)) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-card h3 {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-meta,
+html[data-theme="dark"] .goals-screen .goal-item-meta > span,
+html[data-theme="dark"] .goals-screen .goal-item-progress-head > span,
+html[data-theme="dark"] .goals-screen .goal-item-due-note {
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-meta i {
+  background: var(--line-strong) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-status {
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-status.complete {
+  background: var(--success-soft) !important;
+  border-color: var(--success-border, var(--line)) !important;
+  color: var(--success-ink) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-period {
+  background: var(--accent-soft) !important;
+  border: 1px solid var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-menu {
+  background: var(--surface-2) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-menu:hover {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+
+/* The next-action panel was hard-coded to cream with muted grey copy. */
+html[data-theme="dark"] .goals-screen .goal-next-action {
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .goals-screen .goal-next-action > span {
+  color: var(--accent) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-next-action p {
+  color: var(--text) !important;
+  font-size: 11px !important;
+  line-height: 1.55 !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-progress-head strong {
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-progress-track {
+  background: var(--surface-hover) !important;
+  border: 1px solid var(--line) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-progress-track > span {
+  background: linear-gradient(90deg, var(--accent-soft), var(--accent)) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-card.is-complete .goal-item-progress-track > span {
+  background: linear-gradient(90deg, #72c89a, #45a977) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-actions {
+  border-top-color: var(--line) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-actions button {
+  background: var(--surface-2) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-actions button:hover:not(:disabled) {
+  background: var(--surface-hover) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--text) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-actions .goal-task-link {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-actions .goal-task-link:hover:not(:disabled) {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #201512 !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-actions .goal-advance {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-actions .goal-advance:hover:not(:disabled) {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #201512 !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-actions .goal-complete {
+  background: var(--success-soft) !important;
+  border-color: var(--success-border, var(--line)) !important;
+  color: var(--success-ink) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-actions .goal-complete:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+html[data-theme="dark"] .goals-screen .goal-item-actions .goal-cycle {
+  background: var(--surface-2) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--muted) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-item-actions .goal-cycle:hover:not(:disabled) {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .goals-screen .goal-celebration {
+  color: var(--success-ink) !important;
+}
