@@ -48,6 +48,46 @@ const PERIODS: { id: GoalPeriod; label: string; short: string; eyebrow: string; 
 ];
 
 const AREAS = ["Trabalho", "Saúde", "Estudos", "Finanças", "Ministério", "Pessoal", "Criatividade", "Relacionamentos"];
+
+type GoalSuggestion = { title: string; area: string; next_action: string };
+const GOAL_SUGGESTIONS: Record<GoalPeriod, GoalSuggestion[]> = {
+  weekly: [
+    { title: "Definir as 3 prioridades da semana", area: "Pessoal", next_action: "Escolher as três entregas mais importantes e reservar horários na agenda." },
+    { title: "Fazer 3 blocos de foco no portfólio", area: "Criatividade", next_action: "Escolher um projeto e separar três blocos sem distrações." },
+    { title: "Treinar 3 vezes nesta semana", area: "Saúde", next_action: "Escolher os dias e deixar o treino preparado." },
+    { title: "Revisar gastos e pagamentos", area: "Finanças", next_action: "Conferir a planilha e anotar o que vence nos próximos sete dias." },
+    { title: "Avançar 2 horas em um estudo", area: "Estudos", next_action: "Escolher um material e dividir o tempo em sessões curtas." },
+    { title: "Retomar contato com 2 clientes", area: "Trabalho", next_action: "Selecionar dois contatos e enviar uma mensagem personalizada." },
+  ],
+  monthly: [
+    { title: "Finalizar um projeto para o portfólio", area: "Criatividade", next_action: "Definir o projeto, concluir as peças e publicar o case." },
+    { title: "Conversar com 5 potenciais clientes", area: "Trabalho", next_action: "Montar uma lista curta e fazer contatos ao longo do mês." },
+    { title: "Guardar um valor definido no mês", area: "Finanças", next_action: "Definir um valor realista e separar assim que entrar receita." },
+    { title: "Concluir um curso ou módulo de estudo", area: "Estudos", next_action: "Escolher o curso e reservar dois horários por semana." },
+    { title: "Completar 12 sessões de movimento", area: "Saúde", next_action: "Planejar três sessões por semana e registrar cada uma." },
+    { title: "Reservar 4 momentos de qualidade", area: "Relacionamentos", next_action: "Combinar um momento por semana sem outras distrações." },
+  ],
+  semiannual: [
+    { title: "Publicar 3 cases no portfólio", area: "Criatividade", next_action: "Escolher os três projetos e publicar um a cada dois meses." },
+    { title: "Conquistar 2 clientes recorrentes", area: "Trabalho", next_action: "Organizar uma lista de contatos e montar uma oferta de continuidade." },
+    { title: "Construir uma reserva financeira", area: "Finanças", next_action: "Definir o valor-alvo e a contribuição mensal possível." },
+    { title: "Concluir uma formação relevante", area: "Estudos", next_action: "Selecionar a formação e distribuir as aulas no calendário." },
+    { title: "Estabelecer uma rotina de treino sustentável", area: "Saúde", next_action: "Começar com três sessões semanais e revisar a rotina todo mês." },
+    { title: "Realizar uma viagem ou experiência planejada", area: "Pessoal", next_action: "Definir a experiência, estimar custos e organizar as etapas." },
+  ],
+  annual: [
+    { title: "Alcançar a média mensal de receita desejada", area: "Trabalho", next_action: "Definir a meta financeira e revisar receitas, propostas e clientes todo mês." },
+    { title: "Construir um portfólio com 6 cases fortes", area: "Criatividade", next_action: "Selecionar os projetos prioritários e programar uma publicação a cada dois meses." },
+    { title: "Construir uma reserva financeira de 3 meses", area: "Finanças", next_action: "Calcular o custo mensal essencial e definir aportes realistas." },
+    { title: "Completar uma trilha de aprendizagem", area: "Estudos", next_action: "Escolher uma competência e um percurso com entregas práticas." },
+    { title: "Consolidar uma rotina de saúde consistente", area: "Saúde", next_action: "Estabelecer hábitos mínimos de movimento, sono e alimentação e revisá-los mensalmente." },
+    { title: "Planejar uma experiência pessoal importante", area: "Pessoal", next_action: "Escolher a experiência, estimar o orçamento e dividir o planejamento em etapas." },
+  ],
+};
+
+function normalizeGoalTitle(value: string) {
+  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR").replace(/[^a-z0-9]+/g, " ").trim();
+}
 const TODAY = () => {
   const date = new Date();
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
@@ -140,6 +180,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate, onCreate
   const [editing, setEditing] = useState<GoalRow | null>(null);
   const [draft, setDraft] = useState<GoalDraft>(() => initialDraft("monthly"));
   const [busy, setBusy] = useState(false);
+  const [addingSuggestion, setAddingSuggestion] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -218,6 +259,35 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate, onCreate
       setError(caught instanceof Error ? caught.message : "Não consegui salvar essa meta.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function addSuggestedGoal(suggestion: GoalSuggestion) {
+    const alreadyExists = activeGoals.some((item) =>
+      (item.period ?? "monthly") === period &&
+      normalizeGoalTitle(item.title) === normalizeGoalTitle(suggestion.title)
+    );
+    if (alreadyExists) {
+      setNotice("Essa sugestão já está na sua lista para este período.");
+      return;
+    }
+    setAddingSuggestion(suggestion.title);
+    setError("");
+    setNotice("");
+    try {
+      await onCreate({
+        title: suggestion.title,
+        area: suggestion.area,
+        period,
+        next_action: suggestion.next_action,
+        target_date: defaultTarget(period),
+        progress: 0,
+      });
+      setNotice("Meta adicionada à sua lista. Você pode personalizar o prazo e o próximo passo quando quiser.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Não consegui adicionar essa sugestão.");
+    } finally {
+      setAddingSuggestion(null);
     }
   }
 
@@ -305,6 +375,44 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate, onCreate
           );
         })}
       </nav>
+
+      <section className="goals-suggestions-section" aria-labelledby="goals-suggestions-title">
+        <div className="goals-suggestions-heading">
+          <div>
+            <span className="eyebrow">IDEIAS PARA COMEÇAR</span>
+            <h2 id="goals-suggestions-title">Sugestões de metas <span>· {currentPeriod.short.toLocaleLowerCase("pt-BR")}</span></h2>
+            <p>Escolha uma ideia e ela entra direto na sua lista, já com prazo sugerido e próximo passo.</p>
+          </div>
+          <span className="goals-suggestions-count">{GOAL_SUGGESTIONS[period].length} ideias</span>
+        </div>
+        <div className="goals-suggestions-grid">
+          {GOAL_SUGGESTIONS[period].map((suggestion) => {
+            const alreadyAdded = activeGoals.some((item) =>
+              (item.period ?? "monthly") === period &&
+              normalizeGoalTitle(item.title) === normalizeGoalTitle(suggestion.title)
+            );
+            const visual = areaVisual(suggestion.area);
+            const Icon = visual.Icon;
+            const isAdding = addingSuggestion === suggestion.title;
+            return (
+              <article className="goals-suggestion-card" key={suggestion.title}>
+                <div className={"goals-suggestion-icon " + visual.color}><Icon size={16}/></div>
+                <span className="goals-suggestion-area">{suggestion.area}</span>
+                <h3>{suggestion.title}</h3>
+                <p>{suggestion.next_action}</p>
+                <button
+                  type="button"
+                  className={alreadyAdded ? "goals-suggestion-add is-added" : "goals-suggestion-add"}
+                  disabled={alreadyAdded || addingSuggestion !== null}
+                  onClick={() => void addSuggestedGoal(suggestion)}
+                >
+                  {alreadyAdded ? <><Check size={13}/> Já adicionada</> : isAdding ? <><RefreshCw size={13} className="goals-suggestion-spin"/> Adicionando…</> : <><Plus size={13}/> Adicionar meta</>}
+                </button>
+              </article>
+            );
+          })}
+        </div>
+      </section>
 
       <section className="goals-overview">
         <article className="goals-focus-card">
