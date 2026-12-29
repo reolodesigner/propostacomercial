@@ -70,9 +70,13 @@ export async function GET(request: NextRequest) {
 
     const { data: previous } = await client
       .from("google_connections")
-      .select("encrypted_tokens, spreadsheet_id, spreadsheet_range")
+      .select("encrypted_tokens, scopes, spreadsheet_id, spreadsheet_range")
       .eq("user_id", user.id)
       .maybeSingle();
+
+    if (previous?.google_email && previous.google_email.toLowerCase() !== profile.email.toLowerCase()) {
+      return finish(request, "google_account_mismatch");
+    }
 
     let previousTokens: StoredGoogleTokens | null = null;
     if (previous?.encrypted_tokens) {
@@ -83,14 +87,17 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    const grantedScopes = Array.from(new Set([
+      ...((previous as { scopes?: string[] } | null)?.scopes || []),
+      ...((tokenData.scope || "").split(" ").filter(Boolean)),
+    ]));
     const tokens: StoredGoogleTokens = {
       access_token: tokenData.access_token,
       refresh_token: tokenData.refresh_token || previousTokens?.refresh_token,
       expires_at: Date.now() + Number(tokenData.expires_in || 3600) * 1000,
       token_type: tokenData.token_type || "Bearer",
-      scope: tokenData.scope,
+      scope: grantedScopes.join(" ") || previousTokens?.scope,
     };
-    const grantedScopes = (tokenData.scope || "").split(" ").filter(Boolean);
     const { error } = await client.from("google_connections").upsert({
       user_id: user.id,
       google_email: profile.email,

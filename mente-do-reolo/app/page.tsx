@@ -724,8 +724,9 @@ export default function Page() {
     const status = url.searchParams.get("integration");
     if (!status) return;
     setActive("Ajustes");
-    if (status === "google_connected") { setNotice("Google conectado. Agora escolha sua planilha financeira em Ajustes."); setIsError(false); }
+    if (status === "google_connected") { setNotice("Autorização Google atualizada. Confira em Ajustes quais serviços estão conectados."); setIsError(false); }
     else if (status === "google_cancelled") { setNotice("A conexão com o Google foi cancelada."); setIsError(true); }
+    else if (status === "google_account_mismatch") { setNotice("A conta Google escolhida é diferente da conta conectada antes. Use a mesma conta ou desconecte a conexão atual antes de trocar."); setIsError(true); }
     else if (status === "google_session_expired") { setNotice("Sua sessão expirou durante a conexão. Entre novamente e tente conectar."); setIsError(true); }
     else if (status === "google_setup_needed") { setNotice("Ainda falta configurar a autorização do Google Cloud."); setIsError(true); }
     else if (status === "calendar_synced") { const count = Number(url.searchParams.get("count") || "0"); setNotice(count + " compromissos do Google Agenda sincronizados com a Mente do Reolo."); setIsError(false); }
@@ -904,6 +905,35 @@ export default function Page() {
     void loadConnectedDashboard();
     return () => { alive = false; };
   }, [userId, homeDashboardReload, demoMode]);
+
+  async function handleGoogleSignIn() {
+    if (!supabase) {
+      setAuthError("O login com Google ainda não está configurado no Supabase.");
+      return;
+    }
+    setAuthBusy(true);
+    setAuthError("");
+    setAuthMessage("");
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin,
+          scopes: "openid email profile",
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error) throw error;
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "Não consegui iniciar o login com Google.";
+      if (/unsupported provider|provider.*not enabled|google.*not enabled/i.test(message)) {
+        setAuthError("O login Google está preparado no aplicativo, mas falta habilitar o provedor Google em Supabase → Authentication → Sign In / Providers.");
+      } else {
+        setAuthError(message);
+      }
+      setAuthBusy(false);
+    }
+  }
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1554,6 +1584,11 @@ export default function Page() {
       <div className="auth-mark"><Brain className="brand-brain-mark" size={24} strokeWidth={1.8} aria-hidden="true" /></div><span className="eyebrow">MENTE DO REOLO</span>
       <h1>{authMode==="login"?"Bora voltar.":"Criar seu acesso."}</h1>
       <p>{authMode==="login"?"Entre com seu acesso pessoal. Cada conta tem seus próprios dados.":"Crie sua conta pessoal. Suas metas, tarefas, agenda, diário e registros ficam separados dos demais usuários."}</p>
+      <button type="button" className="auth-google-button" onClick={() => void handleGoogleSignIn()} disabled={authBusy}>
+        <span className="auth-google-mark" aria-hidden="true">G</span>
+        {authBusy ? "Abrindo acesso seguro…" : "Continuar com Google"}
+      </button>
+      <div className="auth-divider"><span>ou use seu e-mail</span></div>
       <label>E-mail<input className="auth-input" type="email" autoComplete="email" value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} required placeholder="voce@exemplo.com"/></label>
       <label>Senha<input className="auth-input" type="password" autoComplete={authMode==="login"?"current-password":"new-password"} minLength={8} value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} required placeholder="Pelo menos 8 caracteres"/></label>
       {authError&&<div className="auth-error"><AlertCircle size={14}/>{authError}</div>}

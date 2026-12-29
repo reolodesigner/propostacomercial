@@ -2,14 +2,27 @@ import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEq
 import { createClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 
-export const GOOGLE_SCOPES = [
-  "openid",
-  "email",
-  "profile",
-  "https://www.googleapis.com/auth/gmail.readonly",
-  "https://www.googleapis.com/auth/calendar.events.readonly",
-  "https://www.googleapis.com/auth/spreadsheets",
-];
+export const GOOGLE_BASE_SCOPES = ["openid", "email", "profile"] as const;
+
+export const GOOGLE_SERVICE_SCOPES = {
+  gmail: "https://www.googleapis.com/auth/gmail.readonly",
+  calendar: "https://www.googleapis.com/auth/calendar.events.readonly",
+  // Current URL-based integration needs this broad scope. Restricting it to one
+  // file requires Google Picker and drive.file, which are not configured yet.
+  sheets: "https://www.googleapis.com/auth/spreadsheets",
+} as const;
+
+export type GoogleService = keyof typeof GOOGLE_SERVICE_SCOPES;
+export type GoogleServiceRequest = GoogleService | "all";
+
+export function googleScopesForService(service: GoogleServiceRequest) {
+  if (service === "all") {
+    return [...GOOGLE_BASE_SCOPES, ...Object.values(GOOGLE_SERVICE_SCOPES)];
+  }
+  return [...GOOGLE_BASE_SCOPES, GOOGLE_SERVICE_SCOPES[service]];
+}
+
+export const GOOGLE_SCOPES = googleScopesForService("all");
 
 export function googleConfigReady() {
   return Boolean(

@@ -4,8 +4,10 @@ import { FormEvent, useEffect, useState } from "react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { AlertCircle, CheckCircle2, Copy, ExternalLink, Mail, CalendarDays, Sheet, MessageCircle, Unplug, UserRound, ShieldCheck } from "lucide-react";
 
+type GoogleService = "gmail" | "calendar" | "sheets";
 type GoogleStatus = {
   connected: boolean;
+  scopes?: string[];
   setupReady?: boolean;
   email?: string;
   spreadsheetId?: string;
@@ -22,6 +24,12 @@ type GmailPreviewItem = { id: string; threadId: string; from: string; subject: s
 type GoogleDiagnostic = { account: string; allOk: boolean; checks: Array<{ name: string; ok: boolean; detail: string }>; testedAt: string };
 
 const CALLBACK_URL = "https://mente-do-reolo-app.vercel.app/api/integrations/google/callback";
+const SUPABASE_GOOGLE_CALLBACK_URL = "https://fkrhavjpuwitnttyimuy.supabase.co/auth/v1/callback";
+const GOOGLE_SERVICE_SCOPES: Record<GoogleService, string> = {
+  gmail: "https://www.googleapis.com/auth/gmail.readonly",
+  calendar: "https://www.googleapis.com/auth/calendar.events.readonly",
+  sheets: "https://www.googleapis.com/auth/spreadsheets",
+};
 
 export function IntegrationsPanel() {
   const [accountEmail, setAccountEmail] = useState("");
@@ -44,6 +52,11 @@ export function IntegrationsPanel() {
   const [diagnosticBusy, setDiagnosticBusy] = useState(false);
   const [sheetBusy, setSheetBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const hasServiceScope = (service: GoogleService) => Boolean(google.scopes?.includes(GOOGLE_SERVICE_SCOPES[service]));
+  const gmailAuthorized = hasServiceScope("gmail");
+  const calendarAuthorized = hasServiceScope("calendar");
+  const sheetsAuthorized = hasServiceScope("sheets");
+  const allServicesAuthorized = gmailAuthorized && calendarAuthorized && sheetsAuthorized;
 
   async function authHeaders() {
     if (!supabase) throw new Error("A central ainda não está conectada ao banco.");
@@ -92,13 +105,17 @@ export function IntegrationsPanel() {
     }
   }
 
-  async function connectGoogle() {
+  async function connectGoogle(service: GoogleService) {
     setGoogleError("");
     setGoogleMessage("");
     setGoogleBusy(true);
     try {
       const headers = await authHeaders();
-      const response = await fetch("/api/integrations/google/start", { method: "POST", headers });
+      const response = await fetch("/api/integrations/google/start", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ service }),
+      });
       const result = await response.json() as { url?: string; error?: string; needsSetup?: boolean };
       if (!response.ok || !result.url) {
         if (result.needsSetup) setSetupNeeded(true);
@@ -297,28 +314,34 @@ export function IntegrationsPanel() {
           <>
             <div className="integration-current"><span>Conta Google conectada</span><strong>{google.email}</strong></div>
             <div className="integration-services">
-              <span><Mail size={14} /> Gmail · leitura</span>
-              <span><CalendarDays size={14} /> Agenda · leitura</span>
-              <span><Sheet size={14} /> Planilhas · leitura</span>
+              <span className={gmailAuthorized ? "integration-service-status is-connected" : "integration-service-status"}><Mail size={14} /> Gmail <strong>{gmailAuthorized ? "Autorizado" : "Pendente"}</strong></span>
+              <span className={calendarAuthorized ? "integration-service-status is-connected" : "integration-service-status"}><CalendarDays size={14} /> Agenda <strong>{calendarAuthorized ? "Autorizado" : "Pendente"}</strong></span>
+              <span className={sheetsAuthorized ? "integration-service-status is-connected" : "integration-service-status"}><Sheet size={14} /> Planilhas <strong>{sheetsAuthorized ? "Autorizado" : "Pendente"}</strong></span>
             </div>
+            <div className="integration-permission-actions">
+              <button className="secondary integration-button" type="button" onClick={() => void connectGoogle("gmail")} disabled={googleBusy}><Mail size={14}/>{gmailAuthorized ? "Reautorizar Gmail" : "Autorizar Gmail"}</button>
+              <button className="secondary integration-button" type="button" onClick={() => void connectGoogle("calendar")} disabled={googleBusy}><CalendarDays size={14}/>{calendarAuthorized ? "Reautorizar Agenda" : "Autorizar Agenda"}</button>
+              <button className="secondary integration-button" type="button" onClick={() => void connectGoogle("sheets")} disabled={googleBusy}><Sheet size={14}/>{sheetsAuthorized ? "Reautorizar Planilhas" : "Autorizar Planilhas"}</button>
+            </div>
+            <p className="integration-scope-note">Cada serviço é autorizado separadamente. Atenção: a integração de Planilhas atual usa um escopo amplo de edição da conta; para restringi-lo ao arquivo escolhido, precisamos configurar o seletor Google Picker.</p>
             <div className="integration-sheet-edit-permission">
               <div><strong>Revisar fórmulas financeiras</strong><p>Para corrigir o painel PF e considerar todas as linhas de extrato, reconecte o Google uma vez e autorize edição da planilha. Nenhum lançamento será alterado.</p></div>
-              <button className="secondary integration-button" type="button" onClick={() => void connectGoogle()} disabled={googleBusy}><Sheet size={14}/>{googleBusy ? "Abrindo autorização…" : "Ativar edição da planilha"}</button>
+              <button className="secondary integration-button" type="button" onClick={() => void connectGoogle("sheets")} disabled={googleBusy}><Sheet size={14}/>{googleBusy ? "Abrindo autorização…" : "Reautorizar Planilhas"}</button>
             </div>
             <div className="integration-last-sync">
               <span><Sheet size={13}/> Planilha <strong>{formatSyncDate(google.lastSheetSyncAt)}</strong></span>
               <span><CalendarDays size={13}/> Agenda <strong>{formatSyncDate(google.lastCalendarSyncAt)}</strong></span>
             </div>
             <div className="integration-sync-actions">
-              <button className="secondary integration-button" type="button" onClick={() => void searchImportantMail()} disabled={gmailBusy}>
+              <button className="secondary integration-button" type="button" onClick={() => void searchImportantMail()} disabled={gmailBusy || !gmailAuthorized}>
                 <Mail size={14} /> {gmailBusy ? "Buscando e-mails…" : "Buscar e-mails importantes"}
               </button>
-              <button className="secondary integration-button" type="button" onClick={() => void syncCalendar()} disabled={googleBusy}>
+              <button className="secondary integration-button" type="button" onClick={() => void syncCalendar()} disabled={googleBusy || !calendarAuthorized}>
                 <CalendarDays size={14} /> {googleBusy ? "Sincronizando…" : "Sincronizar Agenda"}
               </button>
             </div>
-            <button className="primary integration-button diagnostics-button" type="button" onClick={() => void runGoogleDiagnostics()} disabled={diagnosticBusy}>
-              <ShieldCheck size={14} /> {diagnosticBusy ? "Testando Gmail, Agenda e Planilhas…" : "Testar as 3 conexões"}
+            <button className="primary integration-button diagnostics-button" type="button" onClick={() => void runGoogleDiagnostics()} disabled={diagnosticBusy || !allServicesAuthorized}>
+              <ShieldCheck size={14} /> {diagnosticBusy ? "Testando Gmail, Agenda e Planilhas…" : allServicesAuthorized ? "Testar as 3 conexões" : "Autorize os 3 serviços para testar"}
             </button>
             {diagnostic && (
               <div className="diagnostic-results">
@@ -387,25 +410,30 @@ export function IntegrationsPanel() {
           </>
         ) : (
           <>
-            <p className="integration-help">A primeira conexão pede autorização na própria tela do Google. Nenhuma senha é compartilhada com a central.</p>
-            <button className="primary integration-button" type="button" onClick={() => void connectGoogle()} disabled={googleBusy}>
-              {googleBusy ? "Preparando conexão…" : "Conectar meu Gmail pessoal"} <ExternalLink size={14} />
-            </button>
+            <p className="integration-help">Escolha o serviço que deseja conectar. O Google pedirá permissão somente para essa finalidade; nenhuma senha é compartilhada com a central.</p>
+            <div className="integration-permission-actions">
+              <button className="primary integration-button" type="button" onClick={() => void connectGoogle("gmail")} disabled={googleBusy}><Mail size={14}/>{googleBusy ? "Preparando…" : "Conectar Gmail"}</button>
+              <button className="secondary integration-button" type="button" onClick={() => void connectGoogle("calendar")} disabled={googleBusy}><CalendarDays size={14}/>{googleBusy ? "Preparando…" : "Conectar Agenda"}</button>
+              <button className="secondary integration-button" type="button" onClick={() => void connectGoogle("sheets")} disabled={googleBusy}><Sheet size={14}/>{googleBusy ? "Preparando…" : "Conectar Planilhas"}</button>
+            </div>
+            <p className="integration-scope-note">A conexão de Planilhas ainda solicita um escopo amplo de edição. Não conecte esse serviço até precisarmos dele; para limitar ao arquivo financeiro, falta configurar Google Picker.</p>
             {setupNeeded && (
               <div className="google-setup">
                 <h4>Falta liberar a conexão do Google uma única vez</h4>
-                <p>O fluxo já está preparado no app. Como esta é uma central pessoal, use o modo Personal do Google Auth Platform. Entre no Google Cloud com o Gmail pessoal que você quer conectar antes de criar o projeto.</p>
+                <p>Para compartilhar com a Melissa, o consentimento do Google precisa aceitar mais de uma conta. Configure o app como <strong>External / Externo</strong> e adicione seu Gmail e o dela como test users enquanto o app estiver em teste.</p>
                 <ol>
-                  <li>Abra o <a href="https://console.cloud.google.com/auth/overview/personal" target="_blank" rel="noreferrer">Google Auth Platform — Personal mode <ExternalLink size={12} /></a> com o Gmail pessoal que vai conectar.</li>
-                  <li>Crie um projeto Personal mode chamado <strong>Mente do Reolo</strong> e escolha o tipo <strong>Web application / Aplicativo da Web</strong>.</li>
-                  <li>Cadastre o endereço abaixo como <strong>Authorized redirect URI / URI de redirecionamento autorizado</strong>.</li>
-                  <li>Continue, aceite os termos e copie o <strong>Client ID</strong> e o <strong>Client secret</strong>. Personal mode é uma escolha permanente para esse projeto e só permite autorizações do Gmail que o criou.</li>
-                  <li>Depois, na Biblioteca de APIs, ative <strong>Gmail API</strong>, <strong>Google Calendar API</strong> e <strong>Google Sheets API</strong>, caso ainda não estejam ativadas.</li>
+                  <li>Abra o <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noreferrer">Google Auth Platform</a> e configure o público como <strong>External / Externo</strong>.</li>
+                  <li>Em <strong>Audience / Público</strong>, adicione seu e-mail Google e o da Melissa como <strong>test users</strong> enquanto o app estiver em teste.</li>
+                  <li>Crie um cliente OAuth do tipo <strong>Web application / Aplicativo da Web</strong> e cadastre os dois URIs de retorno: integração Google e login Supabase.</li>
+                  <li>Integração Google: <code>${CALLBACK_URL}</code></li>
+                  <li>Login Google: <code>${SUPABASE_GOOGLE_CALLBACK_URL}</code></li>
+                  <li>Copie o <strong>Client ID</strong> e o <strong>Client secret</strong>. Use esse mesmo cliente em Vercel (integrações Google) e no provedor Google do Supabase (login).</li>
+                  <li>Na Biblioteca de APIs, ative <strong>Gmail API</strong>, <strong>Google Calendar API</strong> e <strong>Google Sheets API</strong>, se forem usar esses serviços.</li>
                 </ol>
                 <div className="callback-copy"><code>{CALLBACK_URL}</code><button type="button" className="secondary" onClick={() => void copyCallback()} aria-label="Copiar endereço de retorno"><Copy size={14} /> {copied ? "Copiado" : "Copiar"}</button></div>
-                <p>Depois, em <a href="https://vercel.com/" target="_blank" rel="noreferrer">Vercel</a> → projeto <strong>mente-do-reolo-app</strong> → Settings → Environment Variables, crie <code>GOOGLE_OAUTH_CLIENT_ID</code> e <code>GOOGLE_OAUTH_CLIENT_SECRET</code> com os valores gerados pelo Google. Marque Production, Preview e Development e publique um novo deploy.</p>
+                <p>Se seu cliente atual foi criado no modo Personal, crie um cliente External e substitua <code>GOOGLE_OAUTH_CLIENT_ID</code> e <code>GOOGLE_OAUTH_CLIENT_SECRET</code> na Vercel (Production, Preview e Development). Em Supabase → Authentication → Sign In / Providers → Google, habilite o provedor com os mesmos valores. Em Authentication → URL Configuration, use <code>https://mente-do-reolo-app.vercel.app</code> como Site URL e permita esse domínio como redirect URL.</p>
                 <p className="integration-help"><ShieldCheck size={14} /> Não cole o segredo aqui no chat. Ele fica só nas configurações privadas da Vercel.</p>
-                <p className="integration-help">Este caminho é para uso pessoal. Se quiser dividir a central com outras contas Google no futuro, será necessário configurar um projeto separado em modo External. O Gmail pede autorização de leitura; a central não envia mensagens.</p>
+                <p className="integration-help">Enquanto o app estiver em teste, todas as contas precisam estar na lista de test users e os tokens de atualização dos serviços Google podem expirar após 7 dias. Para uso contínuo, será necessário concluir a publicação/verificação OAuth aplicável. O Gmail fica em leitura; a central não envia mensagens.</p>
               </div>
             )}
           </>

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authenticatedUser, bearerToken, createOAuthState, googleConfigReady, GOOGLE_SCOPES, oauthCookieOptions } from "@/lib/google-integration";
+import { authenticatedUser, bearerToken, createOAuthState, googleConfigReady, googleScopesForService, type GoogleServiceRequest, oauthCookieOptions } from "@/lib/google-integration";
 
 export async function POST(request: NextRequest) {
   if (!googleConfigReady()) {
@@ -8,6 +8,15 @@ export async function POST(request: NextRequest) {
       needsSetup: true,
     }, { status: 503 });
   }
+
+  const body = await request.json().catch(() => ({})) as { service?: string };
+  const requestedService = body.service || "gmail";
+  const allowedServices: GoogleServiceRequest[] = ["gmail", "calendar", "sheets", "all"];
+  if (!allowedServices.includes(requestedService as GoogleServiceRequest)) {
+    return NextResponse.json({ error: "Escolha Gmail, Agenda ou Planilhas para autorizar." }, { status: 400 });
+  }
+  const service = requestedService as GoogleServiceRequest;
+  const scopes = googleScopesForService(service);
 
   const accessToken = bearerToken(request);
   const result = await authenticatedUser(accessToken);
@@ -21,7 +30,7 @@ export async function POST(request: NextRequest) {
     authUrl.searchParams.set("client_id", process.env.GOOGLE_OAUTH_CLIENT_ID || "");
     authUrl.searchParams.set("redirect_uri", process.env.GOOGLE_OAUTH_REDIRECT_URI || "");
     authUrl.searchParams.set("response_type", "code");
-    authUrl.searchParams.set("scope", GOOGLE_SCOPES.join(" "));
+    authUrl.searchParams.set("scope", scopes.join(" "));
     authUrl.searchParams.set("access_type", "offline");
     authUrl.searchParams.set("prompt", "select_account consent");
     authUrl.searchParams.set("include_granted_scopes", "true");
