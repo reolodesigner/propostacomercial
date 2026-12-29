@@ -6288,3 +6288,92 @@ html[data-theme="dark"] .agenda-screen .agenda-selected-empty .secondary:hover {
     margin-left: 34px;
   }
 }
+
+
+/* Goals: more practical tracking controls for real-life goal planning. */
+.goals-stat-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.goals-stat {
+  min-width: 0;
+}
+.goals-stat > span,
+.goals-stat > small {
+  overflow-wrap: anywhere;
+}
+.goals-stat.is-overdue {
+  border-color: var(--danger-border, var(--line)) !important;
+}
+.goals-stat.is-overdue > span,
+.goals-stat.is-overdue > small {
+  color: var(--danger-ink, var(--muted)) !important;
+}
+.goals-stat.is-overdue > strong {
+  color: var(--danger, var(--accent)) !important;
+}
+.goals-progress-control {
+  display: grid;
+  gap: 9px;
+  padding: 13px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface-2);
+}
+.goals-progress-control-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.goals-progress-control-head label {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+}
+.goals-progress-control-head strong {
+  color: var(--accent);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.goals-progress-control input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  margin: 2px 0;
+  padding: 0;
+  accent-color: var(--accent);
+  background: transparent !important;
+  cursor: pointer;
+}
+.goals-progress-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.goals-progress-control .goals-form-hint {
+  margin-top: 0;
+  line-height: 1.5;
+}
+.goal-item-menu {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+}
+.goal-item-menu svg {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 760px) {
+  .goals-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 480px) {
+  .goals-stat-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

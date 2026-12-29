@@ -1458,7 +1458,7 @@ export default function Page() {
       period: draft.period,
       next_action: draft.next_action?.trim() || null,
       target_date: draft.target_date || null,
-      progress: 0,
+      progress: Math.max(0, Math.min(100, Math.round(draft.progress ?? 0))),
       active: true,
     };
     if (demoMode) {

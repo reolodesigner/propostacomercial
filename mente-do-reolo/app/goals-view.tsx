@@ -2,9 +2,9 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import {
-  ArrowRight, BookOpen, BriefcaseBusiness, CalendarDays, Check, ChevronDown,
+  ArrowRight, BookOpen, BriefcaseBusiness, CalendarDays, Check,
   CircleCheck, Clock3, Compass, Heart, Lightbulb, Plus,
-  RefreshCw, Save, Sparkles, Target, TrendingUp, Trophy, Wallet, X,
+  Pencil, RefreshCw, Save, Sparkles, Target, TrendingUp, Trophy, Wallet, X,
 } from "lucide-react";
 
 export type GoalPeriod = "weekly" | "monthly" | "semiannual" | "annual";
@@ -26,6 +26,7 @@ export type GoalDraft = {
   period: GoalPeriod;
   next_action: string | null;
   target_date: string | null;
+  progress?: number;
 };
 
 export type GoalUpdate = Partial<GoalDraft & { progress: number }>;
@@ -128,6 +129,7 @@ const initialDraft = (period: GoalPeriod): GoalDraft => ({
   period,
   next_action: "",
   target_date: defaultTarget(period),
+  progress: 0,
 });
 
 export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsViewProps) {
@@ -152,6 +154,10 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
     const days = daysUntil(goal.target_date);
     return days !== null && days >= 0 && days <= 7 && goal.progress < 100;
   }).length;
+  const overdue = periodGoals.filter((goal) => {
+    const days = daysUntil(goal.target_date);
+    return days !== null && days < 0 && goal.progress < 100;
+  }).length;
   const currentPeriod = PERIODS.find((item) => item.id === period)!;
   const barAreas = ["Trabalho", "Saúde", "Estudos", "Finanças", "Ministério", "Criatividade", "Relacionamentos", "Pessoal"];
   const areaStats = AREAS.map((area) => {
@@ -175,6 +181,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
       period: goal.period ?? "monthly",
       next_action: goal.next_action ?? "",
       target_date: goal.target_date ?? "",
+      progress: Math.max(0, Math.min(100, Math.round(goal.progress ?? 0))),
     });
     setError("");
     setNotice("");
@@ -192,6 +199,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
         period: draft.period,
         next_action: draft.next_action?.trim() || null,
         target_date: draft.target_date || null,
+        progress: Math.max(0, Math.min(100, Math.round(draft.progress ?? 0))),
       };
       if (!value.title) throw new Error("Dê um nome para sua meta.");
       if (editing) {
@@ -236,6 +244,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
         period: goal.period ?? "monthly",
         next_action: goal.next_action ?? null,
         target_date: datePlusPeriod(goal.target_date && (daysUntil(goal.target_date) ?? -1) >= 0 ? goal.target_date : TODAY(), goal.period ?? "monthly"),
+        progress: 0,
       });
       setNotice("Meta duplicada para o próximo ciclo, começando do zero. ✅");
     } catch (caught) {
@@ -299,6 +308,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
           <div className="goals-stat-grid">
             <div className="goals-stat"><span>Metas no período</span><strong>{periodGoals.length}</strong><small>organizadas para você</small></div>
             <div className="goals-stat"><span>Em andamento</span><strong>{periodGoals.filter((goal) => goal.progress > 0 && goal.progress < 100).length}</strong><small>cada avanço conta</small></div>
+            <div className={"goals-stat" + (overdue > 0 ? " is-overdue" : "")}><span>Prazo vencido</span><strong>{overdue}</strong><small>{overdue > 0 ? "revisar ou ajustar" : "tudo em dia"}</small></div>
           </div>
           <div className="goals-micro-chart" aria-label="Progresso de cada período">
             {PERIODS.map((item) => {
@@ -369,7 +379,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
             const status = goal.progress >= 100 ? "Concluída" : goal.progress <= 0 ? "Começando" : "Em andamento";
             return (
               <article key={goal.id} className={"goal-item-card" + (goal.progress >= 100 ? " is-complete" : "")}>
-                <div className="goal-item-top"><div className={"goal-item-icon " + visual.color}><Icon size={18}/></div><div className="goal-item-tags"><span className={"goal-item-status " + (goal.progress >= 100 ? "complete" : "")}>{goal.progress >= 100 && <Check size={10}/>}{status}</span><span className="goal-item-period">{periodName(goal.period)}</span></div><button className="goal-item-menu" onClick={() => openEdit(goal)} aria-label={"Editar " + goal.title} title="Editar meta"><ChevronDown size={15}/></button></div>
+                <div className="goal-item-top"><div className={"goal-item-icon " + visual.color}><Icon size={18}/></div><div className="goal-item-tags"><span className={"goal-item-status " + (goal.progress >= 100 ? "complete" : "")}>{goal.progress >= 100 && <Check size={10}/>}{status}</span><span className="goal-item-period">{periodName(goal.period)}</span></div><button className="goal-item-menu" onClick={() => openEdit(goal)} aria-label={"Editar " + goal.title} title="Editar meta e progresso"><Pencil size={14}/></button></div>
                 <h3>{goal.title}</h3>
                 <div className="goal-item-meta"><span>{goal.area}</span><i/> <span>{goal.target_date ? "Até " + formatDate(goal.target_date) : "Sem prazo definido"}</span></div>
                 {goal.next_action && <div className="goal-next-action"><span>PRÓXIMO PASSO</span><p>{goal.next_action}</p></div>}
@@ -407,6 +417,12 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate }: GoalsV
             <label className="goals-form-field">Período<select value={draft.period} onChange={(event) => setDraft((value) => ({ ...value, period: event.target.value as GoalPeriod, target_date: defaultTarget(event.target.value as GoalPeriod) }))}>{PERIODS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
           </div>
           <label className="goals-form-field">Prazo final<input type="date" value={draft.target_date ?? ""} onChange={(event) => setDraft((value) => ({ ...value, target_date: event.target.value }))}/><small className="goals-form-hint">Sugestão automática conforme o período escolhido; você pode alterar.</small></label>
+          <div className="goals-progress-control">
+            <div className="goals-progress-control-head"><label htmlFor="goal-current-progress">Progresso atual</label><strong>{Math.round(draft.progress ?? 0)}%</strong></div>
+            <input id="goal-current-progress" type="range" min="0" max="100" step="5" value={draft.progress ?? 0} onChange={(event) => setDraft((value) => ({ ...value, progress: Number(event.target.value) }))} aria-label="Progresso atual da meta"/>
+            <div className="goals-progress-scale"><span>Começando</span><span>Concluída</span></div>
+            <small className="goals-form-hint">Registre o avanço real. Se ainda não começou, deixe em 0%.</small>
+          </div>
           <label className="goals-form-field">Próxima ação <span className="goals-optional">(opcional)</span><textarea value={draft.next_action ?? ""} onChange={(event) => setDraft((value) => ({ ...value, next_action: event.target.value }))} placeholder="Ex.: separar referências e mandar a proposta até sexta" rows={3} maxLength={240}/></label>
           {error && <div className="goals-form-error">{error}</div>}
           <div className="modal-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setShowForm(false)}>Cancelar</button><button type="submit" className="primary" disabled={busy || !draft.title.trim()}><Save size={13}/>{busy ? "Salvando…" : editing ? "Salvar alterações" : "Criar meta"}</button></div>
