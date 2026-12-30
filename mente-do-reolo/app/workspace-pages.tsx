@@ -571,7 +571,7 @@ export function WorkspacePages(props: Props) {
       event.preventDefault();
       if (!selectedProject || !projectTaskDraft.title.trim()) return;
       const dueAt = projectTaskDraft.due_date
-        ? new Date(projectTaskDraft.due_date + "T12:00:00-03:00").toISOString()
+        ? new Date(projectTaskDraft.due_date + "T00:00:00-03:00").toISOString()
         : null;
       await safely(async () => {
         await onCreateTask({
