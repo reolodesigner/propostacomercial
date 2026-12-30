@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import {
-  CalendarDays, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, Download, FileText, Inbox,
+  CalendarDays, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, Download, FileText, Inbox, RefreshCw,
   ListChecks, ListTodo, Paperclip, Pencil, Plus, Search, Sparkles, Target, Trash2, Upload, X,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
