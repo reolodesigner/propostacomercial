@@ -7741,3 +7741,153 @@ html[data-theme="dark"] .sidebar-capture-icon {
   background: #3d2823 !important;
   color: #ff937b !important;
 }
+
+
+/* Career: nested project / client / workstream / deliverable hierarchy. */
+.workspace-project-hierarchy { min-width: 0; }
+.workspace-project-root-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+  min-width: 0;
+}
+.workspace-project-root-grid > .workspace-project-cluster.depth-0 { grid-column: 1 / -1; }
+.workspace-project-cluster {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 3px 12px rgba(18, 23, 29, .025);
+}
+.workspace-project-cluster.depth-1 {
+  padding: 12px;
+  background: var(--surface-2);
+  box-shadow: none;
+}
+.workspace-project-cluster.depth-2,
+.workspace-project-cluster.depth-3 {
+  padding: 10px;
+  background: var(--card);
+  box-shadow: none;
+}
+.workspace-project-cluster-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+}
+.workspace-project-cluster-main { min-width: 0; }
+.workspace-project-cluster-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.workspace-project-cluster-title h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.workspace-project-client {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.workspace-project-notes {
+  margin: 7px 0 0 !important;
+  color: var(--muted) !important;
+  font-size: 10px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  overflow-wrap: anywhere;
+}
+.workspace-project-cluster .workspace-project-notes {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.workspace-project-status.partial {
+  border-color: #edcf9b !important;
+  background: #fff6e7 !important;
+  color: #8f5d17 !important;
+}
+.workspace-project-status.planning {
+  border-color: #cbd7ec !important;
+  background: #eff4ff !important;
+  color: #49679b !important;
+}
+.workspace-project-status-control {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+}
+.workspace-project-status-control select {
+  width: min(100%, 210px);
+  min-width: 0;
+  min-height: 31px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 10px;
+}
+.workspace-project-children {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
+  margin-top: 13px;
+  padding-left: 13px;
+  border-left: 2px solid var(--line);
+}
+.workspace-project-children > .workspace-project-cluster {
+  align-self: start;
+}
+.workspace-project-children > .workspace-project-card {
+  height: 100%;
+  min-width: 0;
+  padding: 12px;
+}
+.workspace-project-card .workspace-project-notes {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.workspace-project-card h3 { overflow-wrap: anywhere; }
+.workspace-project-card .workspace-project-bottom label { min-width: 0; }
+.workspace-project-card .workspace-project-bottom select {
+  max-width: 165px;
+  min-width: 0;
+}
+.workspace-project-card .workspace-project-task-progress { margin-top: 11px; }
+.workspace-card .workspace-filter-pills.compact { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 900px) {
+  .workspace-project-root-grid { grid-template-columns: minmax(0, 1fr); }
+  .workspace-project-root-grid > .workspace-project-cluster.depth-0 { grid-column: auto; }
+}
+@media (max-width: 560px) {
+  .workspace-project-cluster { padding: 11px; }
+  .workspace-project-children { grid-template-columns: minmax(0, 1fr); margin-top: 10px; padding-left: 9px; }
+  .workspace-project-status-control { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .workspace-project-status-control select { width: 100%; }
+  .workspace-project-cluster-title h3 { font-size: 12px; }
+  .workspace-card .workspace-filter-pills.compact { justify-content: flex-start; }
+}
