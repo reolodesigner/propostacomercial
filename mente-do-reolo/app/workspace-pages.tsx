@@ -64,6 +64,7 @@ type Props = {
   onSaveCheckin: (values: { mood: number; stress: number; notes: string }) => void | Promise<void>;
   onUpdateStudy: (id: Id, updates: Partial<Pick<Study, "progress" | "status" | "notes">>) => void | Promise<void>;
   onUpdateProject: (id: Id, updates: Partial<Pick<Project, "status" | "due_date" | "notes">>) => void | Promise<void>;
+  onCreateProject: (draft: { title: string; parent_project_id: string; client?: string | null; status: string; due_date?: string | null; notes?: string | null }) => void | Promise<void>;
   onCreateWorkout: (entry: { activity: string; workout_date: string; duration_minutes: number; intensity: Workout["intensity"]; notes: string | null }) => void | Promise<void>;
   onDeleteWorkout: (id: Id) => void | Promise<void>;
   onCreateNutrition: (entry: { log_date: string; entry_type: "meal" | "water"; meal_type: string; description: string; water_ml: number }) => void | Promise<void>;
@@ -160,13 +161,17 @@ export function WorkspacePages(props: Props) {
     sheetConnected = false, onRepairSheet, onOpenIntegrations,
     integrations, settingsContent, accountEmail, onSignOut,
     onAddCapture, onCreateTask, onUpdateTask, onToggleTask, onToggleHabit, onSaveCheckin, onUpdateStudy, onUpdateProject,
-    onCreateWorkout, onDeleteWorkout, onCreateNutrition, onCreateMedia, onUpdateMedia, onDeleteMedia,
+    onCreateProject, onCreateWorkout, onDeleteWorkout, onCreateNutrition, onCreateMedia, onUpdateMedia, onDeleteMedia,
   } = props;
   const [financeView, setFinanceView] = useState<"Tudo" | "Entradas" | "Saídas">("Tudo");
   const [journalSearch, setJournalSearch] = useState("");
   const [studyFilter, setStudyFilter] = useState("Todos");
   const [projectFilter, setProjectFilter] = useState("Todos");
   const [projectNavigation, setProjectNavigation] = useState<Id[]>([]);
+  const [showSubprojectForm, setShowSubprojectForm] = useState(false);
+  const [showProjectTaskForm, setShowProjectTaskForm] = useState(false);
+  const [subprojectDraft, setSubprojectDraft] = useState({ title: "", client: "", status: "Em andamento", due_date: "", notes: "" });
+  const [projectTaskDraft, setProjectTaskDraft] = useState({ title: "", due_date: "", tag: "Média" as Task["tag"] });
   const [healthMood, setHealthMood] = useState(mood);
   const [healthStress, setHealthStress] = useState(stress);
   const [healthNotes, setHealthNotes] = useState(checkinNotes);
@@ -545,6 +550,45 @@ export function WorkspacePages(props: Props) {
     const selectedTasksDone = selectedTasks.filter((task) => task.done).length;
     const selectedTasksProgress = selectedTasks.length ? Math.round(selectedTasksDone / selectedTasks.length * 100) : 0;
 
+    const submitSubproject = async (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      if (!selectedProject || !subprojectDraft.title.trim()) return;
+      await safely(async () => {
+        await onCreateProject({
+          title: subprojectDraft.title.trim(),
+          parent_project_id: String(selectedProject.id),
+          client: subprojectDraft.client.trim() || selectedProject.client || null,
+          status: subprojectDraft.status,
+          due_date: subprojectDraft.due_date || null,
+          notes: subprojectDraft.notes.trim() || null,
+        });
+        setShowSubprojectForm(false);
+        setSubprojectDraft({ title: "", client: "", status: "Em andamento", due_date: "", notes: "" });
+      }, "Subprojeto criado e vinculado ao projeto.");
+    };
+
+    const submitProjectTask = async (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      if (!selectedProject || !projectTaskDraft.title.trim()) return;
+      const dueAt = projectTaskDraft.due_date
+        ? new Date(projectTaskDraft.due_date + "T12:00:00-03:00").toISOString()
+        : null;
+      await safely(async () => {
+        await onCreateTask({
+          title: projectTaskDraft.title.trim(),
+          category: "Trabalho",
+          tag: projectTaskDraft.tag,
+          due_at: dueAt,
+          project_id: String(selectedProject.id),
+          description: "",
+          status: "A fazer",
+          steps: [],
+        });
+        setShowProjectTaskForm(false);
+        setProjectTaskDraft({ title: "", due_date: "", tag: "Média" });
+      }, "Tarefa criada e vinculada ao projeto.");
+    };
+
     const renderProjectCard = (project: Project, isRoot = false) => {
       const children = projectChildren(project.id).filter((child) => projectVisible(child));
       const projectTasks = tasks.filter((task) => String(task.project_id || "") === String(project.id));
@@ -556,7 +600,7 @@ export function WorkspacePages(props: Props) {
           type="button"
           className={`workspace-project-overview-card ${isRoot ? "is-root" : "is-subproject"}`}
           key={project.id}
-          onClick={() => setProjectNavigation((current) => isRoot ? [project.id] : [...current, project.id])}
+          onClick={() => { setProjectNavigation((current) => isRoot ? [project.id] : [...current, project.id]); setShowSubprojectForm(false); setShowProjectTaskForm(false); }}
           aria-label={`Abrir projeto ${project.title}`}
         >
           <span className="workspace-project-overview-top">
@@ -633,29 +677,107 @@ export function WorkspacePages(props: Props) {
             </aside>
           </div>
 
-          {selectedTasks.length > 0 && (
-            <section className="workspace-project-detail-section">
-              <div className="workspace-project-detail-section-head">
-                <div><span className="eyebrow">ACOMPANHAMENTO</span><h2>Tarefas do projeto</h2></div>
+          <section className="workspace-project-detail-section">
+            <div className="workspace-project-detail-section-head">
+              <div><span className="eyebrow">ACOMPANHAMENTO</span><h2>Tarefas deste projeto</h2></div>
+              <div className="workspace-project-section-actions">
                 <span>{selectedTasksDone} de {selectedTasks.length} concluídas</span>
+                <button type="button" className="workspace-project-inline-action" onClick={() => { setShowProjectTaskForm((current) => !current); setShowSubprojectForm(false); }}>
+                  <Plus size={14}/>{showProjectTaskForm ? "Cancelar" : "Nova tarefa"}
+                </button>
               </div>
+            </div>
+            {showProjectTaskForm && (
+              <form className="workspace-project-create-form workspace-project-task-form" onSubmit={submitProjectTask}>
+                <div className="workspace-project-form-intro">
+                  <strong>Adicionar tarefa a {selectedProject.title}</strong>
+                  <p>A tarefa será vinculada a este projeto e também aparecerá na página Tarefas.</p>
+                </div>
+                <label className="workspace-project-form-field workspace-project-form-field-wide">
+                  <span>O que precisa ser feito?</span>
+                  <input autoFocus maxLength={160} required value={projectTaskDraft.title} onChange={(event) => setProjectTaskDraft((current) => ({ ...current, title: event.target.value }))} placeholder="Ex.: finalizar a apresentação do brandbook"/>
+                </label>
+                <label className="workspace-project-form-field">
+                  <span>Prazo (opcional)</span>
+                  <input type="date" value={projectTaskDraft.due_date} onChange={(event) => setProjectTaskDraft((current) => ({ ...current, due_date: event.target.value }))}/>
+                </label>
+                <label className="workspace-project-form-field">
+                  <span>Prioridade</span>
+                  <select value={projectTaskDraft.tag} onChange={(event) => setProjectTaskDraft((current) => ({ ...current, tag: event.target.value as Task["tag"] }))}>
+                    <option>Baixa</option><option>Média</option><option>Alta</option>
+                  </select>
+                </label>
+                <div className="workspace-project-form-actions">
+                  <button type="button" className="secondary" onClick={() => setShowProjectTaskForm(false)}>Cancelar</button>
+                  <button type="submit" className="primary"><Plus size={14}/>Criar tarefa</button>
+                </div>
+              </form>
+            )}
+            {selectedTasks.length > 0 ? (
               <div className="workspace-project-detail-task-list">
                 {selectedTasks.map((task) => (
                   <div className={`workspace-project-detail-task ${task.done ? "is-done" : ""}`} key={task.id}>
-                    <span className="workspace-project-detail-task-check">{task.done ? <Check size={14}/> : null}</span>
-                    <span>{task.title}</span>
-                    <span className="workspace-project-detail-task-status">{task.done ? "Concluída" : task.status || "Pendente"}</span>
+                    <button type="button" className="workspace-project-detail-task-check" onClick={() => void safely(() => onToggleTask(task), task.done ? "Tarefa reaberta." : "Tarefa concluída.")} aria-label={task.done ? "Reabrir tarefa " + task.title : "Concluir tarefa " + task.title}>
+                      {task.done ? <Check size={14}/> : null}
+                    </button>
+                    <span className="workspace-project-detail-task-title">{task.title}</span>
+                    <span className="workspace-project-detail-task-status">{task.done ? "Concluída" : task.status || "A fazer"}</span>
                   </div>
                 ))}
               </div>
-            </section>
-          )}
+            ) : (
+              <div className="workspace-project-detail-empty workspace-project-task-empty">
+                <span className="workspace-project-detail-empty-icon"><Check size={19}/></span>
+                <h3>Nenhuma tarefa vinculada ainda</h3>
+                <p>Crie tarefas aqui para que elas já nasçam associadas a este projeto ou subprojeto.</p>
+              </div>
+            )}
+          </section>
 
           <section className="workspace-project-detail-section">
             <div className="workspace-project-detail-section-head">
               <div><span className="eyebrow">ESTRUTURA DO PROJETO</span><h2>Subprojetos</h2></div>
-              <span>{selectedChildren.length} {selectedChildren.length === 1 ? "item" : "itens"}</span>
+              <div className="workspace-project-section-actions">
+                <span>{selectedChildren.length} {selectedChildren.length === 1 ? "item" : "itens"}</span>
+                <button type="button" className="workspace-project-inline-action" onClick={() => { setShowSubprojectForm((current) => !current); setShowProjectTaskForm(false); }}>
+                  <Plus size={14}/>{showSubprojectForm ? "Cancelar" : "Novo subprojeto"}
+                </button>
+              </div>
             </div>
+            {showSubprojectForm && (
+              <form className="workspace-project-create-form" onSubmit={submitSubproject}>
+                <div className="workspace-project-form-intro">
+                  <strong>Novo subprojeto em {selectedProject.title}</strong>
+                  <p>Ele ficará organizado dentro deste projeto e poderá ter seus próprios subprojetos e tarefas.</p>
+                </div>
+                <label className="workspace-project-form-field workspace-project-form-field-wide">
+                  <span>Nome do subprojeto</span>
+                  <input autoFocus maxLength={120} required value={subprojectDraft.title} onChange={(event) => setSubprojectDraft((current) => ({ ...current, title: event.target.value }))} placeholder="Ex.: Identidade visual, Brandbook, Lançamento..."/>
+                </label>
+                <label className="workspace-project-form-field">
+                  <span>Cliente (opcional)</span>
+                  <input maxLength={120} value={subprojectDraft.client} onChange={(event) => setSubprojectDraft((current) => ({ ...current, client: event.target.value }))} placeholder={selectedProject.client || "Cliente ou frente"}/>
+                </label>
+                <label className="workspace-project-form-field">
+                  <span>Status inicial</span>
+                  <select value={subprojectDraft.status} onChange={(event) => setSubprojectDraft((current) => ({ ...current, status: event.target.value }))}>
+                    {projectStatuses.map((status) => <option key={status}>{status}</option>)}
+                  </select>
+                </label>
+                <label className="workspace-project-form-field">
+                  <span>Prazo (opcional)</span>
+                  <input type="date" value={subprojectDraft.due_date} onChange={(event) => setSubprojectDraft((current) => ({ ...current, due_date: event.target.value }))}/>
+                </label>
+                <label className="workspace-project-form-field workspace-project-form-field-wide">
+                  <span>Notas (opcional)</span>
+                  <textarea rows={3} value={subprojectDraft.notes} onChange={(event) => setSubprojectDraft((current) => ({ ...current, notes: event.target.value }))} placeholder="Contexto, entregáveis ou próxima etapa..."/>
+                </label>
+                <div className="workspace-project-form-actions">
+                  <button type="button" className="secondary" onClick={() => setShowSubprojectForm(false)}>Cancelar</button>
+                  <button type="submit" className="primary"><Plus size={14}/>Criar subprojeto</button>
+                </div>
+              </form>
+            )}
             {selectedChildren.length > 0 ? (
               <div className="workspace-project-detail-grid">
                 {selectedChildren.map((child) => renderProjectCard(child))}
