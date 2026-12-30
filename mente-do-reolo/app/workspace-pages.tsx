@@ -17,7 +17,7 @@ type Habit = { id: Id; title: string; done: boolean; icon: string };
 type Finance = { id: Id; title: string; kind: "entrada" | "saida"; category: string; amount: number | string; occurred_on: string; notes?: string | null };
 type Journal = { id: Id; title: string; body: string; mood?: string | null; entry_date: string; kind?: string };
 type Study = { id: Id; title: string; kind: string; status: string; progress: number; notes?: string | null };
-type Project = { id: Id; title: string; client?: string | null; status: string; due_date?: string | null; notes?: string | null };
+type Project = { id: Id; title: string; client?: string | null; status: string; due_date?: string | null; notes?: string | null; parent_project_id?: string | null };
 type Workout = { id: Id; workout_date: string; activity: string; duration_minutes: number; intensity: "Leve" | "Moderada" | "Intensa"; notes?: string | null; created_at?: string };
 type NutritionLog = { id: Id; log_date: string; entry_type: "meal" | "water"; meal_type: string; description: string; water_ml: number; created_at: string };
 type MediaItem = { id: Id; title: string; media_type: string; status: string; notes?: string | null; rating?: number | null; created_at: string };
@@ -291,9 +291,17 @@ export function WorkspacePages(props: Props) {
   const todayMoods = MOODS.find((item) => item.value === mood) ?? MOODS[2];
   const studyActive = studies.filter((item) => !/conclu/i.test(item.status) && item.progress < 100);
   const studyDone = studies.filter((item) => /conclu/i.test(item.status) || item.progress >= 100).length;
-  const projectStatuses = ["Em andamento", "Em espera", "Concluído"];
+  const projectStatuses = ["Em andamento", "Em espera", "Aguardando cliente", "Planejamento", "Parcialmente concluído", "Concluído", "Pausado", "A confirmar"];
   const activeProjects = projects.filter((item) => !/conclu/i.test(item.status));
-  const filteredProjects = projects.filter((item) => projectFilter === "Todos" || (projectFilter === "Ativos" ? !/conclu/i.test(item.status) : item.status === projectFilter));
+  const matchesProjectFilter = (item: Project) =>
+    projectFilter === "Todos" ||
+    (projectFilter === "Ativos" ? !/conclu/i.test(item.status) : item.status === projectFilter);
+  const projectChildren = (projectId: Id) =>
+    projects.filter((item) => String(item.parent_project_id || "") === String(projectId));
+  const projectVisible = (item: Project): boolean =>
+    matchesProjectFilter(item) || projectChildren(item.id).some((child) => projectVisible(child));
+  const filteredProjects = projects.filter((item) => projectVisible(item));
+  const rootProjects = projects.filter((item) => !item.parent_project_id && projectVisible(item));
   const filteredStudies = studies.filter((item) => studyFilter === "Todos" || (studyFilter === "Em andamento" ? item.progress > 0 && item.progress < 100 && !/conclu/i.test(item.status) : studyFilter === "Para começar" ? item.progress === 0 && !/conclu/i.test(item.status) : /conclu/i.test(item.status) || item.progress >= 100));
   const filteredJournal = journal.filter((entry) => (entry.title + " " + entry.body + " " + (entry.mood ?? "")).toLocaleLowerCase("pt-BR").includes(journalSearch.toLocaleLowerCase("pt-BR")));
   const filteredMedia = mediaItems.filter((item) => mediaFilter === "Todos" || item.status === mediaFilter);
@@ -501,10 +509,94 @@ export function WorkspacePages(props: Props) {
   }
 
   if (active === "Carreira") {
+    const statusTone = (status: string) =>
+      /conclu/i.test(status) ? "done"
+      : /parcial/i.test(status) ? "partial"
+      : /espera|aguard|confirm|pausad/i.test(status) ? "waiting"
+      : /planej/i.test(status) ? "planning"
+      : "active";
+
+    const renderProjectNode = (project: Project, depth = 0): ReactNode => {
+      const children = projectChildren(project.id).filter((child) => projectVisible(child));
+      const projectTasks = tasks.filter((task) => String(task.project_id || "") === String(project.id));
+      const completedTasks = projectTasks.filter((task) => task.done).length;
+      const projectProgress = projectTasks.length ? Math.round(completedTasks / projectTasks.length * 100) : 0;
+      const tone = statusTone(project.status);
+
+      if (children.length > 0) {
+        return (
+          <section className={`workspace-project-cluster depth-${Math.min(depth, 3)}`} key={project.id}>
+            <div className="workspace-project-cluster-head">
+              <span className="workspace-project-icon"><BriefcaseBusiness size={17}/></span>
+              <div className="workspace-project-cluster-main">
+                <div className="workspace-project-cluster-title">
+                  <h3>{project.title}</h3>
+                  <span className={`workspace-project-status ${tone}`}>{project.status}</span>
+                </div>
+                {project.client && <p className="workspace-project-client">{project.client}</p>}
+                {project.notes && <p className="workspace-project-notes">{project.notes}</p>}
+                {projectTasks.length > 0 && (
+                  <div className="workspace-project-task-progress">
+                    <div><span>{completedTasks}/{projectTasks.length} tarefas concluídas</span><strong>{projectProgress}%</strong></div>
+                    <span className="workspace-project-task-track"><i style={{ width: projectProgress + "%" }}/></span>
+                  </div>
+                )}
+              </div>
+              <label className="workspace-project-status-control">Status
+                <select value={project.status} onChange={(event) => void safely(() => onUpdateProject(project.id, { status: event.target.value }), "Status do projeto atualizado.")}>
+                  {projectStatuses.map((status) => <option key={status}>{status}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="workspace-project-children">
+              {children.map((child) => renderProjectNode(child, depth + 1))}
+            </div>
+          </section>
+        );
+      }
+
+      return (
+        <article className="workspace-project-card" key={project.id}>
+          <div className="workspace-project-top">
+            <span className="workspace-project-icon"><BriefcaseBusiness size={17}/></span>
+            <span className={`workspace-project-status ${tone}`}>{project.status}</span>
+          </div>
+          <h3>{project.title}</h3>
+          <p>{project.client || "Projeto pessoal"}</p>
+          {project.notes && <p className="workspace-project-notes">{project.notes}</p>}
+          <div className="workspace-project-task-progress">
+            <div><span>{projectTasks.length ? `${completedTasks}/${projectTasks.length} tarefas concluídas` : "Sem tarefas vinculadas"}</span>{projectTasks.length > 0 && <strong>{projectProgress}%</strong>}</div>
+            {projectTasks.length > 0 && <span className="workspace-project-task-track"><i style={{ width: projectProgress + "%" }}/></span>}
+          </div>
+          <div className="workspace-project-bottom">
+            {project.due_date ? <span><CalendarDays size={12}/>{fmtDate(project.due_date)}</span> : <span><Clock3 size={12}/>Sem prazo</span>}
+            <label>Status<select value={project.status} onChange={(event) => void safely(() => onUpdateProject(project.id, { status: event.target.value }), "Status do projeto atualizado.")}>
+              {projectStatuses.map((status) => <option key={status}>{status}</option>)}
+            </select></label>
+          </div>
+        </article>
+      );
+    };
+
     return <section className="workspace-screen">
-      {topHeader("Visão prática dos trabalhos em andamento, entregas e projetos que pedem atenção.", primaryAdd("Projeto: ", "Novo projeto"))}
-      <div className="workspace-stat-grid four"><MiniStat label="Projetos ativos" value={String(activeProjects.length)} detail="Não marcados como concluídos" tone="coral" icon={<BriefcaseBusiness size={16}/>} /><MiniStat label="Em andamento" value={String(projects.filter((item)=>/andamento/i.test(item.status)).length)} detail="Trabalho em execução" tone="lavender" icon={<Activity size={16}/>} /><MiniStat label="Em espera" value={String(projects.filter((item)=>/espera|aguard/i.test(item.status)).length)} detail="Dependem de retorno ou decisão" tone="gold" icon={<Clock3 size={16}/>} /><MiniStat label="Concluídos" value={String(projects.filter((item)=>/conclu/i.test(item.status)).length)} detail="Projetos encerrados" tone="mint" icon={<Check size={16}/>} /></div>
-      <article className="workspace-card"><SectionHead eyebrow="PIPELINE DE TRABALHO" title="Seus projetos" description="Troque o status conforme o trabalho se move, sem precisar abrir cada item." action={<div className="workspace-filter-pills compact">{["Todos","Ativos","Em andamento","Em espera","Concluído"].map((item)=> <button key={item} className={projectFilter===item?"active":""} onClick={()=>setProjectFilter(item)}>{item}</button>)}</div>}/>{filteredProjects.length ? <div className="workspace-project-grid">{filteredProjects.map((project)=> { const projectTasks = tasks.filter((task) => String(task.project_id || "") === String(project.id)); const completedTasks = projectTasks.filter((task) => task.done).length; const projectProgress = projectTasks.length ? Math.round(completedTasks / projectTasks.length * 100) : 0; return <article className="workspace-project-card" key={project.id}><div className="workspace-project-top"><span className="workspace-project-icon"><BriefcaseBusiness size={17}/></span><span className={"workspace-project-status "+(/conclu/i.test(project.status)?"done":/espera|aguard/i.test(project.status)?"waiting":"active")}>{project.status}</span></div><h3>{project.title}</h3><p>{project.client || "Projeto pessoal"}</p><div className="workspace-project-task-progress"><div><span>{projectTasks.length ? `${completedTasks}/${projectTasks.length} tarefas concluídas` : "Sem tarefas vinculadas"}</span>{projectTasks.length > 0 && <strong>{projectProgress}%</strong>}</div><span className="workspace-project-task-track"><i style={{ width: projectProgress + "%" }}/></span></div><div className="workspace-project-bottom">{project.due_date ? <span><CalendarDays size={12}/>{fmtDate(project.due_date)}</span> : <span><Clock3 size={12}/>Sem prazo</span>}<label>Status<select value={project.status} onChange={(event)=>void safely(()=>onUpdateProject(project.id,{status:event.target.value}),"Status do projeto atualizado.")}><option>Em andamento</option><option>Em espera</option><option>Aguardando cliente</option><option>Concluído</option><option>Pausado</option></select></label></div></article>;})}</div> : <EmptyState icon={<BriefcaseBusiness size={22}/>} title="Seu próximo projeto começa aqui." text="Adicione projeto pessoal, cliente, identidade visual ou entrega recorrente." action={primaryAdd("Projeto: ", "Criar projeto")}/>}</article>
+      {topHeader("Seu trabalho, organizado por cliente, frente e subprojeto — com o próximo passo visível.", primaryAdd("Projeto: ", "Novo projeto"))}
+      {localNotice && <div className="workspace-notice"><CircleCheck size={14}/>{localNotice}<button onClick={() => setLocalNotice("")}><X size={13}/></button></div>}
+      <div className="workspace-stat-grid four">
+        <MiniStat label="Projetos ativos" value={String(activeProjects.length)} detail="Não marcados como concluídos" tone="coral" icon={<BriefcaseBusiness size={16}/>} />
+        <MiniStat label="Em andamento" value={String(projects.filter((item) => /andamento/i.test(item.status)).length)} detail="Trabalho em execução" tone="lavender" icon={<Activity size={16}/>} />
+        <MiniStat label="Em espera" value={String(projects.filter((item) => /espera|aguard/i.test(item.status)).length)} detail="Dependem de retorno ou decisão" tone="gold" icon={<Clock3 size={16}/>} />
+        <MiniStat label="Concluídos" value={String(projects.filter((item) => /conclu/i.test(item.status)).length)} detail="Projetos encerrados" tone="mint" icon={<Check size={16}/>} />
+      </div>
+      <article className="workspace-card">
+        <SectionHead eyebrow="PIPELINE DE TRABALHO" title="Seus projetos" description="Organizados por projeto principal, frentes e entregas. Atualize status e próximos passos conforme o trabalho avança." action={<div className="workspace-filter-pills compact">{["Todos", "Ativos", "Em andamento", "Planejamento", "Em espera", "Parcialmente concluído", "Concluído", "A confirmar"].map((item) => <button key={item} className={projectFilter === item ? "active" : ""} onClick={() => setProjectFilter(item)}>{item}</button>)}</div>}/>
+        {rootProjects.length ? (
+          <div className="workspace-project-hierarchy">
+            <div className="workspace-project-root-grid">
+              {rootProjects.map((project) => renderProjectNode(project, 0))}
+            </div>
+          </div>
+        ) : <EmptyState icon={<BriefcaseBusiness size={22}/>} title="Nenhum projeto nessa seleção." text="Troque o filtro ou adicione um projeto novo." action={primaryAdd("Projeto: ", "Criar projeto")}/>}
+      </article>
       <div className="workspace-tip"><Sparkles size={14}/><span><strong>Fluxo leve:</strong> mantenha “Em andamento” para o que está realmente em execução e “Em espera” para o que depende de alguém.</span></div>
     </section>;
   }
