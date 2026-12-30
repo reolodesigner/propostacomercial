@@ -210,7 +210,7 @@ export function AgendaView({
   }, [selectedDate]);
 
   const allEvents = useMemo(() => {
-    const normalizeLocal = localEvents.map((event) => ({
+    const normalizeLocal: AgendaEvent[] = localEvents.map((event) => ({
       id: String(event.id),
       title: event.title,
       category: categoryFor(event.category, event.title),
@@ -220,7 +220,7 @@ export function AgendaView({
       url: null,
       source: "central" as const,
     }));
-    const normalizeGoogle = googleEvents.map((event) => ({
+    const normalizeGoogle: AgendaEvent[] = googleEvents.map((event) => ({
       id: String(event.id),
       title: event.title,
       category: categoryFor(event.category, event.title),
@@ -230,7 +230,7 @@ export function AgendaView({
       url: event.url ?? null,
       source: "google" as const,
     }));
-    const normalizeTaskDeadlines = tasks.filter((task) => Boolean(task.due_at) && Number.isFinite(new Date(task.due_at as string).getTime())).map((task) => ({
+    const normalizeTaskDeadlines: AgendaEvent[] = tasks.filter((task) => Boolean(task.due_at) && Number.isFinite(new Date(task.due_at as string).getTime())).map((task) => ({
       id: "task-deadline-" + String(task.id),
       taskId: task.id,
       taskDone: task.done,
@@ -396,7 +396,7 @@ export function AgendaView({
               return (
                 <div className={"agenda-all-day-cell" + (dateKey(day) === todayKey ? " is-today" : "")} key={dateKey(day)}>
                   {allDay.slice(0, 3).map((event) => <button key={event.id} onClick={() => onSelectDate(localNoon(day))} className={"agenda-all-day-event " + categoryClass(event.category) + (event.source === "task" ? " is-task-deadline" : "") + (event.taskDone ? " is-done" : "")} title={event.source === "task" ? "Prazo da tarefa: " + event.title : event.title}>{event.source === "task" ? "Prazo · " : ""}{event.title}</button>)}
-                  {allDay.length > 2 && <span className="agenda-more-count">+{allDay.length - 2}</span>}
+                  {allDay.length > 3 && <span className="agenda-more-count">+{allDay.length - 3}</span>}
                 </div>
               );
             })}
