@@ -7644,3 +7644,13 @@ html[data-theme="dark"] .sidebar-capture-icon {
 @media (prefers-reduced-motion: reduce) {
   .global-command-search, .dashboard-toolbar-actions .theme-toggle-fab { transition: none !important; }
 }
+
+
+/* The home dashboard is a CSS grid; the global toolbar always spans the full content width. */
+.dashboard-home > .dashboard-toolbar {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .dashboard-home > .dashboard-toolbar { align-items: center; }
+}
