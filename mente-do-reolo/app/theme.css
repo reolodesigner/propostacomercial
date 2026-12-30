@@ -7322,3 +7322,118 @@ html[data-theme="dark"] .sidebar-status-dot {
 }
 
 /* Vercel production rebuild: goals dashboard polish is ready for release. */
+
+/* Visual fixes from the 30 Dec QA screenshots: keep card content legible in both themes. */
+html[data-theme="dark"] .workspace-habit-chip,
+html[data-theme="dark"] .workspace-habit-chip.done {
+  background: #222326 !important;
+  border-color: #393a3f !important;
+  color: #f1f1f3 !important;
+}
+html[data-theme="dark"] .workspace-habit-chip > span {
+  background: #2c2d31 !important;
+  border-color: #484950 !important;
+  color: #d9d9df !important;
+}
+html[data-theme="dark"] .workspace-habit-chip > strong {
+  color: #f3f3f5 !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+}
+html[data-theme="dark"] .workspace-habit-chip > small {
+  color: #b6b7bf !important;
+  font-size: 10px !important;
+}
+html[data-theme="dark"] .workspace-habit-chip.done > span {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
+}
+html[data-theme="dark"] .workspace-stress-card {
+  background: #1b1c20 !important;
+  border-color: #383940 !important;
+  color: #f1f1f3 !important;
+}
+html[data-theme="dark"] .workspace-stress-value strong,
+html[data-theme="dark"] .workspace-stress-value > span {
+  color: #f4f4f5 !important;
+}
+html[data-theme="dark"] .workspace-range {
+  height: 22px;
+  accent-color: var(--accent) !important;
+}
+html[data-theme="dark"] .workspace-range-labels {
+  color: #c0c1c8 !important;
+}
+html[data-theme="dark"] .workspace-care-reminder,
+html[data-theme="dark"] .workspace-care-reminder p {
+  color: #c7c8ce !important;
+}
+html[data-theme="dark"] .workspace-water-card {
+  background: #1b1c20 !important;
+  border-color: #383940 !important;
+}
+html[data-theme="dark"] .workspace-water-total > strong,
+html[data-theme="dark"] .workspace-water-total > span,
+html[data-theme="dark"] .workspace-water-foot,
+html[data-theme="dark"] .workspace-water-disclaimer {
+  color: #e2e3e7 !important;
+}
+html[data-theme="dark"] .workspace-water-track {
+  background: #2a2b31 !important;
+}
+html[data-theme="dark"] .workspace-water-actions button {
+  background: #f5f5f5 !important;
+  color: #34353b !important;
+  border-color: #e5e5e8 !important;
+  min-height: 38px;
+  font-size: 11px !important;
+}
+html[data-theme="dark"] .workspace-water-actions button:hover:not(:disabled) {
+  background: #fff !important;
+  border-color: var(--accent) !important;
+}
+html[data-theme="dark"] .dashboard-home .monthly-plan-card,
+html[data-theme="dark"] .dashboard-home .month-plan-card,
+html[data-theme="dark"] .dashboard-home .this-month-card {
+  min-height: 0;
+}
+
+/* Integrations: prevent labels and controls from collapsing into narrow columns. */
+.integrations-panel { max-width: 1120px; }
+.integration-form.sheet-form {
+  grid-template-columns: minmax(260px, 1.4fr) minmax(220px, .8fr) minmax(150px, auto);
+  align-items: end;
+}
+.integration-form.sheet-form .integration-field { min-width: 0; }
+.integration-form.sheet-form .integration-field input { min-width: 0; }
+.integration-sync-actions { align-items: center; }
+.google-setup { min-width: 0; overflow-wrap: anywhere; }
+.google-setup ol { padding-left: 22px; }
+.google-setup li { padding-left: 2px; }
+.google-setup code, .callback-copy code { overflow-wrap: anywhere; word-break: break-word; }
+.sheet-health-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.integration-last-sync { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 880px) {
+  .integration-form.sheet-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .integration-form.sheet-form > button { grid-column: 1 / -1; width: 100%; }
+}
+@media (max-width: 620px) {
+  .integration-form.sheet-form { grid-template-columns: minmax(0, 1fr); }
+  .integration-form.sheet-form > button { grid-column: auto; }
+  .sheet-health-grid, .integration-last-sync { grid-template-columns: minmax(0, 1fr); }
+}
+
+
+/* Goals focus card: avoid vertically centering the copy inside excess row height. */
+.goals-overview {
+  align-items: start !important;
+}
+.goals-focus-card {
+  min-height: 0 !important;
+}
+.goals-focus-main {
+  flex: 0 0 auto !important;
+  align-items: flex-start !important;
+  padding: 28px 0 22px !important;
+}
