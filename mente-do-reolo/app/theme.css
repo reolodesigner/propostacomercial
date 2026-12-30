@@ -8726,3 +8726,5 @@ html[data-theme="dark"] .workspace-project-next-step { background: var(--surface
   .workspace-project-overview-open svg { transition: none !important; }
   .workspace-project-overview-card:hover { transform: none; }
 }
+
+/* End of the equal-card project grid and focused detail-view refresh. */
