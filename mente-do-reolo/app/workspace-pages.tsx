@@ -631,7 +631,7 @@ export function WorkspacePages(props: Props) {
           eyebrow="PIPELINE DE TRABALHO"
           title="Seus projetos"
           description="Abra cada cliente ou frente quando quiser entrar nos detalhes. Assim, os projetos não ficam todos empilhados na tela."
-          action={<div className="workspace-filter-pills compact">{["Todos", "Ativos", "Em andamento", "Planejamento", "Em espera", "Parcialmente concluído", "Concluído", "A confirmar"].map((item) => <button key={item} className={projectFilter === item ? "active" : ""} onClick={() => setProjectFilter(item)}>{item}</button>)}</div>}
+          action={<label className="workspace-project-filter"><span>Filtrar projetos</span><select value={projectFilter} onChange={(event) => setProjectFilter(event.target.value)}>{["Todos", "Ativos", "Em andamento", "Planejamento", "Em espera", "Aguardando cliente", "Parcialmente concluído", "Concluído", "Pausado", "A confirmar"].map((item) => <option key={item}>{item}</option>)}</select></label>}
         />
         {rootProjects.length ? (
           <div className="workspace-project-hierarchy">
