@@ -27,7 +27,7 @@ export type PlannerTask = {
   steps?: PlannerTaskStep[];
   attachments?: PlannerTaskAttachment[];
 };
-export type PlannerProjectOption = { id: string | number; title: string; client?: string | null; status?: string };
+export type PlannerProjectOption = { id: string | number; title: string; client?: string | null; status?: string; parent_project_id?: string | null };
 export type PlannerTaskDraft = {
   title: string;
   category: string;
@@ -133,6 +133,18 @@ function safeFileName(name: string) { return name.replace(/[^a-zA-Z0-9._-]+/g, "
 
 export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTask, onCreateTask, onUpdateTask }: Props) {
   const projectById = useMemo(() => new Map<string, PlannerProjectOption>(projects.map((project) => [String(project.id), project] as const)), [projects]);
+  const projectPath = useMemo(() => (projectId?: string | null) => {
+    if (!projectId) return "";
+    const path: string[] = [];
+    const seen = new Set<string>();
+    let current = projectById.get(String(projectId));
+    while (current && !seen.has(String(current.id))) {
+      seen.add(String(current.id));
+      path.unshift(current.title);
+      current = current.parent_project_id ? projectById.get(String(current.parent_project_id)) : undefined;
+    }
+    return path.join(" / ");
+  }, [projectById]);
   const [view, setView] = useState<View>("Hoje");
   const [query, setQuery] = useState("");
   const [areaFilter, setAreaFilter] = useState("Todas");
@@ -196,14 +208,14 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
     const matchesArea = areaFilter === "Todas" || (task.category || "Pessoal") === areaFilter;
     const matchesStatus = statusFilter === "Todos" || taskStatus(task) === statusFilter;
     const linkedProject = task.project_id ? projectById.get(String(task.project_id)) : undefined;
-    const matchesText = (task.title + " " + (task.category ?? "") + " " + (task.description ?? "") + " " + taskStatus(task) + " " + (task.steps ?? []).map((step) => step.title).join(" ") + " " + (linkedProject?.title ?? "") + " " + (linkedProject?.client ?? "")).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"));
+    const matchesText = (task.title + " " + (task.category ?? "") + " " + (task.description ?? "") + " " + taskStatus(task) + " " + (task.steps ?? []).map((step) => step.title).join(" ") + " " + projectPath(task.project_id ? String(task.project_id) : null) + " " + (linkedProject?.client ?? "")).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"));
     return matchesView && matchesArea && matchesStatus && matchesText;
   }).sort((a, b) => {
     if (a.done !== b.done) return a.done ? 1 : -1;
     const priority = RANK[a.tag] - RANK[b.tag];
     if (priority) return priority;
     return localDateKey(a.due_at || "9999-12-31").localeCompare(localDateKey(b.due_at || "9999-12-31"));
-  }), [tasks, projectById, view, areaFilter, statusFilter, query, today, weekDays, calendarDate]);
+  }), [tasks, projectById, projectPath, view, areaFilter, statusFilter, query, today, weekDays, calendarDate]);
 
   function openCreate() {
     setEditing(null);
@@ -378,7 +390,7 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
         <div className="workspace-task-list task-planner-list">
           {displayTasks.map((task) => <article key={task.id} className={"workspace-task-row task-planner-row" + (task.done ? " complete" : "")}>
             <button className={"workspace-check" + (task.done ? " checked" : "")} onClick={() => void onToggleTask(task)} aria-label={task.done ? "Reabrir tarefa" : "Concluir tarefa"}>{task.done && <Check size={13}/>}</button>
-            <button className="task-planner-taskcopy" onClick={() => openEdit(task)}><strong>{task.title.replace(/^DEMO\s*·\s*/i, "")}</strong><span><small>{task.category || "Pessoal"}</small><em className={"task-status-chip task-status-" + statusClass(taskStatus(task))}>{taskStatus(task)}</em>{task.project_id && projectById.get(String(task.project_id)) && <><i/><small className="task-project-label">{projectById.get(String(task.project_id))?.title}</small></>}<i/><small className={"workspace-priority " + task.tag.toLowerCase().replace("é","e")}>{task.tag}</small>{(task.steps?.length ?? 0) > 0 && <small className="task-planner-mini-meta"><ListChecks size={11}/>{task.steps?.filter((step) => step.done).length}/{task.steps?.length} etapas</small>}{(task.attachments?.length ?? 0) > 0 && <small className="task-planner-mini-meta"><Paperclip size={11}/>{task.attachments?.length}</small>}</span>{task.description?.trim() && <small className="task-planner-description-preview">{task.description}</small>}</button>
+            <button className="task-planner-taskcopy" onClick={() => openEdit(task)}><strong>{task.title.replace(/^DEMO\s*·\s*/i, "")}</strong><span><small>{task.category || "Pessoal"}</small><em className={"task-status-chip task-status-" + statusClass(taskStatus(task))}>{taskStatus(task)}</em>{task.project_id && projectById.get(String(task.project_id)) && <><i/><small className="task-project-label">{projectPath(String(task.project_id)) || projectById.get(String(task.project_id))?.title}</small></>}<i/><small className={"workspace-priority " + task.tag.toLowerCase().replace("é","e")}>{task.tag}</small>{(task.steps?.length ?? 0) > 0 && <small className="task-planner-mini-meta"><ListChecks size={11}/>{task.steps?.filter((step) => step.done).length}/{task.steps?.length} etapas</small>}{(task.attachments?.length ?? 0) > 0 && <small className="task-planner-mini-meta"><Paperclip size={11}/>{task.attachments?.length}</small>}</span>{task.description?.trim() && <small className="task-planner-description-preview">{task.description}</small>}</button>
             <span className={"task-planner-due" + (task.due_at && dayOffset(localDateKey(task.due_at)) < 0 && !task.done ? " overdue" : "")}><CalendarDays size={12}/>{task.done ? "Concluída" : formatDue(task.due_at)}</span>
             <button className="task-planner-edit" onClick={() => openEdit(task)} aria-label={"Editar " + task.title}><Pencil size={13}/></button>
           </article>)}
@@ -391,7 +403,7 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
         <form className="workspace-modal task-planner-modal" onSubmit={submitTask}>
           <div className="workspace-modal-head"><div><span className="eyebrow">{editing ? "AJUSTAR PLANEJAMENTO" : "NOVA TAREFA"}</span><h2>{editing ? "Editar tarefa" : "Tirar da cabeça"}</h2><p>Uma tarefa clara, com contexto e um prazo realista.</p></div><button type="button" onClick={closeForm} aria-label="Fechar"><X size={16}/></button></div>
           <label className="task-form-field task-form-title">O que precisa ser feito?<input autoFocus maxLength={160} value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} placeholder="Ex.: enviar proposta para a Casa Contra" required/></label>
-          <label className="task-form-field task-project-field">Projeto vinculado <span>(opcional)</span><select value={draft.project_id || ""} onChange={(event) => setDraft((current) => ({ ...current, project_id: event.target.value }))}><option value="">Sem projeto</option>{projects.map((project) => <option key={project.id} value={String(project.id)}>{project.title}{project.client ? " · " + project.client : ""}</option>)}</select></label>
+          <label className="task-form-field task-project-field">Projeto vinculado <span>(opcional)</span><select value={draft.project_id || ""} onChange={(event) => setDraft((current) => ({ ...current, project_id: event.target.value }))}><option value="">Sem projeto</option>{projects.map((project) => <option key={project.id} value={String(project.id)}>{projectPath(String(project.id)) || project.title}{project.client ? " · " + project.client : ""}</option>)}</select></label>
           <div className="task-form-grid task-form-grid-status">
             <label className="task-form-field">Área<select value={draft.category} onChange={(event) => setDraft((current) => ({ ...current, category: event.target.value }))}>{areas.filter((item) => item !== "Todas").map((item) => <option key={item}>{item}</option>)}</select></label>
             <label className="task-form-field">Prioridade<select value={draft.tag} onChange={(event) => setDraft((current) => ({ ...current, tag: event.target.value as Priority }))}>{PRIORITIES.map((item) => <option key={item}>{item}</option>)}</select></label>
