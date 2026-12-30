@@ -22,7 +22,7 @@ import { WorkspacePages } from "./workspace-pages";
 import { RoutineTemplates } from "./routine-templates";
 import { ThemeToggle } from "./theme-toggle";
 
-type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string; project_id?: string | null; created_at?: string | null; description?: string | null; status?: PlannerTaskStatus; steps?: PlannerTaskStep[]; attachments?: PlannerTaskAttachment[] };
+type Task = { id: string | number; title: string; tag: "Alta" | "Média" | "Baixa"; when: string; done: boolean; due_at?: string | null; category?: string; project_id?: string | null; created_at?: string | null; description?: string | null; status?: PlannerTaskStatus; steps?: PlannerTaskStep[]; attachments?: PlannerTaskAttachment[]; recurrence_rule?: "daily" | "weekdays" | null; recurrence_series_id?: string | null; recurrence_date?: string | null; recurrence_start_date?: string | null };
 type Habit = { id: string | number; title: string; done: boolean; icon: string; created_at?: string | null };
 type HabitLogRow = { id?: string | number; habit_id: string | number; log_date: string; completed: boolean };
 type CheckinHistoryRow = { check_date: string; mood_level?: number | null; stress_level?: number | null; notes?: string | null };
@@ -143,6 +143,50 @@ const isoOffset = (days: number) => {
   return [date.getUTCFullYear(), String(date.getUTCMonth() + 1).padStart(2, "0"), String(date.getUTCDate()).padStart(2, "0")].join("-");
 };
 const dateTimeOffset = (days: number, hour: number) => new Date(`${isoOffset(days)}T${String(hour).padStart(2, "0")}:00:00-03:00`).toISOString();
+
+type RecurrenceRule = "daily" | "weekdays";
+const dateKeyFromParts = (value: { year: number; month: number; day: number }) =>
+  [value.year, String(value.month).padStart(2, "0"), String(value.day).padStart(2, "0")].join("-");
+const saoPauloDateKey = (value?: string | null) => value ? dateKeyFromParts(saoPauloParts(new Date(value))) : "";
+const addISODateDays = (key: string, days: number) => {
+  const [year, month, day] = key.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day + days));
+  return [date.getUTCFullYear(), String(date.getUTCMonth() + 1).padStart(2, "0"), String(date.getUTCDate()).padStart(2, "0")].join("-");
+};
+const recurrenceDates = (start: string, rule: RecurrenceRule, horizonDays = 14) => {
+  const result: string[] = [];
+  for (let offset = 0; offset < horizonDays; offset += 1) {
+    const key = addISODateDays(start, offset);
+    const weekday = new Date(key + "T12:00:00Z").getUTCDay();
+    if (rule === "daily" || (weekday !== 0 && weekday !== 6)) result.push(key);
+  }
+  return result;
+};
+const recurrenceDueAt = (date: string, reference?: string | null) => {
+  const time = reference
+    ? new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(reference))
+    : "00:00";
+  return new Date(date + "T" + time + ":00-03:00").toISOString();
+};
+const mapTaskRow = (row: any): Task => ({
+  id: row.id,
+  title: row.title,
+  tag: row.priority as Task["tag"],
+  when: whenLabel(row.due_at),
+  done: Boolean(row.completed),
+  due_at: row.due_at ?? null,
+  category: row.category,
+  project_id: row.project_id ?? null,
+  created_at: row.created_at ?? null,
+  description: row.description ?? "",
+  status: (row.status || (row.completed ? "Concluída" : "A fazer")) as PlannerTaskStatus,
+  steps: Array.isArray(row.steps) ? row.steps : [],
+  attachments: Array.isArray(row.attachments) ? row.attachments : [],
+  recurrence_rule: row.recurrence_rule === "daily" || row.recurrence_rule === "weekdays" ? row.recurrence_rule : null,
+  recurrence_series_id: row.recurrence_series_id ?? null,
+  recurrence_date: row.recurrence_date ?? null,
+  recurrence_start_date: row.recurrence_start_date ?? null,
+});
 const money = (value: number | string) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(Number(value) || 0);
 const moneyShort = (value: number | string) => "R$ " + (Number(value) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
 const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
@@ -809,7 +853,7 @@ export default function Page() {
         const doneHabitIds = new Set((logRes.data ?? []).filter((log: any) => log.completed).map((log: any) => log.habit_id));
         setHabitLogs((habitHistoryRes.data ?? []) as HabitLogRow[]);
         setCheckinHistory((checkinHistoryRes.data ?? []) as CheckinHistoryRow[]);
-        setTasks((taskRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, tag: row.priority, when: whenLabel(row.due_at), done: row.completed, due_at: row.due_at, category: row.category, project_id: row.project_id ?? null, created_at: row.created_at, description: row.description ?? "", status: (row.status || (row.completed ? "Concluída" : "A fazer")) as PlannerTaskStatus, steps: Array.isArray(row.steps) ? row.steps : [], attachments: Array.isArray(row.attachments) ? row.attachments : [] })));
+        setTasks((taskRowsForState ?? taskRes.data ?? []).map(mapTaskRow));
         setEvents(eventRes.data ?? []);
         setHabits((habitRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, icon: row.icon ?? "sparkles", done: doneHabitIds.has(row.id), created_at: row.created_at })));
         setGoals(goalRes.data ?? []);
@@ -1100,62 +1144,57 @@ export default function Page() {
   async function createPlannerTask(draft: PlannerTaskDraft) {
     const title = draft.title.trim();
     if (!title) throw new Error("Escreva um título para a tarefa.");
-    if (demoMode) {
-      const id = "local-task-" + Date.now();
-      setTasks((current) => [{
-        id, title, tag: draft.tag, when: whenLabel(draft.due_at), done: (draft.status ?? "A fazer") === "Concluída",
-        due_at: draft.due_at, category: draft.category || "Pessoal", project_id: draft.project_id ?? null, created_at: new Date().toISOString(), description: draft.description ?? "", status: draft.status ?? "A fazer", steps: draft.steps ?? [], attachments: [],
-      }, ...current]);
-      return;
-    }
-    if (!supabase || !user) throw new Error("Entre na sua conta para sincronizar a tarefa.");
-    const { data, error } = await supabase.from("tasks").insert({
-      user_id: user.id,
+    const rule = draft.recurrence_rule === "daily" || draft.recurrence_rule === "weekdays" ? draft.recurrence_rule : null;
+    const startDate = saoPauloDateKey(draft.due_at) || todayISO();
+    const seriesId = rule ? crypto.randomUUID() : null;
+    const dates = rule ? recurrenceDates(startDate, rule, 14) : [startDate];
+    const now = new Date().toISOString();
+    const rows = dates.map((date, index) => ({
+      id: demoMode ? "local-task-" + Date.now() + "-" + index : undefined,
       title,
       category: draft.category || "Pessoal",
       priority: draft.tag,
-      due_at: draft.due_at,
+      due_at: rule ? recurrenceDueAt(date, draft.due_at) : draft.due_at,
       project_id: draft.project_id || null,
-      description: draft.description || "", status: draft.status || "A fazer", steps: draft.steps || [], attachments: [],
-      completed: draft.status === "Concluída",
-    }).select("*").single();
+      description: draft.description || "",
+      status: index === 0 ? draft.status || "A fazer" : "A fazer",
+      steps: (draft.steps || []).map((step) => ({ ...step, done: index === 0 ? Boolean(step.done) : false })),
+      attachments: [],
+      completed: index === 0 && draft.status === "Concluída",
+      recurrence_rule: rule,
+      recurrence_series_id: seriesId,
+      recurrence_date: rule ? date : null,
+      recurrence_start_date: rule ? startDate : null,
+      created_at: now,
+      updated_at: now,
+    }));
+    if (demoMode) {
+      setTasks((current) => [...rows.map((row) => ({
+        ...row,
+        id: row.id as string,
+        tag: row.priority,
+        when: whenLabel(row.due_at),
+        done: Boolean(row.completed),
+      })) as Task[], ...current]);
+      if (rule) pushToast("Rotina criada: " + (rule === "daily" ? "todos os dias" : "dias úteis") + ". Já preparei as próximas ocorrências.");
+      return;
+    }
+    if (!supabase || !user) throw new Error("Entre na sua conta para sincronizar a tarefa.");
+    const payload = rows.map(({ id: _id, created_at: _created, updated_at: _updated, ...row }) => ({
+      user_id: user.id,
+      ...row,
+    }));
+    const { data, error } = await supabase.from("tasks").insert(payload).select("*");
     if (error) throw new Error(error.message);
-    setTasks((current) => [{
-      id: data.id, title: data.title, tag: data.priority as Task["tag"],
-      when: whenLabel(data.due_at), done: Boolean(data.completed),
-      due_at: data.due_at, category: data.category, project_id: data.project_id ?? null, created_at: data.created_at, description: data.description ?? "", status: (data.status || (data.completed ? "Concluída" : "A fazer")) as PlannerTaskStatus, steps: Array.isArray(data.steps) ? data.steps : [], attachments: Array.isArray(data.attachments) ? data.attachments : [],
-    }, ...current]);
+    const createdTasks = (data ?? []).map(mapTaskRow);
+    setTasks((current) => [...createdTasks, ...current]);
+    if (rule) pushToast("Rotina criada: " + (rule === "daily" ? "todos os dias" : "dias úteis") + ". Já preparei as próximas ocorrências.");
   }
 
   async function updatePlannerTask(task: Task, updates: PlannerTaskUpdates) {
     const nextDueAt = "due_at" in updates ? updates.due_at ?? null : task.due_at ?? null;
     if (demoMode) {
-      setTasks((current) => current.map((item) => item.id === task.id ? {
-        ...item, ...updates, due_at: nextDueAt, when: whenLabel(nextDueAt),
-        status: updates.status ?? item.status ?? (item.done ? "Concluída" : "A fazer"),
-        done: updates.status ? updates.status === "Concluída" : item.done,
-      } : item));
-      return;
-    }
-    if (!supabase || !user) throw new Error("Entre na sua conta para atualizar a tarefa.");
-    const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    if ("title" in updates) payload.title = updates.title?.trim();
-    if ("category" in updates) payload.category = updates.category;
-    if ("tag" in updates) payload.priority = updates.tag;
-    if ("due_at" in updates) payload.due_at = updates.due_at ?? null;
-    if ("project_id" in updates) payload.project_id = updates.project_id ?? null;
-    if ("description" in updates) payload.description = updates.description ?? "";
-    if ("status" in updates) payload.status = updates.status ?? "A fazer";
-    if ("steps" in updates) payload.steps = updates.steps ?? [];
-    if ("attachments" in updates) payload.attachments = updates.attachments ?? [];
-    const { data, error } = await supabase.from("tasks").update(payload).eq("id", task.id).eq("user_id", user.id).select("*").single();
-    if (error) throw new Error(error.message);
-    setTasks((current) => current.map((item) => item.id === task.id ? {
-      ...item, title: data.title, category: data.category, tag: data.priority as Task["tag"],
-      done: Boolean(data.completed), due_at: data.due_at, when: whenLabel(data.due_at), project_id: data.project_id ?? null,
-      description: data.description ?? "", status: (data.status || (data.completed ? "Concluída" : "A fazer")) as PlannerTaskStatus,
-      steps: Array.isArray(data.steps) ? data.steps : [], attachments: Array.isArray(data.attachments) ? data.attachments : [],
-    } : item));
+      setTasks((current) => current.map((item) => item.id === task.id ? mapTaskRow(data) : item));
   }
 
   async function toggleTask(task: Task) {
