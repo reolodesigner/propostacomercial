@@ -1,1 +1,3338 @@
-<!doctype html><html><body>REOLO // PROP-GEN</body></html>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REOLO // PROP-GEN v4.0</title>
+
+  <!-- Google Fonts: Barlow Condensed (H1 e Total), Inter (Corpo e Escaneabilidade) e JetBrains Mono (Detalhes Técnicos) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Supabase SDK v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style id="core-proposal-styles">
+    /* =========================================================================
+       TOKENS GLOBAIS — REOLO v3 (URBANO, EDITORIAL, ESCANEÁVEL)
+       ========================================================================= */
+    :root {
+      --bg-dark: #0E0E0E;
+      --bg-dark-alt: #141414;
+      --bg-light: #F5F5F2;
+      --pure-white: #FFFFFF;
+      --accent: #FF5A1F;
+      --ink-light: #F5F5F2;
+      --ink-muted: #8E8E89;
+      --ink-dark: #111111;
+      --ink-dark-muted: #5C5C57;
+      --hairline-dark: rgba(245, 245, 242, 0.13);
+      --hairline-dark-strong: rgba(245, 245, 242, 0.28);
+      --hairline-light: rgba(17, 17, 17, 0.14);
+
+      --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-dark);
+      color: var(--ink-light);
+      font-family: var(--font-body);
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      color: var(--ink-light);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* =========================================================================
+       BASE DA PROPOSTA & MICROGRAPHICS
+       ========================================================================= */
+    .proposal-root {
+      background-color: var(--bg-dark);
+      color: var(--ink-light);
+      min-height: 100vh;
+      width: 100%;
+      position: relative;
+    }
+
+    /* Grid técnico opcional bem sutil (3.5% opacidade) */
+    .proposal-root.has-tech-grid .sec-hero,
+    .proposal-root.has-tech-grid .sec-context,
+    .proposal-root.has-tech-grid .sec-invest {
+      background-image:
+        linear-gradient(to right, rgba(245, 245, 242, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(245, 245, 242, 0.035) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+
+    .prop-container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 36px;
+      position: relative;
+    }
+
+    .h1-condensed {
+      font-family: var(--font-display);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      line-height: 0.92;
+      margin: 0;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hl-accent {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* Marcas de corte (Crop Marks) sutis nos 4 cantos */
+    .crop-mark {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      pointer-events: none;
+      z-index: 6;
+      opacity: 0.34;
+      color: var(--ink-light);
+    }
+    .crop-tl { top: 20px; left: 20px; }
+    .crop-tr { top: 20px; right: 20px; }
+    .crop-bl { bottom: 20px; left: 20px; }
+    .crop-br { bottom: 20px; right: 20px; }
+
+    .svg-icon {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: square;
+      stroke-linejoin: miter;
+      flex-shrink: 0;
+    }
+
+    .svg-icon-sm {
+      width: 13px;
+      height: 13px;
+    }
+
+    .reg-mark {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.1;
+      opacity: 0.7;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       NAVEGAÇÃO SUPERIOR MINIMALISTA E FIXA
+       ========================================================================= */
+    .prop-nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: rgba(14, 14, 14, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--hairline-dark);
+    }
+
+    .prop-nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 36px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .prop-brand {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--pure-white);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      white-space: nowrap;
+    }
+
+    .prop-brand .reg-mark {
+      color: var(--accent);
+      opacity: 1;
+    }
+
+    .prop-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+
+    .prop-nav-link {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      text-decoration: none;
+      transition: color 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .prop-nav-link:hover {
+      color: var(--pure-white);
+    }
+
+    .prop-nav-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    /* =========================================================================
+       HERO CENTRALIZADO E CINEMATOGRÁFICO
+       ========================================================================= */
+    .sec-hero {
+      position: relative;
+      min-height: 84vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      border-bottom: 1px solid var(--hairline-dark);
+    }
+
+    .hero-media-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .hero-media-layer img,
+    .hero-media-layer video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hero-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .hero-grain {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0.06;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 56px 36px 34px;
+    }
+
+    .hero-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 0 48px;
+    }
+
+    .hero-title {
+      font-size: clamp(3.6rem, 9vw, 7.4rem);
+      color: var(--pure-white);
+      max-width: 960px;
+      margin-top: 18px;
+    }
+
+    .hero-subtitle {
+      font-family: var(--font-body);
+      font-size: clamp(1rem, 1.45vw, 1.15rem);
+      font-weight: 400;
+      line-height: 1.65;
+      color: rgba(245, 245, 242, 0.78);
+      max-width: 580px;
+      margin: 22px auto 0;
+    }
+
+    .hero-anchor {
+      margin-top: 38px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--pure-white);
+      text-decoration: none;
+      padding: 13px 24px;
+      border: 1px solid var(--hairline-dark-strong);
+      background-color: rgba(14, 14, 14, 0.5);
+      transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .hero-anchor:hover {
+      border-color: var(--accent);
+      background-color: var(--accent);
+      color: var(--bg-dark);
+    }
+
+    .hero-meta-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      padding-top: 22px;
+      border-top: 1px solid var(--hairline-dark);
+    }
+
+    .hero-meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hero-meta-item:nth-child(2) { align-items: center; text-align: center; }
+    .hero-meta-item:nth-child(3) { align-items: flex-end; text-align: right; }
+
+    .meta-k {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meta-v {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--pure-white);
+    }
+
+    /* =========================================================================
+       SEÇÕES EDITORIAL COM RESPIRO AMPLO
+       ========================================================================= */
+    .prop-section {
+      padding: 108px 0;
+      border-bottom: 1px solid var(--hairline-dark);
+      scroll-margin-top: 58px;
+      position: relative;
+    }
+
+    .sec-header {
+      margin-bottom: 52px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .sec-h1 {
+      font-size: clamp(2.6rem, 5vw, 4.2rem);
+      margin-top: 12px;
+      color: var(--pure-white);
+    }
+
+    .sec-micro-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      opacity: 0.55;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 6px;
+    }
+
+    /* 01 / CONTEXTO */
+    .context-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 56px;
+      align-items: start;
+      margin-bottom: 68px;
+    }
+
+    .context-aside {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 6px;
+    }
+
+    .context-micro-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--hairline-dark);
+      padding-top: 12px;
+      margin-top: 4px;
+    }
+
+    .context-lead {
+      font-family: var(--font-body);
+      font-size: clamp(1.2rem, 2.1vw, 1.6rem);
+      font-weight: 400;
+      line-height: 1.58;
+      color: var(--ink-light);
+      margin: 0;
+      white-space: pre-line;
+    }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 40px;
+    }
+
+    .pillar-item {
+      padding-top: 20px;
+      border-top: 1px solid var(--hairline-dark-strong);
+    }
+
+    .pillar-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .pillar-title {
+      font-family: var(--font-body);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--pure-white);
+      margin: 0 0 8px 0;
+    }
+
+    .pillar-desc {
+      font-size: 14px;
+      line-height: 1.62;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    /* 02 / ESCOPO & ENTREGÁVEIS */
+    .sec-scope {
+      background-color: var(--bg-light);
+      color: var(--ink-dark);
+      border-bottom-color: var(--hairline-light);
+    }
+
+    .sec-scope .sec-h1 { color: var(--ink-dark); }
+    .sec-scope .sec-micro-tag { color: var(--ink-dark-muted); }
+
+    .sec-scope.theme-dark {
+      background-color: var(--bg-dark);
+      color: var(--ink-light);
+      border-bottom-color: var(--hairline-dark);
+    }
+    .sec-scope.theme-dark .sec-h1 { color: var(--pure-white); }
+    .sec-scope.theme-dark .sec-micro-tag { color: var(--ink-muted); }
+
+    .scope-list {
+      border-top: 1px solid var(--hairline-light);
+    }
+    .sec-scope.theme-dark .scope-list {
+      border-top-color: var(--hairline-dark);
+    }
+
+    .scope-row {
+      display: grid;
+      grid-template-columns: 52px auto 1fr auto;
+      align-items: start;
+      gap: 20px;
+      padding: 26px 0;
+      border-bottom: 1px solid var(--hairline-light);
+    }
+    .sec-scope.theme-dark .scope-row {
+      border-bottom-color: var(--hairline-dark);
+    }
+    .scope-row.no-icon {
+      grid-template-columns: 52px 1fr auto;
+    }
+
+    .scope-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 500;
+      padding-top: 3px;
+    }
+
+    .scope-icon-wrap {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--hairline-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-dark);
+    }
+    .sec-scope.theme-dark .scope-icon-wrap {
+      border-color: var(--hairline-dark);
+      color: var(--ink-light);
+    }
+
+    .scope-body h3 {
+      font-family: var(--font-body);
+      font-size: 17px;
+      font-weight: 600;
+      margin: 0 0 6px 0;
+      line-height: 1.3;
+    }
+
+    .scope-body p {
+      font-size: 14px;
+      line-height: 1.55;
+      margin: 0;
+      color: var(--ink-dark-muted);
+      max-width: 620px;
+    }
+    .sec-scope.theme-dark .scope-body p {
+      color: var(--ink-muted);
+    }
+
+    .scope-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-dark-muted);
+      border: 1px solid var(--hairline-light);
+      padding: 5px 10px;
+      white-space: nowrap;
+    }
+    .sec-scope.theme-dark .scope-tag {
+      color: var(--ink-muted);
+      border-color: var(--hairline-dark);
+    }
+
+    /* 03 / REFERÊNCIAS & CASES (OPCIONAL) */
+    .sec-cases {
+      background-color: var(--bg-dark);
+    }
+
+    .cases-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 28px;
+    }
+
+    .case-card {
+      border: 1px solid var(--hairline-dark);
+      background-color: var(--bg-dark-alt);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .case-media-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background-color: #090909;
+      overflow: hidden;
+      border-bottom: 1px solid var(--hairline-dark);
+    }
+
+    .case-media-box img,
+    .case-media-box video,
+    .case-media-box iframe {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border: 0;
+      display: block;
+    }
+
+    .case-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background-image:
+        linear-gradient(to right, rgba(245, 245, 242, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(245, 245, 242, 0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    .case-caption {
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .case-fig {
+      color: var(--accent);
+    }
+
+    .case-title {
+      color: var(--ink-light);
+    }
+
+    /* 04 / CRONOGRAMA */
+    .sec-timeline {
+      background-color: var(--bg-dark-alt);
+    }
+
+    .timeline-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 32px;
+    }
+
+    .timeline-step {
+      padding-top: 22px;
+      border-top: 1px solid var(--hairline-dark-strong);
+      position: relative;
+    }
+
+    .timeline-step::before {
+      content: '';
+      position: absolute;
+      top: -3px;
+      left: 0;
+      width: 6px;
+      height: 6px;
+      background-color: var(--accent);
+    }
+
+    .timeline-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .timeline-duration {
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .timeline-step h3 {
+      font-family: var(--font-body);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--pure-white);
+      margin: 0 0 8px 0;
+    }
+
+    .timeline-step p {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    /* 05 / INVESTIMENTO & APROVAÇÃO */
+    .sec-invest {
+      background-color: var(--bg-dark);
+      border-bottom: none;
+    }
+
+    .invest-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 60px;
+      align-items: start;
+    }
+
+    .base-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 20px;
+      padding: 0 0 26px 0;
+      border-bottom: 1px solid var(--hairline-dark-strong);
+    }
+
+    .base-row h3 {
+      font-family: var(--font-body);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--pure-white);
+      margin: 6px 0 0;
+    }
+
+    .base-price {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--pure-white);
+      white-space: nowrap;
+    }
+
+    .addons-kicker {
+      margin: 34px 0 10px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .addon-item {
+      display: grid;
+      grid-template-columns: 22px 1fr auto;
+      gap: 16px;
+      align-items: start;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--hairline-dark);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .addon-item:hover .addon-box { border-color: var(--accent); }
+
+    .addon-box {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      border: 1px solid var(--hairline-dark-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--bg-dark);
+    }
+
+    .addon-item.selected .addon-box {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .addon-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--pure-white);
+      margin-bottom: 4px;
+    }
+
+    .addon-desc {
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    .addon-price {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ink-light);
+      white-space: nowrap;
+    }
+    .addon-item.selected .addon-price { color: var(--accent); }
+
+    /* Bloco de Fechamento com Marcas de Corte */
+    .closing-panel {
+      position: relative;
+      background-color: var(--bg-dark-alt);
+      border: 1px solid var(--hairline-dark);
+      border-top: 2px solid var(--accent);
+      padding: 36px 32px;
+    }
+
+    .closing-panel .crop-tl { top: 8px; left: 8px; width: 10px; height: 10px; }
+    .closing-panel .crop-tr { top: 8px; right: 8px; width: 10px; height: 10px; }
+    .closing-panel .crop-bl { bottom: 8px; left: 8px; width: 10px; height: 10px; }
+    .closing-panel .crop-br { bottom: 8px; right: 8px; width: 10px; height: 10px; }
+
+    .pay-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border: 1px solid var(--hairline-dark-strong);
+      margin: 14px 0 28px;
+    }
+
+    .pay-opt {
+      padding: 12px 10px;
+      background: transparent;
+      border: none;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+
+    .pay-opt.active {
+      background-color: var(--pure-white);
+      color: var(--bg-dark);
+      font-weight: 500;
+    }
+
+    .total-display {
+      padding: 22px 0;
+      border-top: 1px solid var(--hairline-dark);
+      border-bottom: 1px solid var(--hairline-dark);
+      margin-bottom: 24px;
+    }
+
+    .total-number {
+      font-family: var(--font-display);
+      font-size: clamp(3.2rem, 5.2vw, 4.6rem);
+      font-weight: 800;
+      line-height: 0.9;
+      letter-spacing: -0.02em;
+      color: var(--pure-white);
+      margin: 10px 0 12px;
+    }
+
+    .total-note {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .pay-schedule {
+      margin-bottom: 22px;
+      border-top: 1px solid var(--hairline-dark);
+    }
+
+    .pay-schedule-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--hairline-dark);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .pay-schedule-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .pay-schedule-label {
+      color: var(--pure-white);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .pay-schedule-date {
+      color: var(--ink-muted);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+    }
+
+    .pay-schedule-val {
+      color: var(--accent);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .pay-predict-note {
+      margin: 0 0 24px 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+      letter-spacing: 0.03em;
+    }
+
+    .cta-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-cta-main {
+      width: 100%;
+      padding: 15px 18px;
+      background-color: var(--accent);
+      color: var(--bg-dark);
+      border: 1px solid var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-cta-main:hover {
+      background-color: var(--pure-white);
+      border-color: var(--pure-white);
+    }
+
+    .btn-cta-sec {
+      width: 100%;
+      padding: 14px 18px;
+      background-color: transparent;
+      color: var(--pure-white);
+      border: 1px solid var(--hairline-dark-strong);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .btn-cta-sec:hover {
+      border-color: var(--pure-white);
+      color: var(--accent);
+    }
+
+    .cta-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* =========================================================================
+       RODAPÉ EDITORIAL REOLO + MICROGRAPHICS DE IMPRESSÃO
+       ========================================================================= */
+    .prop-footer {
+      border-top: 1px solid var(--hairline-dark);
+      padding: 34px 0 40px;
+      background-color: var(--bg-dark);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .prop-footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 36px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-brand-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .worldwide-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--ink-light);
+      opacity: 0.65;
+    }
+
+    .print-micro-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .color-reg-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      border: 1px solid var(--hairline-dark);
+      padding: 2px;
+    }
+
+    .color-swatch {
+      width: 9px;
+      height: 9px;
+      display: block;
+    }
+
+    .btn-print-subtle {
+      background: transparent;
+      border: 1px solid var(--hairline-dark);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 6px 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-print-subtle:hover {
+      color: var(--pure-white);
+      border-color: var(--hairline-dark-strong);
+    }
+
+    /* Toast */
+    .toast-bar {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      background-color: var(--accent);
+      color: var(--bg-dark);
+      padding: 12px 18px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast-bar.show { opacity: 1; transform: translateY(0); }
+
+    /* Telas de Carregamento e 404 (Modo Cliente Online) */
+    .cloud-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background-color: var(--bg-dark);
+      color: var(--ink-light);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .cloud-screen.active { display: flex; }
+
+    .cloud-box {
+      width: 100%;
+      max-width: 460px;
+      border: 1px solid var(--hairline-dark-strong);
+      border-top: 2px solid var(--accent);
+      background-color: var(--bg-dark-alt);
+      padding: 36px 32px;
+      position: relative;
+    }
+
+    .cloud-box h1 {
+      font-family: var(--font-display);
+      font-size: 2.6rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      line-height: 0.95;
+      margin: 14px 0 10px;
+      color: var(--pure-white);
+    }
+
+    .cloud-box p {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+      margin: 0 0 22px;
+    }
+
+    @keyframes pulseMono {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .loading-pulse {
+      animation: pulseMono 1.2s ease-in-out infinite;
+    }
+
+    /* =========================================================================
+       RESPONSIVIDADE & IMPRESSÃO
+       ========================================================================= */
+    @media (max-width: 960px) {
+      .prop-nav-links { display: none; }
+      .context-grid,
+      .pillars-grid,
+      .cases-grid,
+      .timeline-row,
+      .invest-layout {
+        grid-template-columns: 1fr;
+        gap: 32px;
+      }
+      .prop-section { padding: 76px 0; }
+      .sec-micro-tag { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .prop-container,
+      .prop-nav-inner,
+      .hero-inner,
+      .prop-footer-inner {
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+      .hero-meta-bar {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .hero-meta-item:nth-child(2),
+      .hero-meta-item:nth-child(3) {
+        align-items: flex-start;
+        text-align: left;
+      }
+      .scope-row {
+        grid-template-columns: 36px 32px 1fr;
+        gap: 12px;
+      }
+      .scope-row.no-icon {
+        grid-template-columns: 36px 1fr;
+      }
+      .scope-tag {
+        grid-column: 1 / -1;
+        justify-self: start;
+        margin-top: 4px;
+      }
+      .closing-panel { padding: 26px 20px; }
+    }
+
+    @media print {
+      .prop-nav, .btn-print-subtle, .hero-anchor { display: none !important; }
+      .prop-section { padding: 40px 0; page-break-inside: avoid; }
+    }
+  </style>
+
+  <style id="studio-only-styles">
+    /* =========================================================================
+       ESTILOS EXCLUSIVOS DO ESTÚDIO (REMOVIDOS NA EXPORTAÇÃO)
+       ========================================================================= */
+    .studio-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 46px;
+      background-color: #080808;
+      border-bottom: 1px solid var(--hairline-dark-strong);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .studio-bar::-webkit-scrollbar { display: none; }
+
+    .studio-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: var(--pure-white);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .studio-id span { color: var(--accent); }
+
+    .studio-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .st-btn {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 6px 10px;
+      background-color: transparent;
+      color: var(--ink-muted);
+      border: 1px solid var(--hairline-dark);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .st-btn:hover { color: var(--pure-white); border-color: var(--hairline-dark-strong); }
+    .st-btn.active { color: var(--pure-white); border-color: var(--accent); }
+
+    .st-btn-export {
+      background-color: var(--accent);
+      color: var(--bg-dark);
+      border-color: var(--accent);
+      font-weight: 500;
+    }
+    .st-btn-export:hover {
+      background-color: var(--pure-white);
+      border-color: var(--pure-white);
+      color: var(--bg-dark);
+    }
+
+    .studio-shell {
+      display: flex;
+      padding-top: 46px;
+      min-height: 100vh;
+    }
+
+    .studio-sidebar {
+      width: 360px;
+      flex-shrink: 0;
+      background-color: #101010;
+      border-right: 1px solid var(--hairline-dark);
+      height: calc(100vh - 46px);
+      position: sticky;
+      top: 46px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    body.editor-hidden .studio-sidebar,
+    body.client-fullscreen .studio-sidebar,
+    body.client-fullscreen .studio-bar,
+    body.client-only-mode .studio-sidebar,
+    body.client-only-mode .studio-bar,
+    body.client-only-mode .exit-fullscreen-btn {
+      display: none !important;
+    }
+
+    body.client-fullscreen .studio-shell,
+    body.client-only-mode .studio-shell { padding-top: 0; }
+    body.client-fullscreen .prop-nav,
+    body.client-only-mode .prop-nav { top: 0; }
+
+    .st-status-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 5px 9px;
+      border: 1px solid var(--hairline-dark);
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .st-status-pill:hover { border-color: var(--hairline-dark-strong); color: var(--pure-white); }
+    .st-status-dot {
+      width: 6px;
+      height: 6px;
+      background-color: var(--ink-muted);
+      display: inline-block;
+    }
+    .st-status-pill.online { color: var(--pure-white); border-color: rgba(255, 90, 31, 0.45); }
+    .st-status-pill.online .st-status-dot { background-color: var(--accent); }
+
+    /* Modal Brutalista do Estúdio (Publicar / Minhas Propostas / SQL) */
+    .st-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background-color: rgba(8, 8, 8, 0.84);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .st-modal-backdrop.open { display: flex; }
+
+    .st-modal {
+      width: 100%;
+      max-width: 620px;
+      max-height: 86vh;
+      background-color: #101010;
+      border: 1px solid var(--hairline-dark-strong);
+      border-top: 2px solid var(--accent);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .st-modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--hairline-dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .st-modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .st-code-block {
+      background-color: #080808;
+      border: 1px solid var(--hairline-dark);
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.55;
+      color: var(--ink-light);
+      overflow-x: auto;
+      white-space: pre;
+      margin: 0;
+    }
+
+    .prop-list-item {
+      border: 1px solid var(--hairline-dark);
+      background-color: #141414;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .prop-list-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .prop-list-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cloud-tip {
+      border-left: 2px solid var(--accent);
+      background-color: #141414;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+    }
+
+    .exit-fullscreen-btn {
+      display: none;
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 200;
+      padding: 10px 14px;
+      background-color: var(--bg-dark);
+      color: var(--pure-white);
+      border: 1px solid var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+    body.client-fullscreen .exit-fullscreen-btn { display: block; }
+
+    .studio-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-bottom: 1px solid var(--hairline-dark);
+    }
+
+    .st-tab {
+      padding: 12px 2px;
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--hairline-dark);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+    .st-tab:last-child { border-right: none; }
+    .st-tab.active {
+      color: var(--accent);
+      background-color: rgba(255, 90, 31, 0.08);
+    }
+
+    .studio-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 14px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .f-group { display: flex; flex-direction: column; gap: 6px; }
+    .f-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .f-input, .f-textarea, .f-select {
+      width: 100%;
+      background-color: #181818;
+      border: 1px solid var(--hairline-dark);
+      color: var(--pure-white);
+      padding: 8px 10px;
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .f-input:focus, .f-textarea:focus, .f-select:focus { border-color: var(--accent); }
+    .f-textarea { min-height: 72px; resize: vertical; line-height: 1.45; }
+
+    .f-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .st-card {
+      padding: 12px;
+      border: 1px solid var(--hairline-dark);
+      background-color: #141414;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .st-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .st-del {
+      background: transparent;
+      border: none;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .st-del:hover { color: var(--accent); }
+
+    .st-add {
+      width: 100%;
+      padding: 10px;
+      background: transparent;
+      border: 1px dashed var(--hairline-dark-strong);
+      color: var(--ink-light);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+    .st-add:hover { border-color: var(--accent); color: var(--accent); }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border: 1px solid var(--hairline-dark);
+      background-color: #141414;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+    .toggle-row input { accent-color: var(--accent); cursor: pointer; }
+
+    .studio-preview { flex: 1; min-width: 0; }
+    .studio-preview .prop-nav { top: 46px; }
+
+    @media (max-width: 960px) {
+      .studio-sidebar {
+        position: fixed;
+        top: 46px;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: 360px;
+        z-index: 90;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- BARRA SUPERIOR DO ESTÚDIO -->
+  <header class="studio-bar">
+    <div class="studio-group">
+      <div class="studio-id">
+        <svg class="reg-mark" viewBox="0 0 24 24" style="color: var(--accent); opacity: 1;">
+          <circle cx="12" cy="12" r="7"></circle>
+          <line x1="12" y1="1" x2="12" y2="23"></line>
+          <line x1="1" y1="12" x2="23" y2="12"></line>
+        </svg>
+        REOLO <span>//</span> PROP-GEN v4.0
+      </div>
+      <button type="button" class="st-status-pill" id="btnCloudStatus" title="Configuração Supabase e SQL">
+        <span class="st-status-dot"></span>
+        <span id="cloudStatusText">OFFLINE</span>
+      </button>
+    </div>
+
+    <div class="studio-group" aria-label="Presets de proposta">
+      <button type="button" class="st-btn active" data-preset="identidade">Identidade Visual</button>
+      <button type="button" class="st-btn" data-preset="brandbook">Brandbook</button>
+      <button type="button" class="st-btn" data-preset="motion">Motion Graphics</button>
+      <button type="button" class="st-btn" data-preset="apresentacao">Apresentação</button>
+    </div>
+
+    <div class="studio-group">
+      <button type="button" class="st-btn" id="btnMyProposals" style="display:none;">Minhas Propostas</button>
+      <button type="button" class="st-btn st-btn-export" id="btnPublishModal" style="display:none;">Publicar Link</button>
+      <button type="button" class="st-btn" id="btnToggleEditor">Ocultar Editor</button>
+      <button type="button" class="st-btn" id="btnClientFullscreen">Tela Cheia Cliente</button>
+      <button type="button" class="st-btn" id="btnExportHtml">Exportar HTML</button>
+      <button type="button" class="st-btn" id="btnLogout" style="display:none;">Sair</button>
+    </div>
+  </header>
+
+  <button type="button" class="exit-fullscreen-btn" id="btnExitFullscreen">← Voltar ao Estúdio</button>
+
+  <!-- TELA OVERLAY (CARREGAMENTO / 404 / LOGIN DO ESTÚDIO) -->
+  <div id="cloudOverlay" class="cloud-screen" aria-live="polite"></div>
+
+  <!-- MODAL DO ESTÚDIO (PUBLICAR / MINHAS PROPOSTAS / SQL) -->
+  <div id="studioModalBackdrop" class="st-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="st-modal">
+      <div class="st-modal-head">
+        <span class="eyebrow" id="studioModalTitle">REOLO // CLOUD</span>
+        <button type="button" class="st-btn" id="btnCloseStudioModal">Fechar ✕</button>
+      </div>
+      <div class="st-modal-body" id="studioModalBody"></div>
+    </div>
+  </div>
+
+  <!-- WORKSPACE -->
+  <div class="studio-shell">
+    <aside class="studio-sidebar">
+      <div class="studio-tabs">
+        <button type="button" class="st-tab active" data-tab="geral">Geral</button>
+        <button type="button" class="st-tab" data-tab="escopo">Escopo</button>
+        <button type="button" class="st-tab" data-tab="midia">Mídia</button>
+        <button type="button" class="st-tab" data-tab="prazo">Prazo/$</button>
+        <button type="button" class="st-tab" data-tab="visual">Visual</button>
+      </div>
+      <div class="studio-body" id="studioBody"></div>
+    </aside>
+
+    <main class="studio-preview">
+      <div id="proposalMount" class="proposal-root"></div>
+    </main>
+  </div>
+
+  <div id="toastBar" class="toast-bar" role="status" aria-live="polite"></div>
+
+  <script>
+    // ==========================================
+    // CONFIGURAÇÃO SUPABASE (COLE SUAS CHAVES AQUI)
+    // ==========================================
+    const SUPABASE_URL = "https://fkrhavjpuwitnttyimuy.supabase.co";      // Ex: "https://xxxxx.supabase.co"
+    const SUPABASE_ANON_KEY = "sb_publishable_xFw4mmglCVPxopa8c2FVVg_FbKFRnS9"; // Sua chave pública (anon / publishable)
+
+    const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let currentSlug = "";
+    let currentUser = null;
+
+    const SETUP_SQL = `-- 1. Cria a tabela de propostas
+create table if not exists public.propostas (
+  slug text primary key,
+  client_name text,
+  project_title text,
+  data jsonb not null,
+  updated_at timestamptz default now()
+);
+
+-- 2. Ativa Row Level Security (RLS)
+alter table public.propostas enable row level security;
+
+-- 3. Leitura pública para qualquer pessoa com o link (?p=slug)
+create policy "Leitura publica de propostas"
+  on public.propostas for select
+  using (true);
+
+-- 4. Escrita, edição e exclusão apenas para usuário autenticado (Estúdio)
+create policy "Insercao apenas autenticado"
+  on public.propostas for insert
+  to authenticated
+  with check (true);
+
+create policy "Edicao apenas autenticado"
+  on public.propostas for update
+  to authenticated
+  using (true)
+  with check (true);
+
+create policy "Exclusao apenas autenticado"
+  on public.propostas for delete
+  to authenticated
+  using (true);`;
+
+    // =========================================================================
+    // BIBLIOTECA DE ÍCONES SVG MINIMALISTAS (TRAÇO 1.5PX) + MICROGRAPHICS
+    // =========================================================================
+    const ICONS = {
+      compass: '<svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16 8 14 14 8 16 10 10 16 8"/></svg>',
+      layers: '<svg class="svg-icon" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>',
+      book: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+      play: '<svg class="svg-icon" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+      layout: '<svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>',
+      package: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M16.5 9.4l-9-5.19"/><path d="M21 16V8l-9-5-9 5v8l9 5 9-5z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
+      sparkles: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>',
+      target: '<svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
+      box: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 16V8l-9-5-9 5v8l9 5 9-5z"/></svg>',
+      file: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M14 2H6v20h12V8z"/><polyline points="14 2 14 8 18 8"/></svg>',
+      // Ícones de apoio de UI
+      user: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>',
+      clock: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
+      calendar: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+      whatsapp: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5z"/></svg>',
+      mail: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14"/><polyline points="3 7 12 13 21 7"/></svg>',
+      printer: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4v-7h16v7h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+      globe: '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><line x1="3" y1="12" x2="21" y2="12"/></svg>',
+      reg: '<svg class="reg-mark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><line x1="12" y1="1" x2="12" y2="23"/><line x1="1" y1="12" x2="23" y2="12"/></svg>',
+      crop: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><line x1="8" y1="0" x2="8" y2="16"/><line x1="0" y1="8" x2="16" y2="8"/></svg>',
+      barcode: '<svg width="54" height="16" viewBox="0 0 54 16" fill="currentColor" style="opacity:0.45;"><rect x="0" y="0" width="2" height="16"/><rect x="4" y="0" width="1" height="16"/><rect x="7" y="0" width="3" height="16"/><rect x="12" y="0" width="1" height="16"/><rect x="15" y="0" width="2" height="16"/><rect x="20" y="0" width="1" height="16"/><rect x="23" y="0" width="3" height="16"/><rect x="28" y="0" width="2" height="16"/><rect x="33" y="0" width="1" height="16"/><rect x="36" y="0" width="2" height="16"/><rect x="41" y="0" width="1" height="16"/><rect x="44" y="0" width="3" height="16"/><rect x="49" y="0" width="1" height="16"/><rect x="52" y="0" width="2" height="16"/></svg>'
+    };
+
+    const SCOPE_ICON_OPTIONS = [
+      { id: 'compass', label: 'Bússola (Estratégia)' },
+      { id: 'layers', label: 'Camadas (Identidade)' },
+      { id: 'book', label: 'Manual (Brandbook)' },
+      { id: 'play', label: 'Play (Motion/Vídeo)' },
+      { id: 'layout', label: 'Layout (Web/Slides)' },
+      { id: 'package', label: 'Pacote (Aplicações)' },
+      { id: 'sparkles', label: 'Direção Criativa' },
+      { id: 'target', label: 'Alvo (Posicionamento)' },
+      { id: 'box', label: 'Cubo (3D/Embalagem)' },
+      { id: 'file', label: 'Arquivo (Entregável)' }
+    ];
+
+    // Helper para gerar datas previstas a partir de hoje (DD/MM/YYYY)
+    function addDaysBR(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    const DEFAULT_PREDICT_NOTE = 'Previsibilidade financeira: os pagamentos seguem as datas previstas acima, independentemente de pausas ou ajustes no fluxo de aprovação.';
+
+    function make2xInstallments() {
+      return [
+        { label: '1ª Parcela', pct: 50, dueDate: addDaysBR(5) },
+        { label: '2ª Parcela', pct: 50, dueDate: addDaysBR(35) }
+      ];
+    }
+
+    function make3xInstallments() {
+      return [
+        { label: '1ª Parcela', pct: 40, dueDate: addDaysBR(5) },
+        { label: '2ª Parcela', pct: 30, dueDate: addDaysBR(35) },
+        { label: '3ª Parcela', pct: 30, dueDate: addDaysBR(65) }
+      ];
+    }
+
+    // =========================================================================
+    // PRESETS DE PROJETOS — REOLO
+    // =========================================================================
+    const PRESETS = {
+      identidade: {
+        code: 'REOLO-2026-01',
+        clientName: 'Casa Vértice',
+        projectTitle: 'Identidade Visual & Direção de Arte',
+        projectSubtitle: 'Construção de um sistema visual autoral, direto e pronto para escalar do digital ao impresso sem perder consistência.',
+        duration: '6 semanas',
+        validity: '15 dias',
+        whatsapp: '5511999999999',
+        email: 'reolodesigner@gmail.com',
+        contextText: 'Hoje a marca entrega um serviço excelente, mas a comunicação ainda não reflete esse nível. Nossa proposta é criar um [sistema visual limpo e reconhecível], com tipografia forte e regras simples para o dia a dia.',
+        pillars: [
+          { title: 'Reconhecimento imediato', desc: 'Marca desenhada para funcionar bem de um ícone pequeno até grandes formatos.' },
+          { title: 'Escaneabilidade real', desc: 'Hierarquia clara de cores e fontes que facilita a leitura em qualquer tela.' },
+          { title: 'Autonomia para o time', desc: 'Arquivos organizados e guia prático para aplicar sem depender de ajustes constantes.' }
+        ],
+        scopeItems: [
+          { icon: 'compass', title: 'Imersão e Direção Criativa', desc: 'Reunião de alinhamento, mapeamento de referências e definição do território visual.', tag: 'PDF / Workshop' },
+          { icon: 'layers', title: 'Sistema de Logotipo', desc: 'Marca principal, versões reduzidas, símbolo isolado e variações monocromáticas.', tag: 'AI, SVG, PNG' },
+          { icon: 'sparkles', title: 'Tipografia e Paleta de Cores', desc: 'Definição de fontes, contrastes digitais e códigos técnicos de cor (RGB, CMYK, HEX).', tag: 'Guia Técnico' },
+          { icon: 'package', title: 'Aplicações Essenciais', desc: 'Cartão de visita, assinatura de e-mail, papel timbrado e capa de apresentações.', tag: 'Figma / PDF' },
+          { icon: 'book', title: 'Guia Rápido de Uso', desc: 'Manual objetivo com regras de aplicação, margens de segurança e arquivos finais.', tag: 'Brandbook PDF' }
+        ],
+        showCases: true,
+        cases: [
+          { caption: 'SISTEMA VISUAL & TIPOGRAFIA', mediaUrl: '', mediaType: 'image' },
+          { caption: 'APLICAÇÕES EM CONTEXTO REAL', mediaUrl: '', mediaType: 'image' }
+        ],
+        timeline: [
+          { duration: 'Semana 01', title: 'Imersão', desc: 'Alinhamento de objetivos e aprovação da direção criativa.' },
+          { duration: 'Semanas 02–03', title: 'Conceito Visual', desc: 'Desenho do logotipo, cores, tipografia e testes reais.' },
+          { duration: 'Semanas 04–05', title: 'Desdobramentos', desc: 'Aplicação nas peças essenciais e ajustes finos.' },
+          { duration: 'Semana 06', title: 'Entrega Final', desc: 'Fechamento de todos os arquivos e passagem de bastão.' }
+        ],
+        basePrice: 8500,
+        pixDiscount: 5,
+        pixDueDate: addDaysBR(5),
+        installments: make2xInstallments(),
+        predictabilityNote: DEFAULT_PREDICT_NOTE,
+        addons: [
+          { name: 'Brandbook Interativo Web', desc: 'Versão navegável do manual da marca para compartilhar por link.', price: 1800, selected: false },
+          { name: 'Vinheta em Motion (Logo)', desc: 'Animação curta do logotipo para vídeos, Reels e apresentações.', price: 1600, selected: false },
+          { name: 'Pack 18 Templates Figma', desc: 'Grade editável de posts e stories pronta para a rotina social.', price: 1400, selected: false }
+        ],
+        heroMediaUrl: '',
+        heroMediaType: 'image',
+        vignetteStrength: 0.72,
+        scopeTheme: 'light',
+        showMicrographics: true,
+        showScopeIcons: true,
+        showTechGrid: true,
+        accentColor: '#FF5A1F'
+      },
+      brandbook: {
+        code: 'REOLO-2026-02',
+        clientName: 'Atelier Norte',
+        projectTitle: 'Brandbook Editorial & Sistema de Marca',
+        projectSubtitle: 'Documentação clara e visual de todas as regras da marca para alinhar equipe interna, fornecedores e novas campanhas.',
+        duration: '4 semanas',
+        validity: '15 dias',
+        whatsapp: '5511999999999',
+        email: 'reolodesigner@gmail.com',
+        contextText: 'Com mais pessoas criando materiais para a marca, a falta de padrão gera ruído. Vamos organizar um [manual direto ao ponto], cobrindo grid, fotografia, tipografia e exemplos reais de uso.',
+        pillars: [
+          { title: 'Padronização sem engessar', desc: 'Regras claras que mantêm a identidade coesa sem travar a criatividade.' },
+          { title: 'Consulta rápida', desc: 'Estrutura pensada para encontrar qualquer código ou regra em segundos.' },
+          { title: 'Acervo centralizado', desc: 'Todos os vetores, fontes e templates organizados em pastas limpas.' }
+        ],
+        scopeItems: [
+          { icon: 'target', title: 'Auditoria Visual', desc: 'Revisão dos materiais atuais para corrigir desvios de cor, fonte e proporção.', tag: 'Diagnóstico' },
+          { icon: 'book', title: 'Manual de Regras Técnicas', desc: 'Malha de construção, reduções mínimas, paleta e hierarquia tipográfica.', tag: 'PDF Editorial' },
+          { icon: 'sparkles', title: 'Direção de Arte e Fotografia', desc: 'Guia prático de enquadramento, luz, tratamento de cor e grafismos.', tag: 'Guia Visual' },
+          { icon: 'file', title: 'Biblioteca de Assets', desc: 'Pacote final organizado com todos os arquivos prontos para web e impressão.', tag: 'Drive / Figma' }
+        ],
+        showCases: false,
+        cases: [],
+        timeline: [
+          { duration: 'Semana 01', title: 'Auditoria', desc: 'Levantamento do acervo atual e estrutura do manual.' },
+          { duration: 'Semana 02', title: 'Regras Base', desc: 'Documentação de logotipo, tipografia e cores.' },
+          { duration: 'Semana 03', title: 'Direção e Exemplos', desc: 'Criação de pranchas práticas de uso correto.' },
+          { duration: 'Semana 04', title: 'Entrega', desc: 'Revisão final e organização da biblioteca.' }
+        ],
+        basePrice: 6400,
+        pixDiscount: 5,
+        pixDueDate: addDaysBR(5),
+        installments: make2xInstallments(),
+        predictabilityNote: DEFAULT_PREDICT_NOTE,
+        addons: [
+          { name: 'Template de Pitch Deck', desc: '15 slides mestres no Figma ou PowerPoint seguindo o novo manual.', price: 1600, selected: false },
+          { name: 'Workshop com a Equipe', desc: 'Sessão online de 90 min para apresentar o manual ao time.', price: 900, selected: false }
+        ],
+        heroMediaUrl: '',
+        heroMediaType: 'image',
+        vignetteStrength: 0.72,
+        scopeTheme: 'light',
+        showMicrographics: true,
+        showScopeIcons: true,
+        showTechGrid: true,
+        accentColor: '#FF5A1F'
+      },
+      motion: {
+        code: 'REOLO-2026-03',
+        clientName: 'Pulse Audio Lab',
+        projectTitle: 'Sistema de Motion Graphics & Campanha',
+        projectSubtitle: 'Linguagem de movimento proprietária para dar ritmo, impacto e assinatura visual aos vídeos e lançamentos da marca.',
+        duration: '4 semanas',
+        validity: '10 dias',
+        whatsapp: '5511999999999',
+        email: 'reolodesigner@gmail.com',
+        contextText: 'Uma marca presente em vídeo precisa de identidade em movimento. Vamos criar [cortes precisos, tipografia viva e ritmo] para transformar lançamentos e conteúdos sociais em peças memoráveis.',
+        pillars: [
+          { title: 'Assinatura cinética', desc: 'Movimentos que carregam a personalidade da marca mesmo sem o logo na tela.' },
+          { title: 'Múltiplos formatos', desc: 'Entregas pensadas para horizontal (16:9) e vertical (9:16).' },
+          { title: 'Agilidade na edição', desc: 'Pacote de tarjas e transições editáveis para acelerar a rotina.' }
+        ],
+        scopeItems: [
+          { icon: 'layout', title: 'Styleframes e Storyboard', desc: 'Definição visual quadro a quadro antes da etapa de animação.', tag: 'PDF / Figma' },
+          { icon: 'play', title: 'Vinheta e Assinatura de Logo', desc: 'Animação principal de abertura e encerramento com fundo transparente.', tag: 'MP4 / MOV Alpha' },
+          { icon: 'sparkles', title: 'Filme Manifesto 30s', desc: 'Peça tipográfica e visual de lançamento com sound design sob medida.', tag: 'Full HD / 4K' },
+          { icon: 'box', title: 'Kit de Tarjas e Transições', desc: 'Arquivos MOGRT editáveis para uso direto no Premiere e After Effects.', tag: 'MOGRT / AE' }
+        ],
+        showCases: true,
+        cases: [
+          { caption: 'REEL / REFERÊNCIA DE RITMO', mediaUrl: '', mediaType: 'video' },
+          { caption: 'STYLEFRAME TIPOGRAFIA', mediaUrl: '', mediaType: 'image' }
+        ],
+        timeline: [
+          { duration: 'Semana 01', title: 'Styleframes', desc: 'Aprovação do visual estático e da proposta de ritmo.' },
+          { duration: 'Semana 02', title: 'Animatic', desc: 'Bloqueio de tempo, cortes e sincronia com trilha.' },
+          { duration: 'Semana 03', title: 'Animação Final', desc: 'Refino de curvas, textura e finalização de áudio.' },
+          { duration: 'Semana 04', title: 'Renders e Kit', desc: 'Exportação final em todos os formatos e MOGRTs.' }
+        ],
+        basePrice: 7200,
+        pixDiscount: 5,
+        pixDueDate: addDaysBR(5),
+        installments: make2xInstallments(),
+        predictabilityNote: DEFAULT_PREDICT_NOTE,
+        addons: [
+          { name: 'Trilha Sonora Original', desc: 'Composição exclusiva de 30s com licença comercial perpétua.', price: 1500, selected: false },
+          { name: '5 Cuts para Anúncios', desc: 'Adaptação do filme principal em pílulas curtas para tráfego pago.', price: 1800, selected: false }
+        ],
+        heroMediaUrl: '',
+        heroMediaType: 'image',
+        vignetteStrength: 0.72,
+        scopeTheme: 'dark',
+        showMicrographics: true,
+        showScopeIcons: true,
+        showTechGrid: true,
+        accentColor: '#FF5A1F'
+      },
+      apresentacao: {
+        code: 'REOLO-2026-04',
+        clientName: 'Vértice Engenharia',
+        projectTitle: 'Apresentação Comercial & Pitch Deck',
+        projectSubtitle: 'Reestruturação completa do discurso visual comercial para reuniões mais diretas, claras e convincentes.',
+        duration: '3 semanas',
+        validity: '15 dias',
+        whatsapp: '5511999999999',
+        email: 'reolodesigner@gmail.com',
+        contextText: 'Slides cheios de texto pequeno cansam quem assiste. Vamos transformar sua apresentação em uma [narrativa limpa e escaneável], com hierarquia clara e dados fáceis de entender em segundos.',
+        pillars: [
+          { title: 'Ritmo de leitura', desc: 'Uma ideia central por tela para manter a atenção durante toda a reunião.' },
+          { title: 'Dados que convencem', desc: 'Gráficos e tabelas redesenhados com contraste limpo e zero poluição.' },
+          { title: 'Fácil de atualizar', desc: 'Slides mestres prontos para sua equipe editar números sem quebrar o layout.' }
+        ],
+        scopeItems: [
+          { icon: 'compass', title: 'Roteiro e Estrutura Visual', desc: 'Organização da sequência comercial para dar força aos argumentos principais.', tag: 'Estrutura' },
+          { icon: 'layout', title: 'Deck Principal (20 Slides)', desc: 'Diagramação sob medida com infográficos, fotos e tipografia editorial.', tag: 'Figma / Slides' },
+          { icon: 'file', title: 'Slides Mestres Editáveis', desc: 'Versão aberta para o time duplicar e atualizar propostas futuras.', tag: 'PPTX / G-Slides' }
+        ],
+        showCases: false,
+        cases: [],
+        timeline: [
+          { duration: 'Semana 01', title: 'Roteiro e Piloto', desc: 'Estrutura completa e aprovação visual em 3 slides-chave.' },
+          { duration: 'Semana 02', title: 'Diagramação', desc: 'Design dos 20 slides, gráficos e refinamento de leitura.' },
+          { duration: 'Semana 03', title: 'Entrega Final', desc: 'Ajustes finais, PDF leve e arquivo editável.' }
+        ],
+        basePrice: 4800,
+        pixDiscount: 5,
+        pixDueDate: addDaysBR(5),
+        installments: make2xInstallments(),
+        predictabilityNote: DEFAULT_PREDICT_NOTE,
+        addons: [
+          { name: 'One-Pager Executivo', desc: 'Resumo de 1 página em PDF para disparo rápido no WhatsApp.', price: 750, selected: false },
+          { name: 'Versão Navegável HTML', desc: 'Transformação do deck em link interativo responsivo.', price: 1400, selected: false }
+        ],
+        heroMediaUrl: '',
+        heroMediaType: 'image',
+        vignetteStrength: 0.72,
+        scopeTheme: 'light',
+        showMicrographics: true,
+        showScopeIcons: true,
+        showTechGrid: true,
+        accentColor: '#FF5A1F'
+      }
+    };
+
+    // =========================================================================
+    // ESTADO & UTILITÁRIOS
+    // =========================================================================
+    let state = JSON.parse(JSON.stringify(PRESETS.identidade));
+    let activeTab = 'geral';
+    let paymentMethod = 'installments'; // 'installments' | 'pix'
+
+    function fmtBRL(val) {
+      return (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatHighlights(text) {
+      return esc(text).replace(/\[([^\]]+)\]/g, '<span class="hl-accent">$1</span>');
+    }
+
+    function applyAccentColor() {
+      document.documentElement.style.setProperty('--accent', state.accentColor || '#FF5A1F');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastBar');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function slugify(str) {
+      return String(str || 'proposta')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'proposta';
+    }
+
+    function copyTextSafe(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || 'Copiado');
+      } catch (err) {
+        showToast('Não foi possível copiar');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function getPublicProposalUrl(slug) {
+      return `${window.location.origin}${window.location.pathname}?p=${encodeURIComponent(slug)}`;
+    }
+
+    // Detecta tipo de mídia a partir da URL (YouTube, Vimeo, MP4/WebM ou Imagem/GIF)
+    function renderMediaElement(url, fallbackType) {
+      if (!url) {
+        return `<div class="case-placeholder">${ICONS.layout}<span>Adicione imagem, GIF ou vídeo na aba Mídia</span></div>`;
+      }
+      const cleanUrl = url.trim();
+      const ytMatch = cleanUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{11})/);
+      if (ytMatch) {
+        return `<iframe src="https://www.youtube.com/embed/${ytMatch[1]}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+      }
+      const vimeoMatch = cleanUrl.match(/vimeo\.com\/(\d+)/);
+      if (vimeoMatch) {
+        return `<iframe src="https://player.vimeo.com/video/${vimeoMatch[1]}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+      }
+      const isVideo = fallbackType === 'video' || /^data:video\//i.test(cleanUrl) || /\.(mp4|webm|ogg)(\?.*)?$/i.test(cleanUrl);
+      if (isVideo) {
+        return `<video src="${esc(cleanUrl)}" autoplay muted loop playsinline></video>`;
+      }
+      return `<img src="${esc(cleanUrl)}" alt="Referência visual REOLO" />`;
+    }
+
+    function computeTotals() {
+      const base = Number(state.basePrice) || 0;
+      const selectedAddons = state.addons.filter((a) => a.selected);
+      const addonsSum = selectedAddons.reduce((acc, a) => acc + (Number(a.price) || 0), 0);
+      const subtotal = base + addonsSum;
+      const discPct = Number(state.pixDiscount) || 0;
+      const discount = paymentMethod === 'pix' ? subtotal * (discPct / 100) : 0;
+      const total = Math.max(0, subtotal - discount);
+
+      const schedule = (state.installments || []).map((inst) => {
+        const pct = Number(inst.pct) || 0;
+        return {
+          label: inst.label || 'Parcela',
+          pct,
+          dueDate: inst.dueDate || 'A definir',
+          amount: total * (pct / 100)
+        };
+      });
+
+      const payLabel = paymentMethod === 'pix'
+        ? `À vista no Pix (${discPct}% de desconto) · Vencimento ${state.pixDueDate || 'A definir'}`
+        : `Parcelado em ${schedule.length}x com datas previstas`;
+
+      const payNote = paymentMethod === 'pix'
+        ? `Economia de ${fmtBRL(discount)} · Pagamento único em ${state.pixDueDate || 'A definir'}`
+        : `${schedule.length}x com datas fixas previstas abaixo`;
+
+      return { base, selectedAddons, addonsSum, subtotal, discPct, discount, total, schedule, payLabel, payNote };
+    }
+
+    function buildApprovalMessage() {
+      const t = computeTotals();
+      const addonsList = t.selectedAddons.length
+        ? t.selectedAddons.map((a) => `${a.name} (${fmtBRL(a.price)})`).join(', ')
+        : 'Nenhum adicional';
+
+      const paymentDetails = paymentMethod === 'pix'
+        ? [`Pagamento: À vista no Pix (${t.discPct}% de desconto) — Vencimento: ${state.pixDueDate || 'A definir'}`]
+        : [
+            `Pagamento: Parcelado com datas previstas (${t.schedule.length}x):`,
+            ...t.schedule.map((s) => `  • ${s.label} (${s.pct}%): ${fmtBRL(s.amount)} — Data prevista: ${s.dueDate}`)
+          ];
+
+      return [
+        `Olá, REOLO!`,
+        `Aprovo a proposta ${state.code} para ${state.clientName}.`,
+        ``,
+        `Projeto: ${state.projectTitle}`,
+        `Opcionais: ${addonsList}`,
+        ...paymentDetails,
+        `Valor final: ${fmtBRL(t.total)}`,
+        ``,
+        `Podemos seguir com os próximos passos.`
+      ].join('\n');
+    }
+
+    function renderCropMarks() {
+      if (!state.showMicrographics) return '';
+      return `
+        <span class="crop-mark crop-tl" aria-hidden="true">${ICONS.crop}</span>
+        <span class="crop-mark crop-tr" aria-hidden="true">${ICONS.crop}</span>
+        <span class="crop-mark crop-bl" aria-hidden="true">${ICONS.crop}</span>
+        <span class="crop-mark crop-br" aria-hidden="true">${ICONS.crop}</span>
+      `;
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DO EDITOR LATERAL (5 ABAS)
+    // =========================================================================
+    function renderStudio() {
+      const body = document.getElementById('studioBody');
+
+      if (activeTab === 'geral') {
+        const pillarsHtml = state.pillars.map((p, idx) => `
+          <div class="st-card">
+            <div class="st-card-head"><span>Pilar 0${idx + 1}</span></div>
+            <input class="f-input" data-pillar-idx="${idx}" data-pillar-field="title" value="${esc(p.title)}" placeholder="Título" />
+            <textarea class="f-textarea" style="min-height: 52px;" data-pillar-idx="${idx}" data-pillar-field="desc">${esc(p.desc)}</textarea>
+          </div>
+        `).join('');
+
+        body.innerHTML = `
+          <div class="f-row-2">
+            <div class="f-group">
+              <label class="f-label">Código</label>
+              <input class="f-input" data-bind="code" value="${esc(state.code)}" />
+            </div>
+            <div class="f-group">
+              <label class="f-label">Validade</label>
+              <input class="f-input" data-bind="validity" value="${esc(state.validity)}" />
+            </div>
+          </div>
+          <div class="f-group">
+            <label class="f-label">Cliente</label>
+            <input class="f-input" data-bind="clientName" value="${esc(state.clientName)}" />
+          </div>
+          <div class="f-group">
+            <label class="f-label">Título (H1 Hero)</label>
+            <textarea class="f-textarea" style="min-height: 56px;" data-bind="projectTitle">${esc(state.projectTitle)}</textarea>
+          </div>
+          <div class="f-group">
+            <label class="f-label">Subtítulo</label>
+            <textarea class="f-textarea" style="min-height: 60px;" data-bind="projectSubtitle">${esc(state.projectSubtitle)}</textarea>
+          </div>
+          <div class="f-group">
+            <label class="f-label"><span>Contexto</span><span style="color:var(--accent);">[destaque]</span></label>
+            <textarea class="f-textarea" data-bind="contextText">${esc(state.contextText)}</textarea>
+          </div>
+          <div class="f-row-2">
+            <div class="f-group">
+              <label class="f-label">WhatsApp</label>
+              <input class="f-input" data-bind="whatsapp" value="${esc(state.whatsapp)}" />
+            </div>
+            <div class="f-group">
+              <label class="f-label">E-mail</label>
+              <input class="f-input" data-bind="email" value="${esc(state.email)}" />
+            </div>
+          </div>
+          <div class="eyebrow" style="margin-top:4px;">Pilares</div>
+          ${pillarsHtml}
+        `;
+      } else if (activeTab === 'escopo') {
+        const itemsHtml = state.scopeItems.map((item, idx) => {
+          const opts = SCOPE_ICON_OPTIONS.map((o) =>
+            `<option value="${o.id}" ${item.icon === o.id ? 'selected' : ''}>${o.label}</option>`
+          ).join('');
+          return `
+            <div class="st-card">
+              <div class="st-card-head">
+                <span>Entregável 0${idx + 1}</span>
+                <button type="button" class="st-del" data-del-scope="${idx}">Remover</button>
+              </div>
+              <div class="f-row-2">
+                <select class="f-select" data-scope-idx="${idx}" data-scope-field="icon">${opts}</select>
+                <input class="f-input" data-scope-idx="${idx}" data-scope-field="tag" value="${esc(item.tag)}" placeholder="Tag / Formato" />
+              </div>
+              <input class="f-input" data-scope-idx="${idx}" data-scope-field="title" value="${esc(item.title)}" placeholder="Título" />
+              <textarea class="f-textarea" style="min-height: 50px;" data-scope-idx="${idx}" data-scope-field="desc">${esc(item.desc)}</textarea>
+            </div>
+          `;
+        }).join('');
+
+        body.innerHTML = `
+          ${itemsHtml}
+          <button type="button" class="st-add" id="btnAddScope">+ Adicionar Entregável</button>
+        `;
+      } else if (activeTab === 'midia') {
+        const casesHtml = state.cases.map((c, idx) => `
+          <div class="st-card">
+            <div class="st-card-head">
+              <span>FIG.0${idx + 1}</span>
+              <button type="button" class="st-del" data-del-case="${idx}">Remover</button>
+            </div>
+            <input class="f-input" data-case-idx="${idx}" data-case-field="caption" value="${esc(c.caption)}" placeholder="Legenda técnica" />
+            <input class="f-input" data-case-idx="${idx}" data-case-field="mediaUrl" value="${c.mediaUrl && c.mediaUrl.startsWith('data:') ? '' : esc(c.mediaUrl)}" placeholder="Cole URL (Imagem, GIF, MP4, YouTube, Vimeo)" />
+            <input type="file" class="f-input" accept="image/*,video/mp4,video/webm" data-case-upload="${idx}" />
+          </div>
+        `).join('');
+
+        body.innerHTML = `
+          <div class="cloud-tip">
+            DICA NUVEM // Para links rápidos e leves, prefira URLs diretas de imagem/vídeo (YouTube, Vimeo, Cloudinary) ou uploads menores que 1MB.
+          </div>
+          <div class="eyebrow">Fundo do Hero (Imagem, GIF ou MP4)</div>
+          <div class="st-card">
+            <input class="f-input" id="inputHeroUrl" value="${state.heroMediaUrl && state.heroMediaUrl.startsWith('data:') ? '' : esc(state.heroMediaUrl)}" placeholder="Cole URL direta (JPG, GIF, MP4)" />
+            <input type="file" id="inputHeroUpload" accept="image/*,video/mp4,video/webm" class="f-input" />
+            ${state.heroMediaUrl ? '<button type="button" class="st-del" id="btnClearHeroMedia" style="align-self:flex-start; color:var(--accent);">Remover mídia do Hero</button>' : ''}
+            <div class="f-group" style="margin-top:4px;">
+              <label class="f-label"><span>Vinheta / Escurecimento</span><span>${Math.round(state.vignetteStrength * 100)}%</span></label>
+              <input type="range" id="inputVignette" min="0.3" max="0.95" step="0.05" value="${state.vignetteStrength}" style="accent-color: var(--accent);" />
+            </div>
+          </div>
+
+          <div class="eyebrow" style="margin-top:6px;">Seção 03 / Referências & Cases</div>
+          <label class="toggle-row">
+            <span>Exibir Seção de Cases</span>
+            <input type="checkbox" id="toggleShowCases" ${state.showCases ? 'checked' : ''} />
+          </label>
+
+          ${state.showCases ? `
+            ${casesHtml}
+            <button type="button" class="st-add" id="btnAddCase">+ Adicionar Mídia / Case</button>
+          ` : ''}
+        `;
+      } else if (activeTab === 'prazo') {
+        const instHtml = (state.installments || []).map((inst, idx) => `
+          <div class="st-card">
+            <div class="st-card-head">
+              <span>Parcela 0${idx + 1}</span>
+              <button type="button" class="st-del" data-del-inst="${idx}">Remover</button>
+            </div>
+            <div class="f-row-2">
+              <input class="f-input" data-inst-idx="${idx}" data-inst-field="label" value="${esc(inst.label)}" placeholder="1ª Parcela" />
+              <input class="f-input" type="number" data-inst-idx="${idx}" data-inst-field="pct" value="${esc(inst.pct)}" placeholder="%" />
+            </div>
+            <input class="f-input" data-inst-idx="${idx}" data-inst-field="dueDate" value="${esc(inst.dueDate)}" placeholder="Data prevista (ex: 10/01/2027)" />
+          </div>
+        `).join('');
+
+        const pctSum = (state.installments || []).reduce((acc, i) => acc + (Number(i.pct) || 0), 0);
+
+        const timeHtml = state.timeline.map((step, idx) => `
+          <div class="st-card">
+            <div class="st-card-head">
+              <span>Etapa 0${idx + 1}</span>
+              <button type="button" class="st-del" data-del-time="${idx}">Remover</button>
+            </div>
+            <div class="f-row-2">
+              <input class="f-input" data-time-idx="${idx}" data-time-field="duration" value="${esc(step.duration)}" placeholder="Semana 01" />
+              <input class="f-input" data-time-idx="${idx}" data-time-field="title" value="${esc(step.title)}" placeholder="Título" />
+            </div>
+            <input class="f-input" data-time-idx="${idx}" data-time-field="desc" value="${esc(step.desc)}" placeholder="Descrição curta" />
+          </div>
+        `).join('');
+
+        const addonsHtml = state.addons.map((ad, idx) => `
+          <div class="st-card">
+            <div class="st-card-head">
+              <span>Opcional 0${idx + 1}</span>
+              <button type="button" class="st-del" data-del-addon="${idx}">Remover</button>
+            </div>
+            <div class="f-row-2">
+              <input class="f-input" data-addon-idx="${idx}" data-addon-field="name" value="${esc(ad.name)}" placeholder="Nome" />
+              <input class="f-input" type="number" data-addon-idx="${idx}" data-addon-field="price" value="${esc(ad.price)}" placeholder="Valor" />
+            </div>
+            <input class="f-input" data-addon-idx="${idx}" data-addon-field="desc" value="${esc(ad.desc)}" placeholder="Descrição curta" />
+          </div>
+        `).join('');
+
+        body.innerHTML = `
+          <div class="f-row-2">
+            <div class="f-group">
+              <label class="f-label">Prazo Total</label>
+              <input class="f-input" data-bind="duration" value="${esc(state.duration)}" />
+            </div>
+            <div class="f-group">
+              <label class="f-label">Valor Base (R$)</label>
+              <input class="f-input" type="number" data-bind="basePrice" value="${esc(state.basePrice)}" />
+            </div>
+          </div>
+          <div class="f-row-2">
+            <div class="f-group">
+              <label class="f-label">Desconto Pix (%)</label>
+              <input class="f-input" type="number" data-bind="pixDiscount" value="${esc(state.pixDiscount)}" />
+            </div>
+            <div class="f-group">
+              <label class="f-label">Data Pix à Vista</label>
+              <input class="f-input" data-bind="pixDueDate" value="${esc(state.pixDueDate)}" placeholder="10/01/2027" />
+            </div>
+          </div>
+
+          <div class="eyebrow" style="margin-top: 6px; justify-content: space-between; width: 100%;">
+            <span>Cronograma Financeiro</span>
+            <span style="color:${pctSum === 100 ? 'var(--ink-muted)' : 'var(--accent)'};">Soma: ${pctSum}%</span>
+          </div>
+          <div class="f-row-2">
+            <button type="button" class="st-btn" id="btnPreset2x">2x (50/50 · +30d)</button>
+            <button type="button" class="st-btn" id="btnPreset3x">3x (40/30/30 · +30/60d)</button>
+          </div>
+          ${instHtml}
+          <button type="button" class="st-add" id="btnAddInst">+ Adicionar Parcela</button>
+
+          <div class="f-group" style="margin-top: 4px;">
+            <label class="f-label">Nota de Previsibilidade</label>
+            <textarea class="f-textarea" style="min-height: 64px;" data-bind="predictabilityNote">${esc(state.predictabilityNote)}</textarea>
+          </div>
+
+          <div class="eyebrow" style="margin-top: 8px;">Cronograma do Projeto</div>
+          ${timeHtml}
+          <button type="button" class="st-add" id="btnAddTime">+ Adicionar Etapa</button>
+          <div class="eyebrow" style="margin-top: 8px;">Adicionais Opcionais</div>
+          ${addonsHtml}
+          <button type="button" class="st-add" id="btnAddAddon">+ Adicionar Opcional</button>
+        `;
+      } else if (activeTab === 'visual') {
+        body.innerHTML = `
+          <div class="f-group">
+            <label class="f-label">Tema da Seção de Escopo</label>
+            <div class="f-row-2">
+              <button type="button" class="st-btn ${state.scopeTheme === 'light' ? 'active' : ''}" data-scope-theme="light">Claro (#F5F5F2)</button>
+              <button type="button" class="st-btn ${state.scopeTheme === 'dark' ? 'active' : ''}" data-scope-theme="dark">Escuro (#0E0E0E)</button>
+            </div>
+          </div>
+
+          <label class="toggle-row">
+            <span>Micrographics REOLO</span>
+            <input type="checkbox" id="toggleMicrographics" ${state.showMicrographics ? 'checked' : ''} />
+          </label>
+
+          <label class="toggle-row">
+            <span>Ícones no Escopo</span>
+            <input type="checkbox" id="toggleScopeIcons" ${state.showScopeIcons ? 'checked' : ''} />
+          </label>
+
+          <label class="toggle-row">
+            <span>Grid Sutil no Fundo</span>
+            <input type="checkbox" id="toggleTechGrid" ${state.showTechGrid ? 'checked' : ''} />
+          </label>
+
+          <div class="f-group" style="margin-top:4px;">
+            <label class="f-label"><span>Cor de Acento (HEX)</span><span>${esc(state.accentColor)}</span></label>
+            <div class="f-row-2">
+              <input type="color" id="inputAccentPicker" value="${esc(state.accentColor)}" style="width:100%; height:36px; border:1px solid var(--hairline-dark); background:#181818; cursor:pointer;" />
+              <input type="text" class="f-input" id="inputAccentHex" value="${esc(state.accentColor)}" />
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DA PROPOSTA NAVEGÁVEL (VISÃO DO CLIENTE)
+    // =========================================================================
+    function buildProposalHtml() {
+      const t = computeTotals();
+      const v = state.vignetteStrength;
+      const vignetteBg = `radial-gradient(circle at center, rgba(14,14,14,${Math.max(0.2, v - 0.28)}) 0%, rgba(14,14,14,${v}) 75%, rgba(14,14,14,0.96) 100%)`;
+
+      const numCases = state.showCases ? '03' : null;
+      const numTimeline = state.showCases ? '04' : '03';
+      const numInvest = state.showCases ? '05' : '04';
+
+      const pillarsHtml = state.pillars.map((p, idx) => `
+        <div class="pillar-item">
+          <span class="pillar-num">0${idx + 1}</span>
+          <h3 class="pillar-title">${esc(p.title)}</h3>
+          <p class="pillar-desc">${esc(p.desc)}</p>
+        </div>
+      `).join('');
+
+      const scopeHtml = state.scopeItems.map((item, idx) => {
+        const iconSvg = ICONS[item.icon] || ICONS.layers;
+        return `
+          <div class="scope-row ${state.showScopeIcons ? '' : 'no-icon'}">
+            <span class="scope-num">${String(idx + 1).padStart(2, '0')}</span>
+            ${state.showScopeIcons ? `<div class="scope-icon-wrap" aria-hidden="true">${iconSvg}</div>` : ''}
+            <div class="scope-body">
+              <h3>${esc(item.title)}</h3>
+              <p>${esc(item.desc)}</p>
+            </div>
+            <span class="scope-tag">${esc(item.tag)}</span>
+          </div>
+        `;
+      }).join('');
+
+      const casesSectionHtml = state.showCases ? `
+        <section id="sec-cases" class="prop-section sec-cases">
+          <div class="prop-container">
+            <div class="sec-header">
+              <div>
+                <span class="eyebrow">${numCases} / Referências & Cases</span>
+                <h2 class="h1-condensed sec-h1">Direção Visual</h2>
+              </div>
+              ${state.showMicrographics ? `<span class="sec-micro-tag">${ICONS.reg} VISUAL ARCHIVE</span>` : ''}
+            </div>
+            <div class="cases-grid">
+              ${state.cases.map((c, idx) => `
+                <figure class="case-card" style="margin:0;">
+                  <div class="case-media-box">
+                    ${renderMediaElement(c.mediaUrl, c.mediaType)}
+                  </div>
+                  <figcaption class="case-caption">
+                    <span class="case-fig">FIG.0${idx + 1}</span>
+                    <span class="case-title">${esc(c.caption || 'REFERÊNCIA VISUAL')}</span>
+                  </figcaption>
+                </figure>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+      ` : '';
+
+      const timelineHtml = state.timeline.map((step, idx) => `
+        <div class="timeline-step">
+          <div class="timeline-meta">
+            <span style="color:var(--ink-muted);">0${idx + 1}</span>
+            <span class="timeline-duration">${ICONS.clock} ${esc(step.duration)}</span>
+          </div>
+          <h3>${esc(step.title)}</h3>
+          <p>${esc(step.desc)}</p>
+        </div>
+      `).join('');
+
+      const addonsHtml = state.addons.map((ad, idx) => `
+        <div class="addon-item ${ad.selected ? 'selected' : ''}" data-toggle-addon="${idx}" role="checkbox" aria-checked="${ad.selected ? 'true' : 'false'}" tabindex="0">
+          <div class="addon-box">${ad.selected ? '✓' : ''}</div>
+          <div>
+            <div class="addon-title">${esc(ad.name)}</div>
+            <div class="addon-desc">${esc(ad.desc)}</div>
+          </div>
+          <div class="addon-price">+ ${fmtBRL(ad.price)}</div>
+        </div>
+      `).join('');
+
+      return `
+        <!-- NAVEGAÇÃO SUPERIOR -->
+        <nav class="prop-nav" aria-label="Navegação da proposta">
+          <div class="prop-nav-inner">
+            <a href="#sec-hero" class="prop-brand">
+              ${state.showMicrographics ? ICONS.reg : ''}
+              <span>REOLO</span>
+            </a>
+            <div class="prop-nav-links">
+              <a href="#sec-contexto" class="prop-nav-link">Contexto</a>
+              <a href="#sec-escopo" class="prop-nav-link">Escopo</a>
+              ${state.showCases ? '<a href="#sec-cases" class="prop-nav-link">Cases</a>' : ''}
+              <a href="#sec-cronograma" class="prop-nav-link">Cronograma</a>
+              <a href="#sec-investimento" class="prop-nav-link">Investimento</a>
+            </div>
+            <span class="prop-nav-code">${esc(state.code)}</span>
+          </div>
+        </nav>
+
+        <!-- HERO CENTRALIZADO -->
+        <section id="sec-hero" class="sec-hero">
+          ${renderCropMarks()}
+          ${state.heroMediaUrl ? `<div class="hero-media-layer">${renderMediaElement(state.heroMediaUrl, state.heroMediaType)}</div>` : ''}
+          <div class="hero-vignette" style="background: ${vignetteBg};"></div>
+          <div class="hero-grain"></div>
+
+          <div class="hero-inner">
+            <div class="hero-center">
+              <span class="eyebrow">Proposta Comercial // 2026</span>
+              <h1 class="h1-condensed hero-title">${esc(state.projectTitle)}</h1>
+              <p class="hero-subtitle">${esc(state.projectSubtitle)}</p>
+              <a href="#sec-escopo" class="hero-anchor">Ver Escopo ↓</a>
+            </div>
+
+            <div class="hero-meta-bar">
+              <div class="hero-meta-item">
+                <span class="meta-k">${ICONS.user} Para</span>
+                <span class="meta-v">${esc(state.clientName)}</span>
+              </div>
+              <div class="hero-meta-item">
+                <span class="meta-k">${ICONS.clock} Prazo Estimado</span>
+                <span class="meta-v">${esc(state.duration)}</span>
+              </div>
+              <div class="hero-meta-item">
+                <span class="meta-k">${ICONS.calendar} Validade</span>
+                <span class="meta-v">${esc(state.validity)}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 01 / CONTEXTO -->
+        <section id="sec-contexto" class="prop-section sec-context">
+          <div class="prop-container">
+            <div class="context-grid">
+              <div class="context-aside">
+                <span class="eyebrow">01 / Contexto</span>
+                <h2 class="h1-condensed sec-h1">Ponto de Partida</h2>
+                ${state.showMicrographics ? '<span class="context-micro-label">BRIEFING // DIAGNÓSTICO</span>' : ''}
+              </div>
+              <p class="context-lead">${formatHighlights(state.contextText)}</p>
+            </div>
+            <div class="pillars-grid">${pillarsHtml}</div>
+          </div>
+        </section>
+
+        <!-- 02 / ESCOPO & ENTREGÁVEIS -->
+        <section id="sec-escopo" class="prop-section sec-scope ${state.scopeTheme === 'dark' ? 'theme-dark' : ''}">
+          <div class="prop-container">
+            <div class="sec-header">
+              <div>
+                <span class="eyebrow">02 / Escopo & Entregáveis</span>
+                <h2 class="h1-condensed sec-h1">O Que Será Entregue</h2>
+              </div>
+              ${state.showMicrographics ? `<span class="sec-micro-tag">${ICONS.reg} SPEC // 0${state.scopeItems.length} ITENS</span>` : ''}
+            </div>
+            <div class="scope-list">${scopeHtml}</div>
+          </div>
+        </section>
+
+        <!-- 03 / REFERÊNCIAS & CASES (OPCIONAL) -->
+        ${casesSectionHtml}
+
+        <!-- CRONOGRAMA -->
+        <section id="sec-cronograma" class="prop-section sec-timeline">
+          <div class="prop-container">
+            <div class="sec-header">
+              <div>
+                <span class="eyebrow">${numTimeline} / Cronograma</span>
+                <h2 class="h1-condensed sec-h1">Ritmo de Trabalho (${esc(state.duration)})</h2>
+              </div>
+              ${state.showMicrographics ? `<span class="sec-micro-tag">${ICONS.reg} TIMELINE</span>` : ''}
+            </div>
+            <div class="timeline-row">${timelineHtml}</div>
+          </div>
+        </section>
+
+        <!-- INVESTIMENTO & APROVAÇÃO -->
+        <section id="sec-investimento" class="prop-section sec-invest">
+          <div class="prop-container">
+            <div class="sec-header">
+              <div>
+                <span class="eyebrow">${numInvest} / Investimento & Aprovação</span>
+                <h2 class="h1-condensed sec-h1">Orçamento</h2>
+              </div>
+              ${state.showMicrographics ? `<span class="sec-micro-tag">${ICONS.reg} BRL // 2026</span>` : ''}
+            </div>
+
+            <div class="invest-layout">
+              <div>
+                <div class="base-row">
+                  <div>
+                    <span class="eyebrow">Projeto Base</span>
+                    <h3>${esc(state.projectTitle)}</h3>
+                  </div>
+                  <span class="base-price">${fmtBRL(t.base)}</span>
+                </div>
+
+                <div class="addons-kicker">
+                  <span>Adicionais Opcionais</span>
+                  <span id="addonsCountLabel">${t.selectedAddons.length} selecionado(s)</span>
+                </div>
+
+                <div id="propAddonsList">${addonsHtml}</div>
+              </div>
+
+              <div class="closing-panel">
+                ${renderCropMarks()}
+                <span class="eyebrow">Forma de Pagamento</span>
+                <div class="pay-toggle">
+                  <button type="button" class="pay-opt ${paymentMethod === 'installments' ? 'active' : ''}" data-pay="installments">Parcelado (${t.schedule.length}x)</button>
+                  <button type="button" class="pay-opt ${paymentMethod === 'pix' ? 'active' : ''}" data-pay="pix">Pix (-${t.discPct}%)</button>
+                </div>
+
+                <div class="total-display">
+                  <span class="meta-k">Total Final</span>
+                  <div class="total-number" id="propTotalNumber">${fmtBRL(t.total)}</div>
+                  <div class="total-note" id="propTotalNote">${t.payNote}</div>
+                </div>
+
+                <div class="pay-schedule" id="propPaySchedule">
+                  ${paymentMethod === 'installments'
+                    ? t.schedule.map((s) => `
+                        <div class="pay-schedule-row">
+                          <div class="pay-schedule-left">
+                            <span class="pay-schedule-label">${esc(s.label)} — ${s.pct}%</span>
+                            <span class="pay-schedule-date">Previsto: ${esc(s.dueDate)}</span>
+                          </div>
+                          <span class="pay-schedule-val">${fmtBRL(s.amount)}</span>
+                        </div>
+                      `).join('')
+                    : `
+                        <div class="pay-schedule-row">
+                          <div class="pay-schedule-left">
+                            <span class="pay-schedule-label">Pagamento Único (Pix)</span>
+                            <span class="pay-schedule-date">Previsto: ${esc(state.pixDueDate || 'A definir')}</span>
+                          </div>
+                          <span class="pay-schedule-val">${fmtBRL(t.total)}</span>
+                        </div>
+                      `
+                  }
+                </div>
+
+                ${state.predictabilityNote ? `<p class="pay-predict-note">${esc(state.predictabilityNote)}</p>` : ''}
+
+                <div class="cta-stack">
+                  <button type="button" class="btn-cta-main" data-action="whatsapp">
+                    <span class="cta-left">${ICONS.whatsapp} Aprovar via WhatsApp</span>
+                    <span>→</span>
+                  </button>
+                  <button type="button" class="btn-cta-sec" data-action="email">
+                    <span class="cta-left">${ICONS.mail} Aprovar via E-mail</span>
+                    <span>→</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RODAPÉ EDITORIAL REOLO -->
+        <footer class="prop-footer">
+          <div class="prop-footer-inner">
+            <div class="footer-brand-group">
+              <span style="color:var(--pure-white);">REOLO © 2026</span>
+              ${state.showMicrographics ? `
+                <span class="worldwide-badge">${ICONS.globe} SP // BR — WORLDWIDE</span>
+              ` : ''}
+            </div>
+
+            <div class="print-micro-group">
+              ${state.showMicrographics ? `
+                <div class="color-reg-bar" title="Registro de cor REOLO">
+                  <span class="color-swatch" style="background:#0E0E0E;"></span>
+                  <span class="color-swatch" style="background:#5C5C57;"></span>
+                  <span class="color-swatch" style="background:#F5F5F2;"></span>
+                  <span class="color-swatch" style="background:var(--accent);"></span>
+                </div>
+                ${ICONS.barcode}
+                <span>DOC // ${esc(state.code)}</span>
+              ` : ''}
+              <button type="button" class="btn-print-subtle" data-action="print">
+                ${ICONS.printer} Imprimir / PDF
+              </button>
+            </div>
+          </div>
+        </footer>
+      `;
+    }
+
+    function renderProposal() {
+      applyAccentColor();
+      const mount = document.getElementById('proposalMount');
+      mount.classList.toggle('has-tech-grid', !!state.showTechGrid);
+      mount.innerHTML = buildProposalHtml();
+    }
+
+    // =========================================================================
+    // EVENTOS DO ESTÚDIO
+    // =========================================================================
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state = JSON.parse(JSON.stringify(PRESETS[btn.dataset.preset]));
+        currentSlug = "";
+        paymentMethod = 'installments';
+        renderStudio();
+        renderProposal();
+        showToast(`Preset: ${btn.textContent}`);
+      });
+    });
+
+    document.querySelectorAll('.st-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.st-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        activeTab = tab.dataset.tab;
+        renderStudio();
+      });
+    });
+
+    const btnToggleEditor = document.getElementById('btnToggleEditor');
+    btnToggleEditor.addEventListener('click', () => {
+      const hidden = document.body.classList.toggle('editor-hidden');
+      btnToggleEditor.textContent = hidden ? 'Mostrar Editor' : 'Ocultar Editor';
+    });
+
+    document.getElementById('btnClientFullscreen').addEventListener('click', () => {
+      document.body.classList.add('client-fullscreen');
+    });
+
+    document.getElementById('btnExitFullscreen').addEventListener('click', () => {
+      document.body.classList.remove('client-fullscreen');
+    });
+
+    const studioBody = document.getElementById('studioBody');
+
+    studioBody.addEventListener('input', (e) => {
+      const el = e.target;
+      if (el.dataset.bind) {
+        state[el.dataset.bind] = el.value;
+        renderProposal();
+      } else if (el.dataset.pillarIdx !== undefined) {
+        state.pillars[Number(el.dataset.pillarIdx)][el.dataset.pillarField] = el.value;
+        renderProposal();
+      } else if (el.dataset.scopeIdx !== undefined) {
+        state.scopeItems[Number(el.dataset.scopeIdx)][el.dataset.scopeField] = el.value;
+        renderProposal();
+      } else if (el.dataset.caseIdx !== undefined) {
+        state.cases[Number(el.dataset.caseIdx)][el.dataset.caseField] = el.value;
+        renderProposal();
+      } else if (el.dataset.timeIdx !== undefined) {
+        state.timeline[Number(el.dataset.timeIdx)][el.dataset.timeField] = el.value;
+        renderProposal();
+      } else if (el.dataset.instIdx !== undefined) {
+        const f = el.dataset.instField;
+        state.installments[Number(el.dataset.instIdx)][f] = f === 'pct' ? Number(el.value) : el.value;
+        renderProposal();
+      } else if (el.dataset.addonIdx !== undefined) {
+        const f = el.dataset.addonField;
+        state.addons[Number(el.dataset.addonIdx)][f] = f === 'price' ? Number(el.value) : el.value;
+        renderProposal();
+      } else if (el.id === 'inputHeroUrl') {
+        state.heroMediaUrl = el.value;
+        state.heroMediaType = /\.(mp4|webm)(\?.*)?$/i.test(el.value) ? 'video' : 'image';
+        renderProposal();
+      } else if (el.id === 'inputVignette') {
+        state.vignetteStrength = Number(el.value);
+        renderStudio();
+        renderProposal();
+      } else if (el.id === 'inputAccentPicker' || el.id === 'inputAccentHex') {
+        if (/^#[0-9A-Fa-f]{6}$/.test(el.value)) {
+          state.accentColor = el.value.toUpperCase();
+          renderStudio();
+          renderProposal();
+        }
+      }
+    });
+
+    studioBody.addEventListener('change', (e) => {
+      const el = e.target;
+      if (el.id === 'inputHeroUpload') {
+        const file = el.files && el.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.heroMediaUrl = reader.result;
+          state.heroMediaType = file.type.startsWith('video/') ? 'video' : 'image';
+          renderStudio();
+          renderProposal();
+          showToast('Mídia aplicada ao Hero');
+        };
+        reader.readAsDataURL(file);
+      } else if (el.dataset.caseUpload !== undefined) {
+        const file = el.files && el.files[0];
+        if (!file) return;
+        const idx = Number(el.dataset.caseUpload);
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.cases[idx].mediaUrl = reader.result;
+          state.cases[idx].mediaType = file.type.startsWith('video/') ? 'video' : 'image';
+          renderStudio();
+          renderProposal();
+          showToast(`Mídia aplicada em FIG.0${idx + 1}`);
+        };
+        reader.readAsDataURL(file);
+      } else if (el.id === 'toggleShowCases') {
+        state.showCases = el.checked;
+        if (state.showCases && state.cases.length === 0) {
+          state.cases.push({ caption: 'REFERÊNCIA VISUAL', mediaUrl: '', mediaType: 'image' });
+        }
+        renderStudio(); renderProposal();
+      } else if (el.id === 'toggleMicrographics') {
+        state.showMicrographics = el.checked;
+        renderProposal();
+      } else if (el.id === 'toggleScopeIcons') {
+        state.showScopeIcons = el.checked;
+        renderProposal();
+      } else if (el.id === 'toggleTechGrid') {
+        state.showTechGrid = el.checked;
+        renderProposal();
+      }
+    });
+
+    studioBody.addEventListener('click', (e) => {
+      const el = e.target;
+      if (el.id === 'btnAddScope') {
+        state.scopeItems.push({ icon: 'file', title: 'Novo Entregável', desc: 'Descrição curta e objetiva do item.', tag: 'Formato' });
+        renderStudio(); renderProposal();
+      } else if (el.dataset.delScope !== undefined) {
+        state.scopeItems.splice(Number(el.dataset.delScope), 1);
+        renderStudio(); renderProposal();
+      } else if (el.id === 'btnAddCase') {
+        state.cases.push({ caption: 'NOVA REFERÊNCIA', mediaUrl: '', mediaType: 'image' });
+        renderStudio(); renderProposal();
+      } else if (el.dataset.delCase !== undefined) {
+        state.cases.splice(Number(el.dataset.delCase), 1);
+        renderStudio(); renderProposal();
+      } else if (el.id === 'btnClearHeroMedia') {
+        state.heroMediaUrl = '';
+        renderStudio(); renderProposal();
+      } else if (el.id === 'btnPreset2x') {
+        state.installments = make2xInstallments();
+        renderStudio(); renderProposal();
+        showToast('Parcelamento 2x (50/50) aplicado');
+      } else if (el.id === 'btnPreset3x') {
+        state.installments = make3xInstallments();
+        renderStudio(); renderProposal();
+        showToast('Parcelamento 3x (40/30/30) aplicado');
+      } else if (el.id === 'btnAddInst') {
+        const nextNum = (state.installments || []).length + 1;
+        state.installments.push({ label: `${nextNum}ª Parcela`, pct: 0, dueDate: addDaysBR(30 * nextNum) });
+        renderStudio(); renderProposal();
+      } else if (el.dataset.delInst !== undefined) {
+        state.installments.splice(Number(el.dataset.delInst), 1);
+        renderStudio(); renderProposal();
+      } else if (el.id === 'btnAddTime') {
+        state.timeline.push({ duration: 'Semana Extra', title: 'Nova Etapa', desc: 'Descrição objetiva da etapa.' });
+        renderStudio(); renderProposal();
+      } else if (el.dataset.delTime !== undefined) {
+        state.timeline.splice(Number(el.dataset.delTime), 1);
+        renderStudio(); renderProposal();
+      } else if (el.id === 'btnAddAddon') {
+        state.addons.push({ name: 'Novo Opcional', desc: 'Descrição curta do adicional.', price: 1200, selected: false });
+        renderStudio(); renderProposal();
+      } else if (el.dataset.delAddon !== undefined) {
+        state.addons.splice(Number(el.dataset.delAddon), 1);
+        renderStudio(); renderProposal();
+      } else if (el.dataset.scopeTheme) {
+        state.scopeTheme = el.dataset.scopeTheme;
+        renderStudio(); renderProposal();
+      }
+    });
+
+    // Interações da Proposta no Preview
+    document.getElementById('proposalMount').addEventListener('click', (e) => {
+      const addon = e.target.closest('[data-toggle-addon]');
+      if (addon) {
+        const idx = Number(addon.dataset.toggleAddon);
+        state.addons[idx].selected = !state.addons[idx].selected;
+        renderProposal();
+        return;
+      }
+
+      const pay = e.target.closest('[data-pay]');
+      if (pay) {
+        paymentMethod = pay.dataset.pay;
+        renderProposal();
+        return;
+      }
+
+      const action = e.target.closest('[data-action]');
+      if (action) {
+        if (action.dataset.action === 'print') {
+          window.print();
+          return;
+        }
+        const msg = buildApprovalMessage();
+        if (action.dataset.action === 'whatsapp') {
+          const phone = String(state.whatsapp || '').replace(/\D/g, '');
+          window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+        } else if (action.dataset.action === 'email') {
+          const subj = encodeURIComponent(`Aprovação Proposta ${state.code} — ${state.clientName}`);
+          window.location.href = `mailto:${state.email}?subject=${subj}&body=${encodeURIComponent(msg)}`;
+        }
+      }
+    });
+
+    // =========================================================================
+    // EXPORTAÇÃO DE HTML LIMPO E 100% AUTÔNOMO
+    // =========================================================================
+    document.getElementById('btnExportHtml').addEventListener('click', () => {
+      const coreCss = document.getElementById('core-proposal-styles').textContent;
+      const safeState = JSON.stringify(state).replace(/<\/script/gi, '<\\/script');
+
+      const clientScript = `
+        const PROP = ${safeState};
+        let payMode = '${paymentMethod}';
+        document.documentElement.style.setProperty('--accent', PROP.accentColor || '#FF5A1F');
+
+        function fmt(v) {
+          return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function escHtml(s) {
+          return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
+
+        function refresh() {
+          const base = Number(PROP.basePrice) || 0;
+          const sel = PROP.addons.filter(a => a.selected);
+          const addSum = sel.reduce((acc, a) => acc + (Number(a.price) || 0), 0);
+          const sub = base + addSum;
+          const discPct = Number(PROP.pixDiscount) || 0;
+          const disc = payMode === 'pix' ? sub * (discPct / 100) : 0;
+          const total = Math.max(0, sub - disc);
+          const schedule = (PROP.installments || []).map(i => ({
+            label: i.label || 'Parcela',
+            pct: Number(i.pct) || 0,
+            dueDate: i.dueDate || 'A definir',
+            amount: total * ((Number(i.pct) || 0) / 100)
+          }));
+
+          document.querySelectorAll('.addon-item').forEach((el, i) => {
+            const on = !!PROP.addons[i].selected;
+            el.classList.toggle('selected', on);
+            el.querySelector('.addon-box').textContent = on ? '✓' : '';
+          });
+
+          document.getElementById('addonsCountLabel').textContent = sel.length + ' selecionado(s)';
+          document.querySelectorAll('.pay-opt').forEach(b => b.classList.toggle('active', b.dataset.pay === payMode));
+          document.getElementById('propTotalNumber').textContent = fmt(total);
+          document.getElementById('propTotalNote').textContent = payMode === 'pix'
+            ? 'Economia de ' + fmt(disc) + ' · Pagamento único em ' + (PROP.pixDueDate || 'A definir')
+            : schedule.length + 'x com datas fixas previstas abaixo';
+
+          const schedEl = document.getElementById('propPaySchedule');
+          if (schedEl) {
+            schedEl.innerHTML = payMode === 'installments'
+              ? schedule.map(s => '<div class="pay-schedule-row"><div class="pay-schedule-left"><span class="pay-schedule-label">' + escHtml(s.label) + ' — ' + s.pct + '%</span><span class="pay-schedule-date">Previsto: ' + escHtml(s.dueDate) + '</span></div><span class="pay-schedule-val">' + fmt(s.amount) + '</span></div>').join('')
+              : '<div class="pay-schedule-row"><div class="pay-schedule-left"><span class="pay-schedule-label">Pagamento Único (Pix)</span><span class="pay-schedule-date">Previsto: ' + escHtml(PROP.pixDueDate || 'A definir') + '</span></div><span class="pay-schedule-val">' + fmt(total) + '</span></div>';
+          }
+
+          return { sel, total, discPct, schedule };
+        }
+
+        document.addEventListener('click', (e) => {
+          const ad = e.target.closest('[data-toggle-addon]');
+          if (ad) {
+            const i = Number(ad.dataset.toggleAddon);
+            PROP.addons[i].selected = !PROP.addons[i].selected;
+            refresh();
+            return;
+          }
+          const pb = e.target.closest('[data-pay]');
+          if (pb) {
+            payMode = pb.dataset.pay;
+            refresh();
+            return;
+          }
+          const act = e.target.closest('[data-action]');
+          if (act) {
+            if (act.dataset.action === 'print') {
+              window.print();
+              return;
+            }
+            const r = refresh();
+            const addStr = r.sel.length ? r.sel.map(a => a.name + ' (' + fmt(a.price) + ')').join(', ') : 'Nenhum adicional';
+            const payLines = payMode === 'pix'
+              ? ['Pagamento: À vista no Pix (' + r.discPct + '% de desconto) — Vencimento: ' + (PROP.pixDueDate || 'A definir')]
+              : ['Pagamento: Parcelado com datas previstas (' + r.schedule.length + 'x):'].concat(
+                  r.schedule.map(s => '  • ' + s.label + ' (' + s.pct + '%): ' + fmt(s.amount) + ' — Data prevista: ' + s.dueDate)
+                );
+
+            const msg = [
+              'Olá, REOLO!',
+              'Aprovo a proposta ' + PROP.code + ' para ' + PROP.clientName + '.',
+              '',
+              'Projeto: ' + PROP.projectTitle,
+              'Opcionais: ' + addStr
+            ].concat(payLines, [
+              'Valor final: ' + fmt(r.total),
+              '',
+              'Podemos seguir com os próximos passos.'
+            ]).join('\\n');
+
+            if (act.dataset.action === 'whatsapp') {
+              const phone = String(PROP.whatsapp || '').replace(/\\D/g, '');
+              window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+            } else if (act.dataset.action === 'email') {
+              const subj = encodeURIComponent('Aprovação Proposta ' + PROP.code + ' — ' + PROP.clientName);
+              window.location.href = 'mailto:' + PROP.email + '?subject=' + subj + '&body=' + encodeURIComponent(msg);
+            }
+          }
+        });
+      `;
+
+      const htmlOut = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${esc(state.code)} • ${esc(state.clientName)} | REOLO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>${coreCss}</style>
+</head>
+<body>
+  <div class="proposal-root ${state.showTechGrid ? 'has-tech-grid' : ''}">${buildProposalHtml()}</div>
+  <script>${clientScript}<\/script>
+</body>
+</html>`;
+
+      const blob = new Blob([htmlOut], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const slug = (state.clientName || 'cliente').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      a.href = url;
+      a.download = `proposta-reolo-${slug}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('HTML limpo exportado');
+    });
+
+    // =========================================================================
+    // CLOUD EDITION v4.0 — MODAIS, AUTH E ROTEAMENTO (?p=slug)
+    // =========================================================================
+    const cloudOverlay = document.getElementById('cloudOverlay');
+    const studioModalBackdrop = document.getElementById('studioModalBackdrop');
+    const studioModalTitle = document.getElementById('studioModalTitle');
+    const studioModalBody = document.getElementById('studioModalBody');
+
+    function openStudioModal(title, html) {
+      studioModalTitle.textContent = title;
+      studioModalBody.innerHTML = html;
+      studioModalBackdrop.classList.add('open');
+    }
+
+    function closeStudioModal() {
+      studioModalBackdrop.classList.remove('open');
+    }
+
+    document.getElementById('btnCloseStudioModal').addEventListener('click', closeStudioModal);
+    studioModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === studioModalBackdrop) closeStudioModal();
+    });
+
+    function updateCloudBarUI() {
+      const statusBtn = document.getElementById('btnCloudStatus');
+      const statusText = document.getElementById('cloudStatusText');
+      const btnMy = document.getElementById('btnMyProposals');
+      const btnPub = document.getElementById('btnPublishModal');
+      const btnOut = document.getElementById('btnLogout');
+
+      if (sb && currentUser) {
+        statusBtn.classList.add('online');
+        statusText.textContent = 'CLOUD ON';
+        btnMy.style.display = 'inline-block';
+        btnPub.style.display = 'inline-block';
+        btnOut.style.display = 'inline-block';
+      } else {
+        statusBtn.classList.remove('online');
+        statusText.textContent = sb ? 'LOCAL (SEM LOGIN)' : 'OFFLINE';
+        btnMy.style.display = 'none';
+        btnPub.style.display = 'none';
+        btnOut.style.display = 'none';
+      }
+    }
+
+    function openConfigSqlModal() {
+      const connectedNote = sb
+        ? '<p style="font-size:12px; color:var(--accent); margin:0;">Chaves Supabase detectadas no código. Use o SQL abaixo no SQL Editor do Supabase caso ainda não tenha criado a tabela.</p>'
+        : '<p style="font-size:12px; color:var(--ink-muted); margin:0;">Para ativar links curtos (<strong>?p=slug</strong>), crie um projeto gratuito no <strong>Supabase</strong>, rode o SQL abaixo no SQL Editor, crie seu usuário em <strong>Authentication → Users</strong> e cole <code>SUPABASE_URL</code> e <code>SUPABASE_ANON_KEY</code> no topo do script deste arquivo.</p>';
+
+      openStudioModal('REOLO // COMO CONECTAR (SQL)', `
+        ${connectedNote}
+        <pre class="st-code-block">${esc(SETUP_SQL)}</pre>
+        <div class="f-row-2">
+          <button type="button" class="btn-cta-main" id="btnCopySqlModal"><span>Copiar SQL</span><span>→</span></button>
+          <button type="button" class="btn-cta-sec" id="btnCloseSqlInner"><span>Fechar</span><span>✕</span></button>
+        </div>
+      `);
+
+      document.getElementById('btnCopySqlModal').addEventListener('click', () => {
+        copyTextSafe(SETUP_SQL, 'SQL copiado para a área de transferência');
+      });
+      document.getElementById('btnCloseSqlInner').addEventListener('click', closeStudioModal);
+    }
+
+    function openPublishModal() {
+      if (!sb || !currentUser) {
+        openConfigSqlModal();
+        return;
+      }
+      const suggested = currentSlug || slugify(`${state.clientName}-${state.code.split('-').pop()}`);
+      openStudioModal('REOLO // PUBLICAR OU ATUALIZAR LINK', `
+        <p style="font-size:12.5px; color:var(--ink-muted); margin:0;">Defina o identificador curto (slug) para o link da proposta. Se o slug já existir, a proposta será atualizada no mesmo endereço.</p>
+        <div class="f-group">
+          <label class="f-label">Slug da Proposta</label>
+          <input class="f-input" id="inputPublishSlug" value="${esc(suggested)}" placeholder="ex: casa-vertice-identidade" />
+        </div>
+        <div class="cloud-tip" id="publishUrlPreview">${esc(getPublicProposalUrl(suggested))}</div>
+        <button type="button" class="btn-cta-main" id="btnConfirmPublish">
+          <span id="publishBtnLabel">Salvar e Gerar Link</span>
+          <span>→</span>
+        </button>
+        <div id="publishSuccessBox" style="display:none; flex-direction:column; gap:10px; padding-top:10px; border-top:1px solid var(--hairline-dark);">
+          <span class="eyebrow">Link Publicado // Pronto para Enviar</span>
+          <div class="f-row-2">
+            <button type="button" class="btn-cta-main" id="btnCopyPublishedUrl"><span>Copiar Link</span><span>→</span></button>
+            <button type="button" class="btn-cta-sec" id="btnOpenPublishedUrl"><span>Abrir</span><span>↗</span></button>
+          </div>
+        </div>
+      `);
+
+      const slugInput = document.getElementById('inputPublishSlug');
+      const previewEl = document.getElementById('publishUrlPreview');
+      slugInput.addEventListener('input', () => {
+        const clean = slugify(slugInput.value);
+        previewEl.textContent = getPublicProposalUrl(clean);
+      });
+
+      document.getElementById('btnConfirmPublish').addEventListener('click', async () => {
+        const finalSlug = slugify(slugInput.value);
+        slugInput.value = finalSlug;
+        const lbl = document.getElementById('publishBtnLabel');
+        lbl.textContent = 'Salvando...';
+
+        const { error } = await sb.from('propostas').upsert({
+          slug: finalSlug,
+          client_name: state.clientName || 'Sem cliente',
+          project_title: state.projectTitle || 'Proposta',
+          data: state,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'slug' });
+
+        if (error) {
+          lbl.textContent = 'Salvar e Gerar Link';
+          showToast('Erro ao salvar: ' + error.message);
+          return;
+        }
+
+        currentSlug = finalSlug;
+        lbl.textContent = 'Atualizado na Nuvem ✓';
+        const finalUrl = getPublicProposalUrl(finalSlug);
+        previewEl.textContent = finalUrl;
+        const successBox = document.getElementById('publishSuccessBox');
+        successBox.style.display = 'flex';
+        showToast('Proposta publicada!');
+
+        document.getElementById('btnCopyPublishedUrl').onclick = () => copyTextSafe(finalUrl, 'Link copiado!');
+        document.getElementById('btnOpenPublishedUrl').onclick = () => window.open(finalUrl, '_blank', 'noopener');
+      });
+    }
+
+    async function openMyProposalsModal() {
+      if (!sb || !currentUser) return;
+      openStudioModal('REOLO // MINHAS PROPOSTAS', '<p class="eyebrow loading-pulse">CARREGANDO LISTA...</p>');
+
+      const { data, error } = await sb
+        .from('propostas')
+        .select('slug, client_name, project_title, updated_at, payload:data')
+        .order('updated_at', { ascending: false });
+
+      if (error) {
+        studioModalBody.innerHTML = `<p style="font-size:12.5px; color:var(--accent);">Erro ao carregar: ${esc(error.message)}</p>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        studioModalBody.innerHTML = '<p style="font-size:12.5px; color:var(--ink-muted);">Nenhuma proposta publicada ainda. Clique em <strong>Publicar Link</strong> para salvar a primeira.</p>';
+        return;
+      }
+
+      studioModalBody.innerHTML = data.map((row) => {
+        const dt = row.updated_at ? new Date(row.updated_at).toLocaleDateString('pt-BR') : '';
+        return `
+          <div class="prop-list-item" data-row-slug="${esc(row.slug)}">
+            <div class="prop-list-meta">
+              <strong style="font-size:14px; color:var(--pure-white);">${esc(row.client_name)}</strong>
+              <span style="font-family:var(--font-mono); font-size:10px; color:var(--ink-muted);">${dt}</span>
+            </div>
+            <div style="font-size:12px; color:var(--ink-muted);">${esc(row.project_title)}</div>
+            <div style="font-family:var(--font-mono); font-size:10px; color:var(--accent);">?p=${esc(row.slug)}</div>
+            <div class="prop-list-actions">
+              <button type="button" class="st-btn active" data-act="load" data-slug="${esc(row.slug)}">Abrir no Editor</button>
+              <button type="button" class="st-btn" data-act="copy" data-slug="${esc(row.slug)}">Copiar Link</button>
+              <button type="button" class="st-btn" data-act="open" data-slug="${esc(row.slug)}">Abrir ↗</button>
+              <button type="button" class="st-btn" data-act="delete" data-slug="${esc(row.slug)}">Excluir</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      studioModalBody.onclick = async (e) => {
+        const btn = e.target.closest('[data-act]');
+        if (!btn) return;
+        const slug = btn.dataset.slug;
+        const act = btn.dataset.act;
+        const found = data.find((r) => r.slug === slug);
+
+        if (act === 'load' && found && found.payload) {
+          state = JSON.parse(JSON.stringify(found.payload));
+          currentSlug = slug;
+          renderStudio();
+          renderProposal();
+          closeStudioModal();
+          showToast(`Carregada: ${found.client_name}`);
+        } else if (act === 'copy') {
+          copyTextSafe(getPublicProposalUrl(slug), 'Link copiado!');
+        } else if (act === 'open') {
+          window.open(getPublicProposalUrl(slug), '_blank', 'noopener');
+        } else if (act === 'delete') {
+          if (btn.dataset.armed !== '1') {
+            btn.dataset.armed = '1';
+            btn.textContent = 'Confirmar Exclusão?';
+            btn.style.borderColor = 'var(--accent)';
+            btn.style.color = 'var(--accent)';
+            return;
+          }
+          const { error: delErr } = await sb.from('propostas').delete().eq('slug', slug);
+          if (delErr) {
+            showToast('Erro ao excluir: ' + delErr.message);
+            return;
+          }
+          if (currentSlug === slug) currentSlug = '';
+          showToast('Proposta excluída');
+          openMyProposalsModal();
+        }
+      };
+    }
+
+    function showLoginScreen() {
+      cloudOverlay.innerHTML = `
+        <div class="cloud-box">
+          <span class="eyebrow">REOLO // ACESSO AO ESTÚDIO</span>
+          <h1>Login</h1>
+          <p>Entre com sua conta configurada no Supabase para criar, editar e publicar links de propostas.</p>
+          <form id="studioLoginForm" style="display:flex; flex-direction:column; gap:12px;">
+            <div class="f-group">
+              <label class="f-label">E-mail</label>
+              <input type="email" id="loginEmail" class="f-input" required placeholder="voce@reolo.com.br" />
+            </div>
+            <div class="f-group">
+              <label class="f-label">Senha</label>
+              <input type="password" id="loginPass" class="f-input" required placeholder="••••••••" />
+            </div>
+            <div id="loginErrorMsg" style="font-family:var(--font-mono); font-size:11px; color:var(--accent); display:none;"></div>
+            <button type="submit" class="btn-cta-main" id="btnLoginSubmit">
+              <span>Entrar no Estúdio</span>
+              <span>→</span>
+            </button>
+          </form>
+          <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--hairline-dark); text-align:center;">
+            <button type="button" id="btnLocalBypass" class="st-del" style="text-decoration:underline;">
+              Continuar em modo local (sem salvar na nuvem)
+            </button>
+          </div>
+        </div>
+      `;
+      cloudOverlay.classList.add('active');
+
+      document.getElementById('studioLoginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPass').value;
+        const errEl = document.getElementById('loginErrorMsg');
+        errEl.style.display = 'none';
+
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          errEl.textContent = 'ERRO // ' + error.message;
+          errEl.style.display = 'block';
+          return;
+        }
+        currentUser = data.user;
+        cloudOverlay.classList.remove('active');
+        updateCloudBarUI();
+        renderStudio();
+        renderProposal();
+        showToast('Estúdio conectado');
+      });
+
+      document.getElementById('btnLocalBypass').addEventListener('click', () => {
+        cloudOverlay.classList.remove('active');
+        updateCloudBarUI();
+        renderStudio();
+        renderProposal();
+        showToast('Modo local ativo');
+      });
+    }
+
+    document.getElementById('btnCloudStatus').addEventListener('click', openConfigSqlModal);
+    document.getElementById('btnPublishModal').addEventListener('click', openPublishModal);
+    document.getElementById('btnMyProposals').addEventListener('click', openMyProposalsModal);
+    document.getElementById('btnLogout').addEventListener('click', async () => {
+      if (sb) await sb.auth.signOut();
+      currentUser = null;
+      updateCloudBarUI();
+      showLoginScreen();
+    });
+
+    async function initApp() {
+      const slugParam = new URLSearchParams(window.location.search).get('p');
+
+      // MODO CLIENTE ONLINE (?p=slug)
+      if (slugParam) {
+        document.body.classList.add('client-only-mode');
+        cloudOverlay.innerHTML = `
+          <div class="cloud-box" style="text-align:center;">
+            <span class="eyebrow loading-pulse">REOLO // CARREGANDO PROPOSTA...</span>
+          </div>
+        `;
+        cloudOverlay.classList.add('active');
+
+        if (!sb) {
+          cloudOverlay.innerHTML = `
+            <div class="cloud-box">
+              <span class="eyebrow">ERRO // 404</span>
+              <h1>Proposta Não Encontrada</h1>
+              <p>PROPOSTA NÃO ENCONTRADA // VERIFIQUE O LINK COM A REOLO.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const { data, error } = await sb
+          .from('propostas')
+          .select('slug, client_name, project_title, data')
+          .eq('slug', slugParam)
+          .maybeSingle();
+
+        if (error || !data || !data.data) {
+          cloudOverlay.innerHTML = `
+            <div class="cloud-box">
+              <span class="eyebrow">ERRO // 404</span>
+              <h1>Proposta Não Encontrada</h1>
+              <p>PROPOSTA NÃO ENCONTRADA // VERIFIQUE O LINK COM A REOLO.</p>
+            </div>
+          `;
+          return;
+        }
+
+        state = Object.assign(JSON.parse(JSON.stringify(PRESETS.identidade)), data.data);
+        document.title = `REOLO — ${state.clientName || slugParam}`;
+        cloudOverlay.classList.remove('active');
+        renderProposal();
+        return;
+      }
+
+      // MODO ESTÚDIO
+      if (sb) {
+        const { data: { session } } = await sb.auth.getSession();
+        if (session && session.user) {
+          currentUser = session.user;
+          updateCloudBarUI();
+          renderStudio();
+          renderProposal();
+        } else {
+          updateCloudBarUI();
+          showLoginScreen();
+        }
+      } else {
+        updateCloudBarUI();
+        renderStudio();
+        renderProposal();
+      }
+    }
+
+    // Inicialização
+    initApp();
+  </script>
+</body>
+</html>
