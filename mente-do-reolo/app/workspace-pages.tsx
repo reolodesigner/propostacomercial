@@ -5,7 +5,7 @@ import { TaskPlanner, type PlannerTaskAttachment, type PlannerTaskDraft, type Pl
 import { FitnessView } from "./fitness-view";
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, BriefcaseBusiness,
-  CalendarDays, Check, CircleCheck, CirclePlus, Clock3, Coffee, Dumbbell,
+  CalendarDays, Check, ChevronDown, ChevronRight, CircleCheck, CirclePlus, Clock3, Coffee, Dumbbell,
   Film, Heart, Home, Lightbulb, ListFilter, Mail, MapPin, Music, Plus,
   Search, Sparkles, Star, Target, TrendingDown, TrendingUp, Utensils, Wallet,
   Droplets, X, Zap,
@@ -166,6 +166,7 @@ export function WorkspacePages(props: Props) {
   const [journalSearch, setJournalSearch] = useState("");
   const [studyFilter, setStudyFilter] = useState("Todos");
   const [projectFilter, setProjectFilter] = useState("Todos");
+  const [projectExpansionOverrides, setProjectExpansionOverrides] = useState<Record<string, boolean>>({});
   const [healthMood, setHealthMood] = useState(mood);
   const [healthStress, setHealthStress] = useState(stress);
   const [healthNotes, setHealthNotes] = useState(checkinNotes);
@@ -516,79 +517,122 @@ export function WorkspacePages(props: Props) {
       : /planej/i.test(status) ? "planning"
       : "active";
 
+    const isExpanded = (project: Project, depth: number) => {
+      const key = String(project.id);
+      if (Object.prototype.hasOwnProperty.call(projectExpansionOverrides, key)) return projectExpansionOverrides[key];
+      return depth === 0 && project.title === "Bulb Hub";
+    };
+
+    const toggleExpanded = (project: Project, depth: number) => {
+      const key = String(project.id);
+      setProjectExpansionOverrides((current) => ({
+        ...current,
+        [key]: !isExpanded(project, depth),
+      }));
+    };
+
+    const renderStatusSelect = (project: Project) => (
+      <label className="workspace-project-status-control">
+        <span>Status</span>
+        <select
+          value={project.status}
+          onChange={(event) => void safely(() => onUpdateProject(project.id, { status: event.target.value }), "Status do projeto atualizado.")}
+          aria-label={"Status de " + project.title}
+        >
+          {projectStatuses.map((status) => <option key={status}>{status}</option>)}
+        </select>
+      </label>
+    );
+
     const renderProjectNode = (project: Project, depth = 0): ReactNode => {
       const children = projectChildren(project.id).filter((child) => projectVisible(child));
       const projectTasks = tasks.filter((task) => String(task.project_id || "") === String(project.id));
       const completedTasks = projectTasks.filter((task) => task.done).length;
       const projectProgress = projectTasks.length ? Math.round(completedTasks / projectTasks.length * 100) : 0;
       const tone = statusTone(project.status);
+      const expanded = isExpanded(project, depth);
 
       if (children.length > 0) {
         return (
-          <section className={`workspace-project-cluster depth-${Math.min(depth, 3)}`} key={project.id}>
+          <section className={`workspace-project-cluster depth-${Math.min(depth, 3)} ${expanded ? "is-expanded" : ""}`} key={project.id}>
             <div className="workspace-project-cluster-head">
-              <span className="workspace-project-icon"><BriefcaseBusiness size={17}/></span>
-              <div className="workspace-project-cluster-main">
-                <div className="workspace-project-cluster-title">
-                  <h3>{project.title}</h3>
-                  <span className={`workspace-project-status ${tone}`}>{project.status}</span>
-                </div>
-                {project.client && <p className="workspace-project-client">{project.client}</p>}
-                {project.notes && <p className="workspace-project-notes">{project.notes}</p>}
-                {projectTasks.length > 0 && (
-                  <div className="workspace-project-task-progress">
-                    <div><span>{completedTasks}/{projectTasks.length} tarefas concluídas</span><strong>{projectProgress}%</strong></div>
-                    <span className="workspace-project-task-track"><i style={{ width: projectProgress + "%" }}/></span>
-                  </div>
-                )}
+              <button
+                type="button"
+                className="workspace-project-toggle"
+                onClick={() => toggleExpanded(project, depth)}
+                aria-expanded={expanded}
+                aria-label={(expanded ? "Recolher " : "Expandir ") + project.title}
+              >
+                <span className="workspace-project-icon"><BriefcaseBusiness size={18}/></span>
+                <span className="workspace-project-toggle-copy">
+                  <span className="workspace-project-cluster-title">
+                    <strong>{project.title}</strong>
+                    <span className={`workspace-project-status ${tone}`}>{project.status}</span>
+                  </span>
+                  {project.client && <span className="workspace-project-client">{project.client}</span>}
+                  {project.notes && <span className="workspace-project-notes">{project.notes}</span>}
+                  <span className="workspace-project-summary">
+                    <span className="workspace-project-count">{children.length} {children.length === 1 ? "subprojeto" : "subprojetos"}</span>
+                    {projectTasks.length > 0 && <span>{completedTasks}/{projectTasks.length} tarefas · {projectProgress}%</span>}
+                    <span className="workspace-project-open-hint">{expanded ? "Ocultar itens" : "Ver itens"}</span>
+                  </span>
+                </span>
+                <span className={"workspace-project-chevron " + (expanded ? "open" : "")}>
+                  {expanded ? <ChevronDown size={19}/> : <ChevronRight size={19}/>}
+                </span>
+              </button>
+              {renderStatusSelect(project)}
+            </div>
+            {expanded && (
+              <div className="workspace-project-children">
+                {children.map((child) => renderProjectNode(child, depth + 1))}
               </div>
-              <label className="workspace-project-status-control">Status
-                <select value={project.status} onChange={(event) => void safely(() => onUpdateProject(project.id, { status: event.target.value }), "Status do projeto atualizado.")}>
-                  {projectStatuses.map((status) => <option key={status}>{status}</option>)}
-                </select>
-              </label>
-            </div>
-            <div className="workspace-project-children">
-              {children.map((child) => renderProjectNode(child, depth + 1))}
-            </div>
+            )}
           </section>
         );
       }
 
       return (
         <article className="workspace-project-card" key={project.id}>
-          <div className="workspace-project-top">
-            <span className="workspace-project-icon"><BriefcaseBusiness size={17}/></span>
+          <div className="workspace-project-card-heading">
+            <span className="workspace-project-icon"><BriefcaseBusiness size={18}/></span>
             <span className={`workspace-project-status ${tone}`}>{project.status}</span>
           </div>
           <h3>{project.title}</h3>
-          <p>{project.client || "Projeto pessoal"}</p>
+          {project.client && <p className="workspace-project-client">{project.client}</p>}
           {project.notes && <p className="workspace-project-notes">{project.notes}</p>}
-          <div className="workspace-project-task-progress">
-            <div><span>{projectTasks.length ? `${completedTasks}/${projectTasks.length} tarefas concluídas` : "Sem tarefas vinculadas"}</span>{projectTasks.length > 0 && <strong>{projectProgress}%</strong>}</div>
-            {projectTasks.length > 0 && <span className="workspace-project-task-track"><i style={{ width: projectProgress + "%" }}/></span>}
-          </div>
+          {projectTasks.length > 0 ? (
+            <div className="workspace-project-task-progress">
+              <div><span>{completedTasks}/{projectTasks.length} tarefas concluídas</span><strong>{projectProgress}%</strong></div>
+              <span className="workspace-project-task-track"><i style={{ width: projectProgress + "%" }}/></span>
+            </div>
+          ) : (
+            <div className="workspace-project-next-step"><Sparkles size={14}/><span>Sem tarefas vinculadas ainda</span></div>
+          )}
           <div className="workspace-project-bottom">
-            {project.due_date ? <span><CalendarDays size={12}/>{fmtDate(project.due_date)}</span> : <span><Clock3 size={12}/>Sem prazo</span>}
-            <label>Status<select value={project.status} onChange={(event) => void safely(() => onUpdateProject(project.id, { status: event.target.value }), "Status do projeto atualizado.")}>
-              {projectStatuses.map((status) => <option key={status}>{status}</option>)}
-            </select></label>
+            {project.due_date ? <span><CalendarDays size={13}/>{fmtDate(project.due_date)}</span> : <span><Clock3 size={13}/>Sem prazo definido</span>}
+            {renderStatusSelect(project)}
           </div>
         </article>
       );
     };
 
-    return <section className="workspace-screen">
-      {topHeader("Seu trabalho, organizado por cliente, frente e subprojeto — com o próximo passo visível.", primaryAdd("Projeto: ", "Novo projeto"))}
-      {localNotice && <div className="workspace-notice"><CircleCheck size={14}/>{localNotice}<button onClick={() => setLocalNotice("")}><X size={13}/></button></div>}
+    return <section className="workspace-screen workspace-career-screen">
+      {topHeader("Seu trabalho, organizado por cliente, frente e subprojeto — sem precisar ver tudo de uma vez.", primaryAdd("Projeto: ", "Novo projeto"))}
+      {localNotice && <div className="workspace-notice"><CircleCheck size={14}/>{localNotice}<button onClick={() => setLocalNotice("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
       <div className="workspace-stat-grid four">
         <MiniStat label="Projetos ativos" value={String(activeProjects.length)} detail="Não marcados como concluídos" tone="coral" icon={<BriefcaseBusiness size={16}/>} />
         <MiniStat label="Em andamento" value={String(projects.filter((item) => /andamento/i.test(item.status)).length)} detail="Trabalho em execução" tone="lavender" icon={<Activity size={16}/>} />
         <MiniStat label="Em espera" value={String(projects.filter((item) => /espera|aguard/i.test(item.status)).length)} detail="Dependem de retorno ou decisão" tone="gold" icon={<Clock3 size={16}/>} />
         <MiniStat label="Concluídos" value={String(projects.filter((item) => /conclu/i.test(item.status)).length)} detail="Projetos encerrados" tone="mint" icon={<Check size={16}/>} />
       </div>
-      <article className="workspace-card">
-        <SectionHead eyebrow="PIPELINE DE TRABALHO" title="Seus projetos" description="Organizados por projeto principal, frentes e entregas. Atualize status e próximos passos conforme o trabalho avança." action={<div className="workspace-filter-pills compact">{["Todos", "Ativos", "Em andamento", "Planejamento", "Em espera", "Parcialmente concluído", "Concluído", "A confirmar"].map((item) => <button key={item} className={projectFilter === item ? "active" : ""} onClick={() => setProjectFilter(item)}>{item}</button>)}</div>}/>
+      <article className="workspace-card workspace-career-projects">
+        <SectionHead
+          eyebrow="PIPELINE DE TRABALHO"
+          title="Seus projetos"
+          description="Abra cada cliente ou frente quando quiser entrar nos detalhes. Assim, os projetos não ficam todos empilhados na tela."
+          action={<div className="workspace-filter-pills compact">{["Todos", "Ativos", "Em andamento", "Planejamento", "Em espera", "Parcialmente concluído", "Concluído", "A confirmar"].map((item) => <button key={item} className={projectFilter === item ? "active" : ""} onClick={() => setProjectFilter(item)}>{item}</button>)}</div>}
+        />
         {rootProjects.length ? (
           <div className="workspace-project-hierarchy">
             <div className="workspace-project-root-grid">
