@@ -171,7 +171,7 @@ export function WorkspacePages(props: Props) {
   const [showSubprojectForm, setShowSubprojectForm] = useState(false);
   const [showProjectTaskForm, setShowProjectTaskForm] = useState(false);
   const [subprojectDraft, setSubprojectDraft] = useState({ title: "", client: "", status: "Em andamento", due_date: "", notes: "" });
-  const [projectTaskDraft, setProjectTaskDraft] = useState({ title: "", due_date: "", tag: "Média" as Task["tag"] });
+  const [projectTaskDraft, setProjectTaskDraft] = useState({ title: "", due_date: "", tag: "Média" as Task["tag"], recurrence_rule: null as "daily" | "weekdays" | null });
   const [healthMood, setHealthMood] = useState(mood);
   const [healthStress, setHealthStress] = useState(stress);
   const [healthNotes, setHealthNotes] = useState(checkinNotes);
@@ -583,9 +583,10 @@ export function WorkspacePages(props: Props) {
           description: "",
           status: "A fazer",
           steps: [],
+          recurrence_rule: projectTaskDraft.recurrence_rule,
         });
         setShowProjectTaskForm(false);
-        setProjectTaskDraft({ title: "", due_date: "", tag: "Média" });
+        setProjectTaskDraft({ title: "", due_date: "", tag: "Média", recurrence_rule: null });
       }, "Tarefa criada e vinculada ao projeto.");
     };
 
@@ -707,6 +708,15 @@ export function WorkspacePages(props: Props) {
                     <option>Baixa</option><option>Média</option><option>Alta</option>
                   </select>
                 </label>
+                <label className="workspace-project-form-field">
+                  <span>Repetição</span>
+                  <select value={projectTaskDraft.recurrence_rule ?? "none"} onChange={(event) => setProjectTaskDraft((current) => ({ ...current, recurrence_rule: event.target.value === "none" ? null : event.target.value as "daily" | "weekdays" }))}>
+                    <option value="none">Não se repete</option>
+                    <option value="daily">Todos os dias</option>
+                    <option value="weekdays">Dias úteis (seg. a sex.)</option>
+                  </select>
+                </label>
+                {projectTaskDraft.recurrence_rule && <p className="workspace-project-form-recurrence-note"><Clock3 size={12}/>As ocorrências serão criadas com o mesmo projeto vinculado e aparecerão na Agenda.</p>}
                 <div className="workspace-project-form-actions">
                   <button type="button" className="secondary" onClick={() => setShowProjectTaskForm(false)}>Cancelar</button>
                   <button type="submit" className="primary"><Plus size={14}/>Criar tarefa</button>
