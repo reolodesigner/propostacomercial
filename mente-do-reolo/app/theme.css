@@ -7423,3 +7423,17 @@ html[data-theme="dark"] .dashboard-home .this-month-card {
   .integration-form.sheet-form > button { grid-column: auto; }
   .sheet-health-grid, .integration-last-sync { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Goals focus card: avoid vertically centering the copy inside excess row height. */
+.goals-overview {
+  align-items: start !important;
+}
+.goals-focus-card {
+  min-height: 0 !important;
+}
+.goals-focus-main {
+  flex: 0 0 auto !important;
+  align-items: flex-start !important;
+  padding: 28px 0 22px !important;
+}
