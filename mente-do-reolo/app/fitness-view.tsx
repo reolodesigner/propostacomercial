@@ -193,6 +193,8 @@ export function FitnessView({ workouts, onCreateWorkout }: Props) {
   const [selectedWeek, setSelectedWeek] = useState(1);
   const [selectedSessionId, setSelectedSessionId] = useState("w1a");
   const [notice, setNotice] = useState("");
+  const [cardioNotice, setCardioNotice] = useState("");
+  const [cardioSaving, setCardioSaving] = useState(false);
   const week = PLAN[selectedWeek - 1];
   const current = week.sessions.find((session) => session.id === selectedSessionId) ?? week.sessions[0];
 
@@ -222,6 +224,9 @@ export function FitnessView({ workouts, onCreateWorkout }: Props) {
   const checkedCount = checkedIds.length;
   const isDone = doneKeys.has(current.id);
   const sortedWorkouts = [...workouts].sort((a, b) => b.workout_date.localeCompare(a.workout_date)).slice(0, 6);
+  const currentMonthPrefix = todayIso().slice(0, 7);
+  const monthlyWorkouts = workouts.filter((workout) => workout.workout_date.startsWith(currentMonthPrefix));
+  const monthlyMinutes = monthlyWorkouts.reduce((total, workout) => total + workout.duration_minutes, 0);
 
   const toggleExercise = (exerciseId: string, checked: boolean) => {
     setProgress((old) => {
@@ -272,6 +277,26 @@ export function FitnessView({ workouts, onCreateWorkout }: Props) {
     }
   };
 
+  const registerWalk = async (minutes: number) => {
+    if (cardioSaving) return;
+    setCardioSaving(true);
+    setCardioNotice("");
+    try {
+      await onCreateWorkout({
+        activity: "Caminhada leve • " + minutes + " min",
+        workout_date: todayIso(),
+        duration_minutes: minutes,
+        intensity: "Leve",
+        notes: "[fitness-cardio] Recuperação ativa; ritmo confortável.",
+      });
+      setCardioNotice("Caminhada de " + minutes + " min registrada no histórico.");
+    } catch {
+      setCardioNotice("Não consegui salvar. Confira a conexão e tente novamente.");
+    } finally {
+      setCardioSaving(false);
+    }
+  };
+
   const chooseWeek = (nextWeek: number) => {
     setSelectedWeek(nextWeek);
     setSelectedSessionId(PLAN[nextWeek - 1].sessions[0].id);
@@ -289,7 +314,7 @@ export function FitnessView({ workouts, onCreateWorkout }: Props) {
         <div className={styles.heroCopy}>
           <div className={styles.eyebrow}><Dumbbell size={15} /> FITNESS / PLANO DE 4 SEMANAS</div>
           <h1>Mais força, no seu ritmo.</h1>
-          <p>Treinos de 30–40 minutos para fazer no quintal, com halteres, peso corporal e um kettlebell opcional.</p>
+          <p>Quatro semanas de força no quintal, com sessões variadas, recuperação ativa e progresso registrado treino a treino.</p>
         </div>
         <div className={styles.heroBadge}>
           <span className={styles.badgeIcon}><Target size={18} /></span>
@@ -299,11 +324,29 @@ export function FitnessView({ workouts, onCreateWorkout }: Props) {
         </div>
       </header>
 
+      <div className={styles.profileStrip}>
+        <article className={styles.profileCard}>
+          <span className={styles.profileLabel}>PONTO DE PARTIDA</span>
+          <strong>1,75 m <span>·</span> 90 kg</strong>
+          <small>Referência inicial para acompanhar sua evolução, sem cobrança com variações diárias.</small>
+        </article>
+        <article className={styles.profileCard}>
+          <span className={styles.profileLabel}>OBJETIVO DO MÊS</span>
+          <strong>Menos gordura, mais força</strong>
+          <small>Treino de força 3× por semana, em dias alternados, com progressão gradual.</small>
+        </article>
+        <article className={styles.profileCard}>
+          <span className={styles.profileLabel}>ATIVIDADES NO MÊS</span>
+          <strong>{monthlyWorkouts.length} treinos</strong>
+          <small>{monthlyMinutes} min registrados, incluindo caminhadas e recuperação ativa.</small>
+        </article>
+      </div>
+
       <div className={styles.equipmentStrip}>
         <div className={styles.equipmentIcon}><Dumbbell size={20} /></div>
         <div className={styles.equipmentText}>
           <strong>Seu kit de treino</strong>
-          <span>2 halteres (peso estimado de 10–12 kg cada) + peso corporal. Kettlebell de 12 kg é opcional; use halter nas variações equivalentes enquanto não compra.</span>
+          <span>2 halteres (estimados em 10–12 kg cada) + peso corporal. Ao comprar, comece com kettlebell fixo de 12 kg; até lá, use um halter nas variações equivalentes. Aprenda a dobradiça do quadril antes de testar swings.</span>
         </div>
         <span className={styles.equipmentTag}><ShieldCheck size={14} /> Comece simples</span>
       </div>
@@ -441,10 +484,33 @@ export function FitnessView({ workouts, onCreateWorkout }: Props) {
                 <li>Semana 2: aumentar algumas repetições.</li>
                 <li>Semana 3: adicionar séries onde indicado.</li>
                 <li>Semana 4: consolidar e comparar o controle.</li>
+                <li>Caminhadas: comece com 20 min e evolua para 25–30 min, 1–2 vezes por semana.</li>
               </ul>
             </article>
           </aside>
         </div>
+      </section>
+
+      <section className={styles.recoveryPanel}>
+        <div className={styles.sectionHeading}>
+          <div>
+            <span className={styles.eyebrow}>RECUPERAÇÃO ATIVA</span>
+            <h2>Movimento nos dias livres</h2>
+            <p>Escolha uma caminhada em ritmo confortável. Ela também entra no seu histórico, sem substituir os treinos de força.</p>
+          </div>
+          <span className={styles.durationPill}><Footprints size={14} /> 1–2× por semana</span>
+        </div>
+        <div className={styles.recoveryActions}>
+          <button type="button" className={styles.recoveryButton} onClick={() => void registerWalk(20)} disabled={cardioSaving}>
+            <Footprints size={19} />
+            <span><strong>Caminhada leve</strong><small>20 min · para criar consistência</small></span>
+          </button>
+          <button type="button" className={styles.recoveryButton} onClick={() => void registerWalk(30)} disabled={cardioSaving}>
+            <Activity size={19} />
+            <span><strong>Caminhada contínua</strong><small>30 min · mantenha ritmo de conversa</small></span>
+          </button>
+        </div>
+        {cardioNotice && <div className={styles.recoveryNotice}><CheckCircle2 size={16} /><span>{cardioNotice}</span></div>}
       </section>
 
       <section className={styles.historyPanel}>
