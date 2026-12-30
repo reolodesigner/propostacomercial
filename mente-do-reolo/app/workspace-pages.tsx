@@ -509,7 +509,7 @@ export function WorkspacePages(props: Props) {
     </section>;
   }
 
-  if (active === "Carreira") {
+  if (active === "Projetos") {
     const statusTone = (status: string) =>
       /conclu/i.test(status) ? "done"
       : /parcial/i.test(status) ? "partial"
