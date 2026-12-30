@@ -8728,3 +8728,129 @@ html[data-theme="dark"] .workspace-project-next-step { background: var(--surface
 }
 
 /* End of the equal-card project grid and focused detail-view refresh. */
+
+
+/* Project hierarchy actions: create nested projects and tasks in-place. */
+.workspace-project-section-actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.workspace-project-section-actions > span { color: var(--muted); font-size: 11px; }
+.workspace-project-inline-action {
+  display: inline-flex;
+  min-height: 37px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.workspace-project-inline-action:hover { border-color: var(--accent); transform: translateY(-1px); }
+.workspace-project-inline-action svg { flex: 0 0 auto; }
+.workspace-project-create-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 15px;
+  padding: clamp(16px, 2.3vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface-2);
+}
+.workspace-project-form-intro { grid-column: 1 / -1; }
+.workspace-project-form-intro strong { display: block; color: var(--text); font-size: 14px; font-weight: 780; }
+.workspace-project-form-intro p { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
+.workspace-project-form-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.workspace-project-form-field-wide { grid-column: 1 / -1; }
+.workspace-project-form-field input,
+.workspace-project-form-field select,
+.workspace-project-form-field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.workspace-project-form-field textarea { resize: vertical; min-height: 76px; }
+.workspace-project-form-field input:focus,
+.workspace-project-form-field select:focus,
+.workspace-project-form-field textarea:focus {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+.workspace-project-form-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 3px;
+}
+.workspace-project-form-actions button {
+  display: inline-flex;
+  min-height: 39px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.workspace-project-form-actions button:disabled { opacity: .6; cursor: not-allowed; }
+.workspace-project-task-form { grid-template-columns: minmax(0, 1fr) 170px 150px; }
+.workspace-project-task-form .workspace-project-form-actions { grid-column: auto; align-self: end; }
+.workspace-project-task-empty { min-height: 150px; }
+.workspace-project-detail-task-check {
+  padding: 0;
+  background: var(--card);
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.workspace-project-detail-task-check:hover { border-color: var(--accent); background: var(--accent-soft); }
+.workspace-project-detail-task-title { min-width: 0; overflow-wrap: anywhere; }
+.workspace-project-detail-task-status { text-align: right; }
+
+@media (max-width: 900px) {
+  .workspace-project-task-form { grid-template-columns: minmax(0, 1fr) minmax(130px, .7fr); }
+  .workspace-project-task-form .workspace-project-form-field-wide { grid-column: 1 / -1; }
+  .workspace-project-task-form .workspace-project-form-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .workspace-project-section-actions { width: 100%; justify-content: space-between; }
+  .workspace-project-inline-action { flex: 0 0 auto; }
+  .workspace-project-create-form,
+  .workspace-project-task-form { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+  .workspace-project-form-field-wide,
+  .workspace-project-form-actions,
+  .workspace-project-task-form .workspace-project-form-actions { grid-column: auto; }
+  .workspace-project-form-actions { justify-content: stretch; }
+  .workspace-project-form-actions button { flex: 1 1 auto; }
+  .workspace-project-detail-task { grid-template-columns: 22px minmax(0, 1fr); }
+  .workspace-project-detail-task-status { grid-column: 2; text-align: left; }
+}
