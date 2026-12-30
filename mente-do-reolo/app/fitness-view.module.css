@@ -366,3 +366,94 @@
   .historyRow { padding: 9px; gap: 8px; }
   .historyMeta { display: none; }
 }
+
+
+.profileStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.profileCard {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 15px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--card);
+}
+.profileLabel {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+.profileCard strong {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.profileCard strong span { color: var(--orange); }
+.profileCard small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.recoveryPanel {
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+}
+.recoveryActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 15px;
+}
+.recoveryButton {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-soft);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, transform .15s ease, opacity .15s ease;
+}
+.recoveryButton:hover:not(:disabled) {
+  border-color: var(--orange);
+  transform: translateY(-1px);
+}
+.recoveryButton:disabled { cursor: wait; opacity: .6; }
+.recoveryButton > svg { flex-shrink: 0; color: var(--orange); }
+.recoveryButton > span { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.recoveryButton strong { font-size: 12px; line-height: 1.4; }
+.recoveryButton small { color: var(--muted); font-size: 10px; line-height: 1.45; }
+.recoveryNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  color: #2d8c68;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.recoveryNotice svg { flex-shrink: 0; margin-top: 1px; }
+
+@media (max-width: 740px) {
+  .profileStrip { grid-template-columns: 1fr; gap: 8px; }
+  .profileCard { padding: 12px; }
+  .profileCard strong { font-size: 13px; }
+  .recoveryPanel { padding: 13px; border-radius: 14px; }
+  .recoveryActions { grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+  .recoveryButton { padding: 12px; }
+}
