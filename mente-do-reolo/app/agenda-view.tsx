@@ -16,6 +16,16 @@ type LocalEvent = {
   location?: string | null;
 };
 
+type AgendaTaskDeadline = {
+  id: string | number;
+  title: string;
+  category?: string;
+  due_at?: string | null;
+  done: boolean;
+  status?: string;
+  recurrence_rule?: "daily" | "weekdays" | null;
+};
+
 type GoogleEvent = {
   id: string | number;
   title: string;
@@ -34,7 +44,9 @@ type AgendaEvent = {
   ends_at: string | null;
   location: string | null;
   url: string | null;
-  source: "central" | "google";
+  source: "central" | "google" | "task";
+  taskId?: string | number;
+  taskDone?: boolean;
 };
 
 type PlacedEvent = AgendaEvent & {
@@ -47,6 +59,8 @@ type PlacedEvent = AgendaEvent & {
 type AgendaViewProps = {
   localEvents: LocalEvent[];
   googleEvents: GoogleEvent[];
+  tasks: AgendaTaskDeadline[];
+  onToggleTask?: (taskId: string | number) => void | Promise<void>;
   googleConnected: boolean;
   selectedDate: Date;
   onSelectDate: (date: Date) => void;
@@ -175,7 +189,7 @@ function assignLanes(dayEvents: AgendaEvent[]): PlacedEvent[] {
 }
 
 export function AgendaView({
-  localEvents, googleEvents, googleConnected, selectedDate, onSelectDate, onCreateEvent,
+  localEvents, googleEvents, tasks, onToggleTask, googleConnected, selectedDate, onSelectDate, onCreateEvent,
 }: AgendaViewProps) {
   const [filter, setFilter] = useState("Todas");
   const [viewMode, setViewMode] = useState<"Semana" | "Mês">("Semana");
@@ -216,15 +230,29 @@ export function AgendaView({
       url: event.url ?? null,
       source: "google" as const,
     }));
+    const normalizeTaskDeadlines = tasks.filter((task) => Boolean(task.due_at) && Number.isFinite(new Date(task.due_at as string).getTime())).map((task) => ({
+      id: "task-deadline-" + String(task.id),
+      taskId: task.id,
+      taskDone: task.done,
+      title: task.title,
+      category: categoryFor(task.category || "Trabalho", task.title),
+      starts_at: task.due_at as string,
+      ends_at: null,
+      location: null,
+      url: null,
+      source: "task" as const,
+    }));
     const seen = new Set<string>();
-    return [...normalizeLocal, ...normalizeGoogle].filter((event) => {
+    return [...normalizeLocal, ...normalizeGoogle, ...normalizeTaskDeadlines].filter((event) => {
       if (!Number.isFinite(new Date(event.starts_at).getTime())) return false;
-      const key = event.title.trim().toLocaleLowerCase("pt-BR") + "|" + dateKey(event.starts_at) + "|" + timeLabel(event.starts_at);
+      const key = event.source === "task"
+        ? "task|" + event.id
+        : event.title.trim().toLocaleLowerCase("pt-BR") + "|" + dateKey(event.starts_at) + "|" + timeLabel(event.starts_at);
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     }).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-  }, [localEvents, googleEvents]);
+  }, [localEvents, googleEvents, tasks]);
 
   const filteredEvents = useMemo(
     () => allEvents.filter((event) => filter === "Todas" || event.category === filter),
@@ -318,7 +346,7 @@ export function AgendaView({
             <button type="button" className={viewMode === "Semana" ? "active" : ""} onClick={() => setViewMode("Semana")} aria-pressed={viewMode === "Semana"}>Semana</button>
             <button type="button" className={viewMode === "Mês" ? "active" : ""} onClick={() => setViewMode("Mês")} aria-pressed={viewMode === "Mês"}>Mês</button>
           </div>
-          <div className="agenda-count-pill"><CalendarDays size={14}/>{filteredEvents.length} {filteredEvents.length === 1 ? "compromisso salvo" : "compromissos salvos"}</div>
+          <div className="agenda-count-pill"><CalendarDays size={14}/>{filteredEvents.length} {filteredEvents.length === 1 ? "item na agenda" : "itens na agenda"}{filteredEvents.some((event) => event.source === "task") ? " · inclui prazos de tarefas" : ""}</div>
         </div>
 
         <div className="agenda-filter-row" role="group" aria-label="Filtrar compromissos por categoria">
@@ -367,7 +395,7 @@ export function AgendaView({
               });
               return (
                 <div className={"agenda-all-day-cell" + (dateKey(day) === todayKey ? " is-today" : "")} key={dateKey(day)}>
-                  {allDay.slice(0, 2).map((event) => <button key={event.id} onClick={() => onSelectDate(localNoon(day))} className={"agenda-all-day-event " + categoryClass(event.category)} title={event.title}>{event.title}</button>)}
+                  {allDay.slice(0, 3).map((event) => <button key={event.id} onClick={() => onSelectDate(localNoon(day))} className={"agenda-all-day-event " + categoryClass(event.category) + (event.source === "task" ? " is-task-deadline" : "") + (event.taskDone ? " is-done" : "")} title={event.source === "task" ? "Prazo da tarefa: " + event.title : event.title}>{event.source === "task" ? "Prazo · " : ""}{event.title}</button>)}
                   {allDay.length > 2 && <span className="agenda-more-count">+{allDay.length - 2}</span>}
                 </div>
               );
@@ -448,7 +476,7 @@ export function AgendaView({
                   >
                     <span className="agenda-month-day-number">{day.getDate()}</span>
                     <span className="agenda-month-events">
-                      {dayEvents.slice(0, 2).map((event) => <i key={event.id} className={categoryClass(event.category)} title={event.title}>{event.title}</i>)}
+                      {dayEvents.slice(0, 2).map((event) => <i key={event.id} className={categoryClass(event.category) + (event.source === "task" ? " is-task-deadline" : "") + (event.taskDone ? " is-done" : "")} title={event.source === "task" ? "Prazo da tarefa: " + event.title : event.title}>{event.source === "task" ? "Prazo · " : ""}{event.title}</i>)}
                       {dayEvents.length > 2 && <small>+{dayEvents.length - 2} mais</small>}
                     </span>
                     {dayEvents.length > 0 && <span className="agenda-month-count">{dayEvents.length}</span>}
@@ -487,15 +515,16 @@ export function AgendaView({
         <div className="agenda-selected-heading">
           <div className="agenda-selected-icon"><CalendarDays size={17}/></div>
           <div><span className="eyebrow">{selectedKey === todayKey ? "HOJE" : "DIA SELECIONADO"}</span><h2>{new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }).format(selectedDate)}</h2></div>
-          <strong>{selectedEvents.length} {selectedEvents.length === 1 ? "compromisso" : "compromissos"}</strong>
+          <strong>{selectedEvents.length} {selectedEvents.length === 1 ? "item" : "itens"} na agenda</strong>
         </div>
         {selectedEvents.length > 0 ? (
           <div className="agenda-selected-list">
             {selectedEvents.map((event) => (
               <article key={event.id} className="agenda-selected-item">
                 <span className={"agenda-selected-mark " + categoryClass(event.category)}/>
-                <div className="agenda-selected-time"><Clock3 size={13}/>{timeLabel(event.starts_at)}{event.ends_at ? " – " + timeLabel(event.ends_at) : ""}</div>
-                <div className="agenda-selected-copy"><strong>{event.title}</strong><small>{event.category}{event.location ? " · " + event.location : ""}{event.source === "google" ? " · Google Agenda" : " · Mente do Reolo"}</small></div>
+                <div className={"agenda-selected-time" + (event.source === "task" ? " is-task-deadline" : "")}>{event.source === "task" ? (getClock(event.starts_at).hour === 0 && getClock(event.starts_at).minute === 0 ? "Prazo · Dia todo" : "Prazo · " + timeLabel(event.starts_at)) : <><Clock3 size={13}/>{timeLabel(event.starts_at)}{event.ends_at ? " – " + timeLabel(event.ends_at) : ""}</>}</div>
+                <div className="agenda-selected-copy"><strong>{event.title}</strong><small>{event.source === "task" ? (event.taskDone ? "Tarefa concluída" : "Prazo de tarefa") + " · " + event.category + (event.category === "Trabalho" || event.category === "Reolo Studio" ? " · Trabalho planejado" : "") : event.category + (event.location ? " · " + event.location : "") + (event.source === "google" ? " · Google Agenda" : " · Mente do Reolo")}</small></div>
+                {event.source === "task" && onToggleTask && <button type="button" className="agenda-task-toggle" onClick={() => void onToggleTask(event.taskId as string | number)}>{event.taskDone ? "Reabrir" : "Concluir"}</button>}
                 {event.url && <a className="agenda-selected-link" href={event.url} target="_blank" rel="noreferrer" aria-label={"Abrir " + event.title}><ExternalLink size={14}/></a>}
               </article>
             ))}
