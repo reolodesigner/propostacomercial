@@ -724,6 +724,8 @@ button { cursor: pointer; }
 .goal-item-actions .goal-advance:hover:not(:disabled) { border-color:#e4b5a0; background:#ffebe1; color:#9e5037; }
 .goal-item-actions .goal-complete { border-color:#d7ebde; background:#f1faf4; color:#438b60; }
 .goal-item-actions .goal-cycle { margin-left:auto; border-color:#e6e0f1; background:#faf8fd; color:#8772ae; }
+.goal-item-actions .goal-delete { border-color:#f0d4d2; background:#fff7f6; color:#b85c58; }
+.goal-item-actions .goal-delete:hover:not(:disabled) { border-color:#e4b3b0; background:#ffefee; color:#9e4542; }
 .goal-celebration { display:inline-flex; align-items:center; gap:5px; padding:0 4px; color:#49926a; font-size:10px; font-weight:800; }
 .goals-empty-state { display:flex; align-items:center; flex-direction:column; padding:29px 18px 26px; border:1px solid #e7e9eb; border-radius:23px; background:radial-gradient(circle at 50% 0,#f8f1ff,transparent 44%),#fff; text-align:center; }
 .goals-empty-art { position:relative; display:grid; width:62px; height:62px; place-items:center; margin-bottom:14px; border-radius:20px; background:#f2ebfa; color:#937ab7; }
