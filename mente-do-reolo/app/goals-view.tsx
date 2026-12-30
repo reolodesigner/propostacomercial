@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import type { PlannerTaskDraft } from "./task-planner";
 import {
   ArrowRight, BookOpen, BriefcaseBusiness, CalendarDays, Check, ListTodo,
-  CircleCheck, Clock3, Compass, Heart, Lightbulb, Plus,
+  CircleCheck, Clock3, Compass, Heart, Lightbulb, Plus, Trash2,
   Pencil, RefreshCw, Save, Sparkles, Target, TrendingUp, Trophy, Wallet, X,
 } from "lucide-react";
 
@@ -37,6 +37,7 @@ type GoalsViewProps = {
   loading?: boolean;
   onCreate: (draft: GoalDraft) => Promise<void>;
   onUpdate: (id: string | number, updates: GoalUpdate) => Promise<void>;
+  onDelete: (id: string | number) => Promise<void>;
   onCreateTask?: (draft: PlannerTaskDraft) => Promise<void>;
 };
 
@@ -174,7 +175,7 @@ const initialDraft = (period: GoalPeriod): GoalDraft => ({
   progress: 0,
 });
 
-export function GoalsView({ goals, loading = false, onCreate, onUpdate, onCreateTask }: GoalsViewProps) {
+export function GoalsView({ goals, loading = false, onCreate, onUpdate, onDelete, onCreateTask }: GoalsViewProps) {
   const [period, setPeriod] = useState<GoalPeriod>("monthly");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<GoalRow | null>(null);
@@ -288,6 +289,26 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate, onCreate
       setError(caught instanceof Error ? caught.message : "Não consegui adicionar essa sugestão.");
     } finally {
       setAddingSuggestion(null);
+    }
+  }
+
+  async function deleteGoal(goal: GoalRow) {
+    const confirmed = window.confirm('Excluir a meta "' + goal.title + '"? Essa ação não pode ser desfeita.');
+    if (!confirmed) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await onDelete(goal.id);
+      if (editing?.id === goal.id) {
+        setEditing(null);
+        setShowForm(false);
+      }
+      setNotice("Meta excluída.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Não consegui excluir essa meta.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -525,6 +546,7 @@ export function GoalsView({ goals, loading = false, onCreate, onUpdate, onCreate
                   {goal.progress < 100 ? <button className="goal-advance" disabled={busy} onClick={() => void updateGoal(goal, { progress: Math.min(100, goal.progress + 10) }, goal.progress >= 90 ? "Meta concluída! Parabéns pelo caminho. 🎉" : "Progresso registrado. Pequenos passos, de verdade.")}><Plus size={13}/> +10%</button> : <span className="goal-celebration"><Trophy size={13}/> Mandou bem!</span>}
                   {goal.progress < 100 && <button className="goal-complete" disabled={busy} onClick={() => void updateGoal(goal, { progress: 100 }, "Meta concluída! Celebre essa conquista. 🎉")}><Check size={13}/> Concluir</button>}
                   <button className="goal-cycle" disabled={busy} onClick={() => void startNextCycle(goal)} title="Criar uma nova cópia para o próximo período"><RefreshCw size={13}/> Próximo ciclo</button>
+                  <button type="button" className="goal-delete" disabled={busy} onClick={() => void deleteGoal(goal)} title="Excluir meta"><Trash2 size={13}/> Excluir</button>
                 </div>
               </article>
             );
