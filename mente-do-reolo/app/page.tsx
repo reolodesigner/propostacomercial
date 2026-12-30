@@ -1516,6 +1516,18 @@ export default function Page() {
     setGoals((current) => current.map((goal) => goal.id === id ? (data as GoalRow) : goal));
   }
 
+  async function deleteGoal(id: string | number): Promise<void> {
+    if (demoMode) {
+      setGoals((current) => current.filter((goal) => goal.id !== id));
+      return;
+    }
+    const client = supabase;
+    if (!client || !user) throw new Error("Entre na sua conta para excluir essa meta.");
+    const { error } = await client.from("goals").delete().eq("id", id).eq("user_id", user.id);
+    if (error) throw error;
+    setGoals((current) => current.filter((goal) => goal.id !== id));
+  }
+
   function addPrefillForPage() {
     const map: Record<string, string> = {
       Agenda: "Evento: ", Tarefas: "Tarefa: ", Metas: "Meta: ", Finanças: "Gasto: ",
@@ -1991,7 +2003,7 @@ export default function Page() {
         ) : active==="Agenda" ? (
           <AgendaView localEvents={events} googleEvents={homeAgenda ?? []} googleConnected={homeAgenda !== null} selectedDate={selectedDate} onSelectDate={setSelectedDate} onCreateEvent={createPlannerEvent} />
         ) : active==="Metas" ? (
-          <GoalsView goals={goals} loading={loadingData} onCreate={createGoal} onUpdate={updateGoal} onCreateTask={createPlannerTask} />
+          <GoalsView goals={goals} loading={loadingData} onCreate={createGoal} onUpdate={updateGoal} onDelete={deleteGoal} onCreateTask={createPlannerTask} />
         ) : ["Tarefas","Saúde","Fitness","Nutrição","Finanças","Casa","Diário","Estudos","Carreira","Entretenimento","Ajustes"].includes(active) ? (
           <WorkspacePages
             active={active}
