@@ -1450,6 +1450,44 @@ export default function Page() {
     setProjects((current) => current.map((item) => item.id === id ? data as ProjectRow : item));
   }
 
+  async function createProjectItem(draft: {
+    title: string;
+    parent_project_id: string;
+    client?: string | null;
+    status: string;
+    due_date?: string | null;
+    notes?: string | null;
+  }): Promise<void> {
+    const title = draft.title.trim();
+    if (!title) throw new Error("Dê um nome para o subprojeto.");
+    const payload = {
+      title,
+      parent_project_id: draft.parent_project_id || null,
+      client: draft.client?.trim() || null,
+      status: draft.status || "Em andamento",
+      due_date: draft.due_date || null,
+      notes: draft.notes?.trim() || null,
+    };
+    if (demoMode) {
+      const created: ProjectRow = {
+        id: "local-project-" + Date.now().toString(36),
+        ...payload,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      setProjects((current) => [created, ...current]);
+      return;
+    }
+    const client = supabase;
+    if (!client || !user) throw new Error("Entre na sua conta para criar um subprojeto.");
+    const { data, error } = await client.from("projects").insert({
+      user_id: user.id,
+      ...payload,
+    }).select("*").single();
+    if (error) throw new Error(error.message);
+    setProjects((current) => [data as ProjectRow, ...current]);
+  }
+
   async function resolveReminderTask(taskId: string | number): Promise<boolean> {
     const task = tasks.find((item) => String(item.id) === String(taskId));
     if (!task) return false;
@@ -2086,6 +2124,7 @@ export default function Page() {
             onSaveCheckin={saveWellnessCheckin}
             onUpdateStudy={updateStudyItem}
             onUpdateProject={updateProjectItem}
+            onCreateProject={createProjectItem}
             onCreateWorkout={createWorkout}
             onDeleteWorkout={deleteWorkout}
             onCreateNutrition={createNutritionLog}
