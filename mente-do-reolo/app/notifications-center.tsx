@@ -122,7 +122,7 @@ function parseTime(value: string) {
 
 function personalCopy(kind: PersonalAlert["kind"], seed: number): PersonalAlert {
   const copy = PERSONAL_COPIES[kind];
-  const body = copy.bodies[Math.abs(seed) % copy.bodies.length];
+  const body = copy.bodies[Math.floor(Math.abs(seed)) % copy.bodies.length];
   return { kind, title: copy.title, body, destination: copy.destination };
 }
 
@@ -542,10 +542,13 @@ export function NotificationsCenter({
         const historyKey = alert.kind + ":" + today + ":" + time;
         if (sent[historyKey]) continue;
         sent[historyKey] = now.getTime();
-        setLivePersonalAlert(alert);
-        window.setTimeout(() => setLivePersonalAlert((current) => current?.kind === alert.kind ? null : current), 12000);
+        const canNotifySystem = notificationsEnabled && "Notification" in window && Notification.permission === "granted";
+        if (!canNotifySystem) {
+          setLivePersonalAlert(alert);
+          window.setTimeout(() => setLivePersonalAlert((current) => current?.kind === alert.kind ? null : current), 12000);
+        }
 
-        if (notificationsEnabled && "Notification" in window && Notification.permission === "granted") {
+        if (canNotifySystem) {
           try {
             const notification = new Notification(alert.title, {
               body: alert.body,
