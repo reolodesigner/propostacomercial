@@ -166,7 +166,7 @@ export function WorkspacePages(props: Props) {
   const [journalSearch, setJournalSearch] = useState("");
   const [studyFilter, setStudyFilter] = useState("Todos");
   const [projectFilter, setProjectFilter] = useState("Todos");
-  const [projectExpansionOverrides, setProjectExpansionOverrides] = useState<Record<string, boolean>>({});
+  const [projectNavigation, setProjectNavigation] = useState<Id[]>([]);
   const [healthMood, setHealthMood] = useState(mood);
   const [healthStress, setHealthStress] = useState(stress);
   const [healthNotes, setHealthNotes] = useState(checkinNotes);
@@ -517,23 +517,9 @@ export function WorkspacePages(props: Props) {
       : /planej/i.test(status) ? "planning"
       : "active";
 
-    const isExpanded = (project: Project, depth: number) => {
-      const key = String(project.id);
-      if (Object.prototype.hasOwnProperty.call(projectExpansionOverrides, key)) return projectExpansionOverrides[key];
-      return depth === 0 && project.title === "Bulb Hub";
-    };
-
-    const toggleExpanded = (project: Project, depth: number) => {
-      const key = String(project.id);
-      setProjectExpansionOverrides((current) => ({
-        ...current,
-        [key]: !isExpanded(project, depth),
-      }));
-    };
-
     const renderStatusSelect = (project: Project) => (
       <label className="workspace-project-status-control">
-        <span>Status</span>
+        <span>Status do projeto</span>
         <select
           value={project.status}
           onChange={(event) => void safely(() => onUpdateProject(project.id, { status: event.target.value }), "Status do projeto atualizado.")}
@@ -544,104 +530,170 @@ export function WorkspacePages(props: Props) {
       </label>
     );
 
-    const renderProjectNode = (project: Project, depth = 0): ReactNode => {
+    const selectedProject = projectNavigation.length
+      ? projects.find((item) => String(item.id) === String(projectNavigation[projectNavigation.length - 1]))
+      : undefined;
+    const navigationItems = projectNavigation
+      .map((id) => projects.find((item) => String(item.id) === String(id)))
+      .filter((item): item is Project => Boolean(item));
+    const selectedChildren = selectedProject
+      ? projectChildren(selectedProject.id).filter((child) => projectVisible(child))
+      : [];
+    const selectedTasks = selectedProject
+      ? tasks.filter((task) => String(task.project_id || "") === String(selectedProject.id))
+      : [];
+    const selectedTasksDone = selectedTasks.filter((task) => task.done).length;
+    const selectedTasksProgress = selectedTasks.length ? Math.round(selectedTasksDone / selectedTasks.length * 100) : 0;
+
+    const renderProjectCard = (project: Project, isRoot = false) => {
       const children = projectChildren(project.id).filter((child) => projectVisible(child));
       const projectTasks = tasks.filter((task) => String(task.project_id || "") === String(project.id));
       const completedTasks = projectTasks.filter((task) => task.done).length;
-      const projectProgress = projectTasks.length ? Math.round(completedTasks / projectTasks.length * 100) : 0;
+      const progress = projectTasks.length ? Math.round(completedTasks / projectTasks.length * 100) : 0;
       const tone = statusTone(project.status);
-      const expanded = isExpanded(project, depth);
-
-      if (children.length > 0) {
-        return (
-          <section className={`workspace-project-cluster depth-${Math.min(depth, 3)} ${expanded ? "is-expanded" : ""}`} key={project.id}>
-            <div className="workspace-project-cluster-head">
-              <button
-                type="button"
-                className="workspace-project-toggle"
-                onClick={() => toggleExpanded(project, depth)}
-                aria-expanded={expanded}
-                aria-label={(expanded ? "Recolher " : "Expandir ") + project.title}
-              >
-                <span className="workspace-project-icon"><BriefcaseBusiness size={18}/></span>
-                <span className="workspace-project-toggle-copy">
-                  <span className="workspace-project-cluster-title">
-                    <strong>{project.title}</strong>
-                    <span className={`workspace-project-status ${tone}`}>{project.status}</span>
-                  </span>
-                  {project.client && <span className="workspace-project-client">{project.client}</span>}
-                  {project.notes && <span className="workspace-project-notes">{project.notes}</span>}
-                  <span className="workspace-project-summary">
-                    <span className="workspace-project-count">{children.length} {children.length === 1 ? "subprojeto" : "subprojetos"}</span>
-                    {projectTasks.length > 0 && <span>{completedTasks}/{projectTasks.length} tarefas · {projectProgress}%</span>}
-                    <span className="workspace-project-open-hint">{expanded ? "Ocultar itens" : "Ver itens"}</span>
-                  </span>
-                </span>
-                <span className={"workspace-project-chevron " + (expanded ? "open" : "")}>
-                  {expanded ? <ChevronDown size={19}/> : <ChevronRight size={19}/>}
-                </span>
-              </button>
-              {renderStatusSelect(project)}
-            </div>
-            {expanded && (
-              <div className="workspace-project-children">
-                {children.map((child) => renderProjectNode(child, depth + 1))}
-              </div>
-            )}
-          </section>
-        );
-      }
-
       return (
-        <article className="workspace-project-card" key={project.id}>
-          <div className="workspace-project-card-heading">
+        <button
+          type="button"
+          className={`workspace-project-overview-card ${isRoot ? "is-root" : "is-subproject"}`}
+          key={project.id}
+          onClick={() => setProjectNavigation((current) => isRoot ? [project.id] : [...current, project.id])}
+          aria-label={`Abrir projeto ${project.title}`}
+        >
+          <span className="workspace-project-overview-top">
             <span className="workspace-project-icon"><BriefcaseBusiness size={18}/></span>
             <span className={`workspace-project-status ${tone}`}>{project.status}</span>
-          </div>
-          <h3>{project.title}</h3>
-          {project.client && <p className="workspace-project-client">{project.client}</p>}
-          {project.notes && <p className="workspace-project-notes">{project.notes}</p>}
-          {projectTasks.length > 0 ? (
-            <div className="workspace-project-task-progress">
-              <div><span>{completedTasks}/{projectTasks.length} tarefas concluídas</span><strong>{projectProgress}%</strong></div>
-              <span className="workspace-project-task-track"><i style={{ width: projectProgress + "%" }}/></span>
-            </div>
-          ) : (
-            <div className="workspace-project-next-step"><Sparkles size={14}/><span>Sem tarefas vinculadas ainda</span></div>
-          )}
-          <div className="workspace-project-bottom">
-            {project.due_date ? <span><CalendarDays size={13}/>{fmtDate(project.due_date)}</span> : <span><Clock3 size={13}/>Sem prazo definido</span>}
-            {renderStatusSelect(project)}
-          </div>
-        </article>
+          </span>
+          <span className="workspace-project-overview-title">{project.title}</span>
+          {project.client && <span className="workspace-project-overview-client">{project.client}</span>}
+          <span className="workspace-project-overview-notes">{project.notes || (children.length ? "Organize e acompanhe os subprojetos desta frente." : "Abra para ver detalhes e informações do projeto.")}</span>
+          <span className="workspace-project-overview-footer">
+            <span className="workspace-project-overview-meta">
+              {children.length > 0
+                ? <><BriefcaseBusiness size={13}/>{children.length} {children.length === 1 ? "subprojeto" : "subprojetos"}</>
+                : projectTasks.length > 0
+                  ? <><Check size={13}/>{completedTasks}/{projectTasks.length} tarefas</>
+                  : project.due_date
+                    ? <><CalendarDays size={13}/>{fmtDate(project.due_date)}</>
+                    : <><Clock3 size={13}/>Sem prazo definido</>}
+            </span>
+            {projectTasks.length > 0 && <span className="workspace-project-overview-progress">{progress}%</span>}
+            <span className="workspace-project-overview-open">Abrir <ChevronRight size={15}/></span>
+          </span>
+        </button>
       );
     };
 
     return <section className="workspace-screen workspace-career-screen">
-      {topHeader("Seu trabalho, organizado por cliente, frente e subprojeto — sem precisar ver tudo de uma vez.", primaryAdd("Projeto: ", "Novo projeto"))}
       {localNotice && <div className="workspace-notice"><CircleCheck size={14}/>{localNotice}<button onClick={() => setLocalNotice("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
-      <div className="workspace-stat-grid four">
-        <MiniStat label="Projetos ativos" value={String(activeProjects.length)} detail="Não marcados como concluídos" tone="coral" icon={<BriefcaseBusiness size={16}/>} />
-        <MiniStat label="Em andamento" value={String(projects.filter((item) => /andamento/i.test(item.status)).length)} detail="Trabalho em execução" tone="lavender" icon={<Activity size={16}/>} />
-        <MiniStat label="Em espera" value={String(projects.filter((item) => /espera|aguard/i.test(item.status)).length)} detail="Dependem de retorno ou decisão" tone="gold" icon={<Clock3 size={16}/>} />
-        <MiniStat label="Concluídos" value={String(projects.filter((item) => /conclu/i.test(item.status)).length)} detail="Projetos encerrados" tone="mint" icon={<Check size={16}/>} />
-      </div>
-      <article className="workspace-card workspace-career-projects">
-        <SectionHead
-          eyebrow="PIPELINE DE TRABALHO"
-          title="Seus projetos"
-          description="Abra cada cliente ou frente quando quiser entrar nos detalhes. Assim, os projetos não ficam todos empilhados na tela."
-          action={<label className="workspace-project-filter"><span>Filtrar projetos</span><select value={projectFilter} onChange={(event) => setProjectFilter(event.target.value)}>{["Todos", "Ativos", "Em andamento", "Planejamento", "Em espera", "Aguardando cliente", "Parcialmente concluído", "Concluído", "Pausado", "A confirmar"].map((item) => <option key={item}>{item}</option>)}</select></label>}
-        />
-        {rootProjects.length ? (
-          <div className="workspace-project-hierarchy">
-            <div className="workspace-project-root-grid">
-              {rootProjects.map((project) => renderProjectNode(project, 0))}
-            </div>
+
+      {selectedProject ? (
+        <div className="workspace-project-detail-page">
+          <div className="workspace-project-detail-navigation">
+            <button type="button" className="workspace-project-back" onClick={() => setProjectNavigation([])}>
+              <ChevronRight size={16}/> Todos os projetos
+            </button>
+            <nav className="workspace-project-breadcrumbs" aria-label="Caminho do projeto">
+              {navigationItems.map((item, index) => (
+                <span className="workspace-project-breadcrumb-part" key={item.id}>
+                  {index > 0 && <ChevronRight size={13}/>}
+                  <button
+                    type="button"
+                    className={index === navigationItems.length - 1 ? "is-current" : ""}
+                    onClick={() => setProjectNavigation((current) => current.slice(0, index + 1))}
+                  >{item.title}</button>
+                </span>
+              ))}
+            </nav>
           </div>
-        ) : <EmptyState icon={<BriefcaseBusiness size={22}/>} title="Nenhum projeto nessa seleção." text="Troque o filtro ou adicione um projeto novo." action={primaryAdd("Projeto: ", "Criar projeto")}/>}
-      </article>
-      <div className="workspace-tip"><Sparkles size={14}/><span><strong>Fluxo leve:</strong> mantenha “Em andamento” para o que está realmente em execução e “Em espera” para o que depende de alguém.</span></div>
+
+          <div className="workspace-project-detail-hero">
+            <div className="workspace-project-detail-main">
+              <span className="eyebrow">{selectedProject.parent_project_id ? "SUBPROJETO" : "PROJETO PRINCIPAL"}</span>
+              <span className="workspace-project-detail-icon"><BriefcaseBusiness size={22}/></span>
+              <h1>{selectedProject.title}<span>.</span></h1>
+              {selectedProject.client && <p className="workspace-project-detail-client">{selectedProject.client}</p>}
+              <p className="workspace-project-detail-notes">{selectedProject.notes || "Este é o espaço central para organizar os detalhes, o andamento e os subprojetos desta frente."}</p>
+              <div className="workspace-project-detail-facts">
+                <span><BriefcaseBusiness size={15}/>{selectedChildren.length} {selectedChildren.length === 1 ? "subprojeto direto" : "subprojetos diretos"}</span>
+                <span><Check size={15}/>{selectedTasksDone}/{selectedTasks.length} tarefas concluídas</span>
+                {selectedProject.due_date && <span><CalendarDays size={15}/>Prazo: {fmtDate(selectedProject.due_date)}</span>}
+              </div>
+            </div>
+            <aside className="workspace-project-detail-side">
+              <span className={`workspace-project-status ${statusTone(selectedProject.status)}`}>{selectedProject.status}</span>
+              {renderStatusSelect(selectedProject)}
+              {selectedTasks.length > 0 ? (
+                <div className="workspace-project-detail-progress">
+                  <div><span>Progresso das tarefas</span><strong>{selectedTasksProgress}%</strong></div>
+                  <span className="workspace-project-task-track"><i style={{ width: selectedTasksProgress + "%" }}/></span>
+                </div>
+              ) : (
+                <div className="workspace-project-detail-no-tasks"><Sparkles size={15}/>Nenhuma tarefa vinculada diretamente.</div>
+              )}
+            </aside>
+          </div>
+
+          {selectedTasks.length > 0 && (
+            <section className="workspace-project-detail-section">
+              <div className="workspace-project-detail-section-head">
+                <div><span className="eyebrow">ACOMPANHAMENTO</span><h2>Tarefas do projeto</h2></div>
+                <span>{selectedTasksDone} de {selectedTasks.length} concluídas</span>
+              </div>
+              <div className="workspace-project-detail-task-list">
+                {selectedTasks.map((task) => (
+                  <div className={`workspace-project-detail-task ${task.done ? "is-done" : ""}`} key={task.id}>
+                    <span className="workspace-project-detail-task-check">{task.done ? <Check size={14}/> : null}</span>
+                    <span>{task.title}</span>
+                    <span className="workspace-project-detail-task-status">{task.done ? "Concluída" : task.status || "Pendente"}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="workspace-project-detail-section">
+            <div className="workspace-project-detail-section-head">
+              <div><span className="eyebrow">ESTRUTURA DO PROJETO</span><h2>Subprojetos</h2></div>
+              <span>{selectedChildren.length} {selectedChildren.length === 1 ? "item" : "itens"}</span>
+            </div>
+            {selectedChildren.length > 0 ? (
+              <div className="workspace-project-detail-grid">
+                {selectedChildren.map((child) => renderProjectCard(child))}
+              </div>
+            ) : (
+              <div className="workspace-project-detail-empty">
+                <span className="workspace-project-detail-empty-icon"><BriefcaseBusiness size={20}/></span>
+                <h3>Este projeto não tem subprojetos</h3>
+                <p>Esta página reúne status, informações e tarefas vinculadas a este item.</p>
+              </div>
+            )}
+          </section>
+        </div>
+      ) : (
+        <>
+          {topHeader("Uma visão limpa de cada frente. Abra um card para entrar nos detalhes e navegar pelos subprojetos.", primaryAdd("Projeto: ", "Novo projeto"))}
+          <div className="workspace-stat-grid four">
+            <MiniStat label="Projetos ativos" value={String(activeProjects.length)} detail="Não marcados como concluídos" tone="coral" icon={<BriefcaseBusiness size={16}/>} />
+            <MiniStat label="Em andamento" value={String(projects.filter((item) => /andamento/i.test(item.status)).length)} detail="Trabalho em execução" tone="lavender" icon={<Activity size={16}/>} />
+            <MiniStat label="Em espera" value={String(projects.filter((item) => /espera|aguard/i.test(item.status)).length)} detail="Dependem de retorno ou decisão" tone="gold" icon={<Clock3 size={16}/>} />
+            <MiniStat label="Concluídos" value={String(projects.filter((item) => /conclu/i.test(item.status)).length)} detail="Projetos encerrados" tone="mint" icon={<Check size={16}/>} />
+          </div>
+          <article className="workspace-card workspace-career-projects">
+            <SectionHead
+              eyebrow="PIPELINE DE TRABALHO"
+              title="Seus projetos"
+              description="Todos os projetos no mesmo formato. Abra um card para visualizar sua estrutura sem empilhar subprojetos na grade."
+              action={<label className="workspace-project-filter"><span>Filtrar projetos</span><select value={projectFilter} onChange={(event) => setProjectFilter(event.target.value)}>{["Todos", "Ativos", "Em andamento", "Planejamento", "Em espera", "Aguardando cliente", "Parcialmente concluído", "Concluído", "Pausado", "A confirmar"].map((item) => <option key={item}>{item}</option>)}</select></label>}
+            />
+            {rootProjects.length ? (
+              <div className="workspace-project-overview-grid">
+                {rootProjects.map((project) => renderProjectCard(project, true))}
+              </div>
+            ) : <EmptyState icon={<BriefcaseBusiness size={22}/>} title="Nenhum projeto nessa seleção." text="Troque o filtro ou adicione um projeto novo." action={primaryAdd("Projeto: ", "Criar projeto")}/>}
+          </article>
+          <div className="workspace-tip"><Sparkles size={14}/><span><strong>Fluxo leve:</strong> mantenha “Em andamento” para o que está realmente em execução e “Em espera” para o que depende de alguém.</span></div>
+        </>
+      )}
     </section>;
   }
 
