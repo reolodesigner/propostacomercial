@@ -757,10 +757,10 @@ export default function Page() {
       const editing = !!target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
       const modifier = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
-      if (modifier && key === "k") { event.preventDefault(); setShowComposer(false); setSearchQuery(""); setActive("Busca"); return; }
+      if (modifier && key === "k") { event.preventDefault(); setShowComposer(false); setSearchQuery(""); setActive("Busca"); document.getElementById("global-toolbar-search")?.focus({ preventScroll: true }); return; }
       if (modifier && key === "n") { event.preventDefault(); setComposeDraft(""); setNotice(""); setAuthError(""); setShowComposer(true); return; }
       if (event.key === "Escape" && showComposer) { setShowComposer(false); return; }
-      if (!editing && !modifier && event.key === "/") { event.preventDefault(); setSearchQuery(""); setActive("Busca"); }
+      if (!editing && !modifier && event.key === "/") { event.preventDefault(); setSearchQuery(""); setActive("Busca"); document.getElementById("global-toolbar-search")?.focus({ preventScroll: true }); }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -1747,6 +1747,25 @@ export default function Page() {
       </aside>
 
       <main className={active === "Início" ? "dashboard dashboard-home" : "dashboard"}>
+        <div className="dashboard-toolbar">
+          <label className="global-command-search" htmlFor="global-toolbar-search">
+            <Search size={17} aria-hidden="true" />
+            <input
+              id="global-toolbar-search"
+              value={searchQuery}
+              onFocus={() => setActive("Busca")}
+              onChange={(event) => { setSearchQuery(event.target.value); if (active !== "Busca") setActive("Busca"); }}
+              placeholder="Ir para qualquer lugar…"
+              aria-label="Buscar em toda a central"
+              autoComplete="off"
+            />
+            <kbd>Ctrl K</kbd>
+          </label>
+          <div className="dashboard-toolbar-actions">
+            <span className="dashboard-toolbar-hint">Sua central, no seu ritmo</span>
+            <ThemeToggle />
+          </div>
+        </div>
         {notice&&<div className={`toast-bar ${isError?"toast-error":""}`} role="status"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
         {demoMode&&<div className="demo-banner"><span className="demo-pill">MODO LOCAL</span><div><strong>Pronto pra usar neste aparelho.</strong><p>Suas alterações ficam salvas neste navegador. Para sincronizar celular e computador, conecte sua conta em Ajustes.</p></div><button onClick={()=>setActive("Ajustes")}>Configurar sincronização <ArrowRight size={13}/></button></div>}
         {!demoMode&&loadingData&&<div className="sync-line"><span/> Sincronizando seus dados…</div>}
@@ -2078,7 +2097,6 @@ export default function Page() {
           <section className="module-panel">
             <div className="module-header"><div><span className="eyebrow">MENTE DO REOLO / SUA CENTRAL</span><h1>{active}<span>.</span></h1><p>Seu espaço, do seu jeito. Sem precisar complicar.</p></div><button className="primary" onClick={addPrefillForPage}><Plus size={14}/> Adicionar</button></div>
             {active==="Ajustes"&&<div className="settings-connection"><div className="connection-icon"><Settings size={20}/></div><div><strong>{demoMode?"Banco ainda não conectado":"Supabase conectado"}</strong><p>{demoMode?"Crie o projeto Supabase, execute o schema e configure as duas variáveis na Vercel para que seus registros sejam sincronizados.":"Seus registros são filtrados pela sessão e protegidos por políticas RLS."}</p><a href="https://github.com/reolodesigner/propostacomercial/tree/main/mente-do-reolo/supabase" target="_blank" rel="noreferrer">Abrir schema SQL no GitHub ↗</a></div>{!demoMode&&<button className="secondary" onClick={()=>void signOut()}><LogOut size={14}/> Sair</button>}</div>}
-            {active==="Busca"&&<div className="module-search"><Search size={17}/><input value={searchQuery} onChange={(event)=>setSearchQuery(event.target.value)} placeholder="Buscar tarefas, projetos, notas..." aria-label="Buscar em toda a central" autoFocus/><kbd>Ctrl K</kbd></div>}
             <div className="module-card">
               {active==="Ajustes"?moduleRows():active==="Busca"?globalSearchList():moduleRows()}
             </div>
