@@ -7448,3 +7448,199 @@ html[data-theme="dark"] .workspace-stress-value > span {
 html[data-theme="dark"] .workspace-stress-value > strong small {
   color: #a0a5ae !important;
 }
+
+
+/* Reference-inspired application chrome: persistent command search and a coherent sidebar. */
+.dashboard-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: -10px 0 14px;
+  padding: 12px 72px 12px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 62%, transparent);
+  background: color-mix(in srgb, var(--bg) 91%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.global-command-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 390px);
+  min-width: 0;
+  height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted);
+  box-shadow: 0 2px 7px rgba(24, 28, 34, .035);
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.global-command-search:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+.global-command-search > svg { flex: 0 0 auto; color: var(--muted); }
+.global-command-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.global-command-search input::placeholder { color: var(--muted); opacity: .92; }
+.global-command-search kbd {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.dashboard-toolbar-actions { display: flex; align-items: center; gap: 12px; }
+.dashboard-toolbar-hint {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.dashboard-toolbar-actions .theme-toggle-fab {
+  position: static !important;
+  inset: auto !important;
+  z-index: auto !important;
+  display: inline-flex;
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: none;
+}
+.dashboard-toolbar-actions .theme-toggle-fab span { display: none; }
+.dashboard-toolbar-actions .theme-toggle-fab svg { color: var(--text); }
+.dashboard-toolbar-actions .theme-toggle-fab:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  transform: translateY(-1px);
+}
+
+/* The navigation rail inherits the same theme tokens as page surfaces. */
+.top-nav {
+  background: var(--sidebar-bg) !important;
+  border-right: 1px solid var(--line) !important;
+  color: var(--text) !important;
+  box-shadow: 5px 0 24px rgba(22, 25, 31, .025) !important;
+}
+.sidebar-brand { align-items: center; }
+.sidebar-brand .brand-avatar {
+  border-color: var(--line-strong) !important;
+  border-radius: 14px;
+  background: var(--card) !important;
+}
+.sidebar-group-label {
+  padding-top: 17px;
+  color: var(--muted) !important;
+  font-size: 9px !important;
+  font-weight: 750 !important;
+  letter-spacing: .12em !important;
+}
+.sidebar-nav-group:first-child .sidebar-group-label { padding-top: 0; }
+.nav-chip {
+  min-height: 39px;
+  border-radius: 11px;
+  color: var(--muted);
+}
+.nav-chip svg { color: var(--muted); }
+.nav-chip:hover,
+.nav-chip:focus-visible {
+  background: var(--surface-hover) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+}
+.nav-chip:hover svg,
+.nav-chip:focus-visible svg { color: var(--accent) !important; }
+.nav-chip-active,
+.nav-chip-active:hover,
+.nav-chip-active:focus-visible {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-ink) !important;
+}
+.nav-chip-active svg,
+.nav-chip-active:hover svg { color: var(--accent) !important; }
+.nav-active-indicator {
+  background: var(--accent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent) !important;
+}
+.sidebar-capture {
+  background: var(--surface-2) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+}
+.sidebar-capture:hover {
+  background: var(--surface-hover) !important;
+  border-color: var(--line-strong) !important;
+}
+.sidebar-capture-icon {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+.sidebar-capture small,
+.sidebar-capture > svg,
+.sidebar-footnote { color: var(--muted) !important; }
+.sidebar-status-dot { background: var(--accent) !important; box-shadow: 0 0 0 3px var(--focus-ring) !important; }
+
+html[data-theme="light"] {
+  --sidebar-bg: #eef0f4;
+}
+html[data-theme="dark"] {
+  --sidebar-bg: #17191f;
+}
+html[data-theme="dark"] .top-nav {
+  box-shadow: 5px 0 28px rgba(0, 0, 0, .16) !important;
+}
+html[data-theme="dark"] .sidebar-capture-icon {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+
+@media (min-width: 1051px) {
+  .app-shell.sidebar-collapsed { padding-left: 112px !important; }
+}
+@media (max-width: 1050px) {
+  .dashboard-toolbar { padding-right: 62px; }
+  .dashboard-toolbar-hint { display: none; }
+}
+@media (max-width: 760px) {
+  .dashboard-toolbar { gap: 8px; margin-top: -4px; padding: 8px 48px 10px 0; }
+  .global-command-search { width: 100%; height: 41px; gap: 8px; padding-inline: 11px; }
+  .global-command-search input { font-size: 12px; }
+  .global-command-search kbd { display: none; }
+  .dashboard-toolbar-actions { gap: 0; }
+  .dashboard-toolbar-actions .theme-toggle-fab { width: 38px; min-width: 38px; height: 38px; min-height: 38px; }
+}
+@media (max-width: 560px) {
+  .dashboard-toolbar { padding-right: 46px; }
+  .global-command-search { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .global-command-search, .dashboard-toolbar-actions .theme-toggle-fab { transition: none !important; }
+}
