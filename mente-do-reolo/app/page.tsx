@@ -831,7 +831,7 @@ export default function Page() {
         const sixMonthStart = new Date(Date.UTC(currentYear, currentMonthNumber - 6, 1));
         const monthStart = sixMonthStart.getUTCFullYear() + "-" + String(sixMonthStart.getUTCMonth() + 1).padStart(2, "0") + "-01";
         const [taskRes, eventRes, habitRes, logRes, habitHistoryRes, goalRes, financeRes, projectRes, journalRes, studyRes, checkinRes, checkinHistoryRes, workoutRes, nutritionRes, mediaRes] = await Promise.all([
-          client.from("tasks").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(100),
+          client.from("tasks").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(500),
           client.from("events").select("*").eq("user_id", userId).order("starts_at", { ascending: true }).limit(100),
           client.from("habits").select("*").eq("user_id", userId).eq("active", true).order("created_at", { ascending: true }).limit(30),
           client.from("habit_logs").select("*").eq("user_id", userId).eq("log_date", todayISO()),
@@ -850,10 +850,58 @@ export default function Page() {
         if (!alive) return;
         const failed = [taskRes, eventRes, habitRes, logRes, habitHistoryRes, goalRes, financeRes, projectRes, journalRes, studyRes, workoutRes, nutritionRes, mediaRes, checkinHistoryRes].find((result) => result.error);
         if (failed?.error) throw failed.error;
+        let taskRowsForState: any[] = [...((taskRes.data ?? []) as any[])];
+        const recurringGroups = new Map<string, any[]>();
+        for (const row of taskRowsForState) {
+          if (row.recurrence_series_id && (row.recurrence_rule === "daily" || row.recurrence_rule === "weekdays")) {
+            recurringGroups.set(String(row.recurrence_series_id), [...(recurringGroups.get(String(row.recurrence_series_id)) ?? []), row]);
+          }
+        }
+        const missingOccurrences: Record<string, unknown>[] = [];
+        const recurrenceToday = todayISO();
+        for (const [seriesId, seriesRows] of recurringGroups) {
+          const rule = seriesRows[0].recurrence_rule as RecurrenceRule;
+          const storedStart = seriesRows.map((row) => String(row.recurrence_start_date || row.recurrence_date || recurrenceToday)).sort()[0];
+          const rangeStart = storedStart > recurrenceToday ? storedStart : recurrenceToday;
+          const knownDates = new Set(seriesRows.map((row) => String(row.recurrence_date || "")).filter(Boolean));
+          const template = seriesRows.slice().sort((left, right) => String(right.updated_at || right.created_at || "").localeCompare(String(left.updated_at || left.created_at || "")))[0];
+          for (const date of recurrenceDates(rangeStart, rule, 14)) {
+            if (knownDates.has(date)) continue;
+            knownDates.add(date);
+            missingOccurrences.push({
+              user_id: userId,
+              title: template.title,
+              category: template.category || "Trabalho",
+              priority: template.priority || "Média",
+              due_at: recurrenceDueAt(date, template.due_at),
+              project_id: template.project_id ?? null,
+              description: template.description ?? "",
+              status: "A fazer",
+              steps: Array.isArray(template.steps) ? template.steps.map((step: any) => ({ ...step, done: false })) : [],
+              attachments: [],
+              completed: false,
+              recurrence_rule: rule,
+              recurrence_series_id: seriesId,
+              recurrence_date: date,
+              recurrence_start_date: storedStart,
+            });
+          }
+        }
+        if (missingOccurrences.length) {
+          const generated = await client.from("tasks").insert(missingOccurrences).select("*");
+          if (!generated.error) {
+            taskRowsForState = [...taskRowsForState, ...((generated.data ?? []) as any[])];
+          } else if (generated.error.code === "23505") {
+            const refreshedTasks = await client.from("tasks").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(500);
+            if (!refreshedTasks.error) taskRowsForState = (refreshedTasks.data ?? []) as any[];
+          } else {
+            pushToast("Não consegui preparar as próximas ocorrências de uma rotina: " + generated.error.message, true);
+          }
+        }
         const doneHabitIds = new Set((logRes.data ?? []).filter((log: any) => log.completed).map((log: any) => log.habit_id));
         setHabitLogs((habitHistoryRes.data ?? []) as HabitLogRow[]);
         setCheckinHistory((checkinHistoryRes.data ?? []) as CheckinHistoryRow[]);
-        setTasks((taskRowsForState ?? taskRes.data ?? []).map(mapTaskRow));
+        setTasks(taskRowsForState.map(mapTaskRow));
         setEvents(eventRes.data ?? []);
         setHabits((habitRes.data ?? []).map((row: any) => ({ id: row.id, title: row.title, icon: row.icon ?? "sparkles", done: doneHabitIds.has(row.id), created_at: row.created_at })));
         setGoals(goalRes.data ?? []);
@@ -1194,7 +1242,32 @@ export default function Page() {
   async function updatePlannerTask(task: Task, updates: PlannerTaskUpdates) {
     const nextDueAt = "due_at" in updates ? updates.due_at ?? null : task.due_at ?? null;
     if (demoMode) {
-      setTasks((current) => current.map((item) => item.id === task.id ? mapTaskRow(data) : item));
+      setTasks((current) => current.map((item) => item.id === task.id ? {
+        ...item,
+        ...updates,
+        due_at: nextDueAt,
+        when: whenLabel(nextDueAt),
+        status: updates.status ?? item.status ?? (item.done ? "Concluída" : "A fazer"),
+        done: updates.status ? updates.status === "Concluída" : item.done,
+        recurrence_rule: updates.recurrence_rule ?? item.recurrence_rule ?? null,
+      } : item));
+      return;
+    }
+    if (!supabase || !user) throw new Error("Entre na sua conta para atualizar a tarefa.");
+    const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if ("title" in updates) payload.title = updates.title?.trim();
+    if ("category" in updates) payload.category = updates.category;
+    if ("tag" in updates) payload.priority = updates.tag;
+    if ("due_at" in updates) payload.due_at = updates.due_at ?? null;
+    if ("project_id" in updates) payload.project_id = updates.project_id ?? null;
+    if ("description" in updates) payload.description = updates.description ?? "";
+    if ("status" in updates) payload.status = updates.status ?? "A fazer";
+    if ("steps" in updates) payload.steps = updates.steps ?? [];
+    if ("attachments" in updates) payload.attachments = updates.attachments ?? [];
+    if ("recurrence_rule" in updates) payload.recurrence_rule = updates.recurrence_rule ?? null;
+    const { data, error } = await supabase.from("tasks").update(payload).eq("id", task.id).eq("user_id", user.id).select("*").single();
+    if (error) throw new Error(error.message);
+    setTasks((current) => current.map((item) => item.id === task.id ? mapTaskRow(data) : item));
   }
 
   async function toggleTask(task: Task) {
