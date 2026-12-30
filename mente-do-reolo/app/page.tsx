@@ -71,12 +71,16 @@ type SheetFinanceSummary = {
 type IconType = typeof House;
 
 const navGroups = [
-  { title: "PLANEJAMENTO", items: [
+  { title: "VISÃO GERAL", items: [
     { label: "Hoje", value: "Início", icon: House },
+  ]},
+  { title: "TRABALHO", items: [
+    { label: "Carreira", value: "Carreira", icon: BriefcaseBusiness },
     { label: "Tarefas", value: "Tarefas", icon: ListTodo },
-    { label: "Rotinas", value: "Rotinas", icon: Clock3 },
     { label: "Agenda", value: "Agenda", icon: CalendarDays },
+    { label: "Rotinas", value: "Rotinas", icon: Clock3 },
     { label: "Metas", value: "Metas", icon: Target },
+    { label: "Estudos", value: "Estudos", icon: GraduationCap },
   ]},
   { title: "VIDA", items: [
     { label: "Saúde", value: "Saúde", icon: Heart },
@@ -84,17 +88,13 @@ const navGroups = [
     { label: "Nutrição", value: "Nutrição", icon: Utensils },
     { label: "Finanças", value: "Finanças", icon: WalletCards },
     { label: "Casa", value: "Casa", icon: House },
-  ]},
-  { title: "", items: [
     { label: "Caderno", value: "Diário", icon: NotebookPen },
-    { label: "Estudos", value: "Estudos", icon: GraduationCap },
-    { label: "Carreira", value: "Carreira", icon: BriefcaseBusiness },
     { label: "Entretenimento", value: "Entretenimento", icon: Film },
   ]},
   { title: "SISTEMA", items: [
     { label: "Ajustes", value: "Ajustes", icon: Settings },
   ]},
-];
+;
 const HOME_CARD_GROUPS = [
   { key: "top-grid", title: "Seu dia", cards: [
     { id: "greeting", label: "Visão de hoje" }, { id: "mood", label: "Mood" }, { id: "habits", label: "Hábitos" },
