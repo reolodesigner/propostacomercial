@@ -94,7 +94,7 @@ const navGroups = [
   { title: "SISTEMA", items: [
     { label: "Ajustes", value: "Ajustes", icon: Settings },
   ]},
-;
+];
 const HOME_CARD_GROUPS = [
   { key: "top-grid", title: "Seu dia", cards: [
     { id: "greeting", label: "Visão de hoje" }, { id: "mood", label: "Mood" }, { id: "habits", label: "Hábitos" },
