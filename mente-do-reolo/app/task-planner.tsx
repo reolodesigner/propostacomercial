@@ -26,6 +26,10 @@ export type PlannerTask = {
   status?: PlannerTaskStatus;
   steps?: PlannerTaskStep[];
   attachments?: PlannerTaskAttachment[];
+  recurrence_rule?: "daily" | "weekdays" | null;
+  recurrence_series_id?: string | null;
+  recurrence_date?: string | null;
+  recurrence_start_date?: string | null;
 };
 export type PlannerProjectOption = { id: string | number; title: string; client?: string | null; status?: string; parent_project_id?: string | null };
 export type PlannerTaskDraft = {
@@ -37,6 +41,7 @@ export type PlannerTaskDraft = {
   description?: string;
   status?: PlannerTaskStatus;
   steps?: PlannerTaskStep[];
+  recurrence_rule?: "daily" | "weekdays" | null;
 };
 export type PlannerTaskUpdates = Partial<PlannerTaskDraft> & { attachments?: PlannerTaskAttachment[] };
 
@@ -123,8 +128,11 @@ function startOfWeek(key: string) {
 function taskMatchesDate(task: PlannerTask, key: string) {
   return !task.done && localDateKey(task.due_at) === key;
 }
-function blankDraft(date = "") {
-  return { title: "", category: "Pessoal", tag: "Média" as Priority, date, time: "", project_id: "", description: "", status: "A fazer" as PlannerTaskStatus, steps: [] as PlannerTaskStep[] };
+function blankDraft(date = ""): { title: string; category: string; tag: Priority; date: string; time: string; project_id: string; description: string; status: PlannerTaskStatus; steps: PlannerTaskStep[]; recurrence_rule: "daily" | "weekdays" | null } {
+  return { title: "", category: "Pessoal", tag: "Média", date, time: "", project_id: "", description: "", status: "A fazer", steps: [], recurrence_rule: null };
+}
+function recurrenceLabel(rule?: "daily" | "weekdays" | null) {
+  return rule === "daily" ? "Todos os dias" : rule === "weekdays" ? "Dias úteis (seg. a sex.)" : "Não se repete";
 }
 function taskStatus(task: PlannerTask): PlannerTaskStatus { return task.status || (task.done ? "Concluída" : "A fazer"); }
 function statusClass(status: PlannerTaskStatus) { const classes: Record<PlannerTaskStatus, string> = { "A fazer": "todo", "Em andamento": "in-progress", "Pausada": "paused", "Aguardando": "waiting", "Bloqueada": "blocked", "Concluída": "done" }; return classes[status]; }
@@ -231,7 +239,7 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
     setMessage("");
     const date = localDateKey(task.due_at);
     const time = task.due_at ? new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(task.due_at)) : "";
-    setDraft({ title: task.title, category: task.category || "Pessoal", tag: task.tag, date, time: date ? time : "", project_id: task.project_id ? String(task.project_id) : "", description: task.description ?? "", status: taskStatus(task), steps: Array.isArray(task.steps) ? task.steps.map((step) => ({ ...step })) : [] });
+    setDraft({ title: task.title, category: task.category || "Pessoal", tag: task.tag, date, time: date ? time : "", project_id: task.project_id ? String(task.project_id) : "", description: task.description ?? "", status: taskStatus(task), steps: Array.isArray(task.steps) ? task.steps.map((step) => ({ ...step })) : [], recurrence_rule: task.recurrence_rule ?? null });
     setAttachments(Array.isArray(task.attachments) ? task.attachments.map((item) => ({ ...item })) : []);
     setNewStepTitle(""); setAttachmentError("");
     setShowForm(true);
@@ -254,6 +262,7 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
         due_at: dueIso(draft.date, draft.time), project_id: draft.project_id || null,
         description: draft.description.trim(), status: draft.status,
         steps: draft.steps.map((step) => ({ ...step, title: step.title.trim() })).filter((step) => step.title),
+        recurrence_rule: draft.recurrence_rule ?? null,
       };
       if (editing) {
         await onUpdateTask(editing, updates);
@@ -338,6 +347,52 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
 
   const displayTasks = visibleTasks.filter((task) => view !== "Semana" || localDateKey(task.due_at) === calendarDate);
   const daySelectedCount = tasks.filter((task) => taskMatchesDate(task, calendarDate)).length;
+  const isMonday = dateFromKey(today).getDay() === 1;
+  const showWeeklyPlan = view === "Semana" || (view === "Hoje" && isMonday);
+  const weeklyRecommendations = useMemo(() => {
+    const relevant = tasks.filter((task) => !task.done).filter((task) => {
+      const due = localDateKey(task.due_at);
+      const offset = due ? dayOffset(due) : null;
+      const withinWeek = due && dayOffset(due, weekDays[0]) >= 0 && dayOffset(due, weekDays[0]) <= 6;
+      return (offset !== null && offset < 0) || withinWeek || (!due && task.tag === "Alta");
+    });
+    const bySeries = new Map<string, PlannerTask[]>();
+    for (const task of relevant) {
+      const key = task.recurrence_series_id ? "series:" + task.recurrence_series_id : "task:" + task.id;
+      bySeries.set(key, [...(bySeries.get(key) ?? []), task]);
+    }
+    return [...bySeries.values()].map((items) => {
+      const recurring = Boolean(items[0]?.recurrence_series_id);
+      const upcoming = items.filter((task) => {
+        const due = localDateKey(task.due_at);
+        return due && dayOffset(due) >= 0;
+      }).sort((a, b) => localDateKey(a.due_at).localeCompare(localDateKey(b.due_at)));
+      const task = (recurring && upcoming.length ? upcoming[0] : items.slice().sort((a, b) => {
+        const da = localDateKey(a.due_at);
+        const db = localDateKey(b.due_at);
+        if (!da && db) return 1;
+        if (da && !db) return -1;
+        return da.localeCompare(db);
+      })[0])!;
+      const due = localDateKey(task.due_at);
+      const offset = due ? dayOffset(due) : null;
+      const occurrences = recurring ? items.filter((item) => {
+        const day = localDateKey(item.due_at);
+        return day && dayOffset(day, weekDays[0]) >= 0 && dayOffset(day, weekDays[0]) <= 6;
+      }).length : 1;
+      const reason = offset !== null && offset < 0 ? "Prazo vencido"
+        : offset !== null && offset <= 2 ? "Prazo próximo"
+        : task.tag === "Alta" ? "Prioridade alta"
+        : recurring ? "Rotina recorrente"
+        : "Reservar um bloco de foco";
+      const score = (offset !== null && offset < 0 ? -1000 + offset
+        : offset !== null && offset <= 2 ? -600 + offset
+        : task.tag === "Alta" ? -400
+        : recurring ? -250
+        : -100) + (task.tag === "Alta" ? -40 : task.tag === "Média" ? -20 : 0);
+      return { task, reason, occurrences, score, recurring };
+    }).sort((a, b) => a.score - b.score || localDateKey(a.task.due_at || "9999-12-31").localeCompare(localDateKey(b.task.due_at || "9999-12-31"))).slice(0, 5);
+  }, [tasks, weekDays, today]);
 
   return (
     <section className="workspace-screen task-planner-screen">
@@ -352,6 +407,29 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
 
       {message && <div className="workspace-notice"><CircleCheck size={14}/><span>{message}</span><button onClick={() => setMessage("")} aria-label="Fechar aviso"><X size={13}/></button></div>}
       {error && !showForm && <div className="workspace-notice task-planner-error"><X size={14}/><span>{error}</span><button onClick={() => setError("")} aria-label="Fechar erro"><X size={13}/></button></div>}
+
+      {showWeeklyPlan && (
+        <section className="task-weekly-recommendations">
+          <div className="task-weekly-head">
+            <span className="task-weekly-icon"><Sparkles size={18}/></span>
+            <div><span className="eyebrow">PLANEJAMENTO INTELIGENTE</span><h2>Seu plano recomendado da semana<span>.</span></h2><p>Priorizei prazos vencidos, entregas próximas e tarefas de alta prioridade. Rotinas diárias aparecem uma vez neste resumo.</p></div>
+          </div>
+          {weeklyRecommendations.length > 0 ? (
+            <div className="task-weekly-list">
+              {weeklyRecommendations.map(({ task, reason, occurrences, recurring }) => (
+                <button type="button" className="task-weekly-item" key={String(task.recurrence_series_id || task.id)} onClick={() => openEdit(task)}>
+                  <span className={"task-weekly-priority-dot priority-" + task.tag.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")}/>
+                  <span className="task-weekly-copy"><strong>{task.title}</strong><small>{reason}{recurring && occurrences > 1 ? " · aparece " + occurrences + "x nesta semana" : ""}{task.project_id && projectById.get(String(task.project_id)) ? " · " + projectPath(String(task.project_id)) : ""}</small></span>
+                  <span className={"task-weekly-due" + (localDateKey(task.due_at) && dayOffset(localDateKey(task.due_at)) < 0 ? " is-overdue" : "")}>{formatDue(task.due_at)}</span>
+                  <ChevronRight size={15}/>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="task-weekly-empty"><Check size={16}/><span>Sem urgências identificadas. Use este espaço para planejar uma entrega importante ou adiantar uma rotina.</span></div>
+          )}
+        </section>
+      )}
 
       <div className="task-planner-stats">
         <button className="task-planner-stat" onClick={() => setView("Hoje")}><span>HOJE</span><strong>{counts.today}</strong><small>Tarefas no dia</small></button>
@@ -390,7 +468,7 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
         <div className="workspace-task-list task-planner-list">
           {displayTasks.map((task) => <article key={task.id} className={"workspace-task-row task-planner-row" + (task.done ? " complete" : "")}>
             <button className={"workspace-check" + (task.done ? " checked" : "")} onClick={() => void onToggleTask(task)} aria-label={task.done ? "Reabrir tarefa" : "Concluir tarefa"}>{task.done && <Check size={13}/>}</button>
-            <button className="task-planner-taskcopy" onClick={() => openEdit(task)}><strong>{task.title.replace(/^DEMO\s*·\s*/i, "")}</strong><span><small>{task.category || "Pessoal"}</small><em className={"task-status-chip task-status-" + statusClass(taskStatus(task))}>{taskStatus(task)}</em>{task.project_id && projectById.get(String(task.project_id)) && <><i/><small className="task-project-label">{projectPath(String(task.project_id)) || projectById.get(String(task.project_id))?.title}</small></>}<i/><small className={"workspace-priority " + task.tag.toLowerCase().replace("é","e")}>{task.tag}</small>{(task.steps?.length ?? 0) > 0 && <small className="task-planner-mini-meta"><ListChecks size={11}/>{task.steps?.filter((step) => step.done).length}/{task.steps?.length} etapas</small>}{(task.attachments?.length ?? 0) > 0 && <small className="task-planner-mini-meta"><Paperclip size={11}/>{task.attachments?.length}</small>}</span>{task.description?.trim() && <small className="task-planner-description-preview">{task.description}</small>}</button>
+            <button className="task-planner-taskcopy" onClick={() => openEdit(task)}><strong>{task.title.replace(/^DEMO\s*·\s*/i, "")}</strong><span><small>{task.category || "Pessoal"}</small><em className={"task-status-chip task-status-" + statusClass(taskStatus(task))}>{taskStatus(task)}</em>{task.project_id && projectById.get(String(task.project_id)) && <><i/><small className="task-project-label">{projectPath(String(task.project_id)) || projectById.get(String(task.project_id))?.title}</small></>}<i/><small className={"workspace-priority " + task.tag.toLowerCase().replace("é","e")}>{task.tag}</small>{task.recurrence_rule && <small className="task-planner-mini-meta task-recurrence-chip"><RefreshCw size={11}/>{task.recurrence_rule === "daily" ? "Diária" : "Dias úteis"}</small>}{(task.steps?.length ?? 0) > 0 && <small className="task-planner-mini-meta"><ListChecks size={11}/>{task.steps?.filter((step) => step.done).length}/{task.steps?.length} etapas</small>}{(task.attachments?.length ?? 0) > 0 && <small className="task-planner-mini-meta"><Paperclip size={11}/>{task.attachments?.length}</small>}</span>{task.description?.trim() && <small className="task-planner-description-preview">{task.description}</small>}</button>
             <span className={"task-planner-due" + (task.due_at && dayOffset(localDateKey(task.due_at)) < 0 && !task.done ? " overdue" : "")}><CalendarDays size={12}/>{task.done ? "Concluída" : formatDue(task.due_at)}</span>
             <button className="task-planner-edit" onClick={() => openEdit(task)} aria-label={"Editar " + task.title}><Pencil size={13}/></button>
           </article>)}
@@ -409,10 +487,22 @@ export function TaskPlanner({ tasks, projects = [], loading = false, onToggleTas
             <label className="task-form-field">Prioridade<select value={draft.tag} onChange={(event) => setDraft((current) => ({ ...current, tag: event.target.value as Priority }))}>{PRIORITIES.map((item) => <option key={item}>{item}</option>)}</select></label>
             <label className="task-form-field">Status<select value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value as PlannerTaskStatus }))}>{TASK_STATUSES.map((item) => <option key={item}>{item}</option>)}</select></label>
           </div>
-          <div className="task-form-grid">
-            <label className="task-form-field">Data<input type="date" value={draft.date} onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))}/></label>
+          <div className="task-form-grid task-form-grid-dates">
+            <label className="task-form-field">Data limite<input type="date" value={draft.date} onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))}/></label>
             <label className="task-form-field">Horário <span>(opcional)</span><input type="time" value={draft.time} disabled={!draft.date} onChange={(event) => setDraft((current) => ({ ...current, time: event.target.value }))}/></label>
+            {!editing ? (
+              <label className="task-form-field task-recurrence-field">Repetição
+                <select value={draft.recurrence_rule ?? "none"} onChange={(event) => setDraft((current) => ({ ...current, recurrence_rule: event.target.value === "none" ? null : event.target.value as "daily" | "weekdays" }))}>
+                  <option value="none">Não se repete</option>
+                  <option value="daily">Todos os dias</option>
+                  <option value="weekdays">Dias úteis (seg. a sex.)</option>
+                </select>
+              </label>
+            ) : (
+              <div className="task-form-field task-recurrence-readonly"><span>Repetição</span><div><RefreshCw size={13}/>{recurrenceLabel(editing.recurrence_rule)}{editing.recurrence_series_id ? " · série recorrente" : " · tarefa única"}</div></div>
+            )}
           </div>
+          {draft.recurrence_rule && !editing && <p className="task-recurrence-hint"><RefreshCw size={12}/>Vou criar uma ocorrência por dia no período planejado e manter a rotina abastecida conforme você usa o app.</p>}
           <label className="task-form-field task-description-field">Detalhes e contexto <span>(opcional)</span><textarea rows={4} maxLength={6000} value={draft.description} onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} placeholder="Descreva o resultado esperado, referências, links, instruções ou informações importantes."/></label>
           <div className="task-steps-section">
             <div className="task-detail-section-heading"><span className="task-detail-heading-icon"><ListChecks size={15}/></span><div><strong>Etapas</strong><small>Quebre a tarefa em ações menores.</small></div><span className="task-steps-count">{draft.steps.filter((step) => step.done).length}/{draft.steps.length}</span></div>
