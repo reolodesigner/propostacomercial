@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Bell, BellRing, CalendarClock, CheckCheck, CheckCircle2, Clock3, ListTodo, X } from "lucide-react";
+import { ArrowUpRight, Bell, BellRing, CalendarClock, CheckCheck, CheckCircle2, Clock3, ListTodo, Droplets, Dumbbell, Moon, ChevronDown, X } from "lucide-react";
 import styles from "./notifications-center.module.css";
 
 type TaskReminderSource = {
@@ -52,6 +52,79 @@ type Props = {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ZONE = "America/Sao_Paulo";
 const READ_STORAGE_KEY = "mente-do-reolo-read-notifications-v1";
+const PERSONAL_REMINDERS_KEY = "mente-do-reolo-personal-reminders-v1";
+const PERSONAL_HISTORY_KEY = "mente-do-reolo-personal-reminder-history-v1";
+
+type PersonalReminderSettings = {
+  water: { enabled: boolean; start: string; end: string; intervalMinutes: 60 | 90 | 120 };
+  dayReview: { enabled: boolean; time: string };
+  workout: { enabled: boolean; time: string; days: number[] };
+};
+
+type PersonalAlert = { kind: "water" | "dayReview" | "workout"; title: string; body: string; destination: string };
+
+const DEFAULT_PERSONAL_REMINDERS: PersonalReminderSettings = {
+  water: { enabled: true, start: "10:00", end: "18:00", intervalMinutes: 120 },
+  dayReview: { enabled: true, time: "21:30" },
+  workout: { enabled: true, time: "09:30", days: [1, 3, 4] },
+};
+
+const PERSONAL_COPIES: Record<PersonalAlert["kind"], { title: string; bodies: string[]; destination: string }> = {
+  water: {
+    title: "Pausa pra água 💧",
+    destination: "Nutrição",
+    bodies: [
+      "Reolo, vai beber uma água aí. O café não conta, meu mano kkkkk.",
+      "Pausa técnica pra hidratar. Dois minutos cuidando de mim e depois volto pro corre.",
+      "Ô eu do presente, água agora. Não precisa virar um cacto pra lembrar disso.",
+      "Bebe uma água, Reolo. Meu eu do futuro vai agradecer, fechou?",
+      "Lembrete de amigo pra mim mesmo: toma água e dá uma respirada.",
+    ],
+  },
+  dayReview: {
+    title: "Fechamento do dia 🌙",
+    destination: "Diário",
+    bodies: [
+      "Fechamento do dia, meu mano: registra o que rolou antes de apagar. Sem fazer redação kkkkk.",
+      "Reolo, bora fechar o expediente mental? O que foi bom, o que pesou e o que fica pra amanhã?",
+      "Do eu de hoje pro eu de amanhã: deixa umas linhas registradas. Não precisa ficar bonito, só sincero.",
+      "Antes de sumir do mapa, anota como foi o dia. Minha cabeça não precisa guardar tudo sozinha.",
+      "Check-out do dia. O que eu fiz, o que aprendi e qual é o próximo passo? Rapidinho.",
+    ],
+  },
+  workout: {
+    title: "Bora mexer esse corpo 🏃",
+    destination: "Fitness",
+    bodies: [
+      "Bora cumprir o combinado comigo mesmo? Só começa. O resto a gente resolve no caminho.",
+      "Reolo, levanta e vai mexer esse corpo. Não precisa esperar a motivação cair do céu kkkkk.",
+      "Treino de hoje: aparecer e fazer o possível. Dez minutos já quebram a inércia.",
+      "Meu eu do futuro tá contando com esse movimento. Bota o tênis e partiu.",
+      "Sem negociar demais com a preguiça hoje, meu mano. Bora fazer o treino acontecer.",
+    ],
+  },
+};
+
+const WEEK_DAYS = [
+  { label: "D", long: "Domingo", value: 0 },
+  { label: "S", long: "Segunda", value: 1 },
+  { label: "T", long: "Terça", value: 2 },
+  { label: "Q", long: "Quarta", value: 3 },
+  { label: "Q", long: "Quinta", value: 4 },
+  { label: "S", long: "Sexta", value: 5 },
+  { label: "S", long: "Sábado", value: 6 },
+];
+
+function parseTime(value: string) {
+  const [hour, minute] = value.split(":").map(Number);
+  return Number.isFinite(hour) && Number.isFinite(minute) ? hour * 60 + minute : 0;
+}
+
+function personalCopy(kind: PersonalAlert["kind"], seed: number): PersonalAlert {
+  const copy = PERSONAL_COPIES[kind];
+  const body = copy.bodies[Math.abs(seed) % copy.bodies.length];
+  return { kind, title: copy.title, body, destination: copy.destination };
+}
 
 function localDayKey(date: Date) {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -115,6 +188,10 @@ export function NotificationsCenter({
   const [readKeys, setReadKeys] = useState<Set<string>>(new Set());
   const [readStateReady, setReadStateReady] = useState(false);
   const [resolvingKeys, setResolvingKeys] = useState<Set<string>>(new Set());
+  const [personalSettings, setPersonalSettings] = useState<PersonalReminderSettings>(DEFAULT_PERSONAL_REMINDERS);
+  const [personalSettingsReady, setPersonalSettingsReady] = useState(false);
+  const [personalSettingsOpen, setPersonalSettingsOpen] = useState(false);
+  const [livePersonalAlert, setLivePersonalAlert] = useState<PersonalAlert | null>(null);
 
   useEffect(() => {
     try {
@@ -129,6 +206,58 @@ export function NotificationsCenter({
     }
     setPermission(Notification.permission);
   }, []);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(PERSONAL_REMINDERS_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        const water = saved.water && typeof saved.water === "object" ? saved.water : {};
+        const dayReview = saved.dayReview && typeof saved.dayReview === "object" ? saved.dayReview : {};
+        const workout = saved.workout && typeof saved.workout === "object" ? saved.workout : {};
+        const intervals = [60, 90, 120];
+        setPersonalSettings({
+          water: {
+            ...DEFAULT_PERSONAL_REMINDERS.water,
+            ...water,
+            intervalMinutes: intervals.includes(Number(water.intervalMinutes))
+              ? Number(water.intervalMinutes) as 60 | 90 | 120
+              : DEFAULT_PERSONAL_REMINDERS.water.intervalMinutes,
+          },
+          dayReview: { ...DEFAULT_PERSONAL_REMINDERS.dayReview, ...dayReview },
+          workout: {
+            ...DEFAULT_PERSONAL_REMINDERS.workout,
+            ...workout,
+            days: Array.isArray(workout.days)
+              ? workout.days.filter((day: unknown): day is number => Number.isInteger(day) && Number(day) >= 0 && Number(day) <= 6)
+              : DEFAULT_PERSONAL_REMINDERS.workout.days,
+          },
+        });
+      }
+    } catch {
+      // Keep the default reminder routine if saved preferences cannot be read.
+    } finally {
+      setPersonalSettingsReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!personalSettingsReady) return;
+    try {
+      window.localStorage.setItem(PERSONAL_REMINDERS_KEY, JSON.stringify(personalSettings));
+    } catch {
+      setFeedback("Não consegui salvar a rotina de lembretes neste navegador.");
+    }
+  }, [personalSettings, personalSettingsReady]);
+
+  function updatePersonalSettings<K extends keyof PersonalReminderSettings>(
+    key: K,
+    patch: Partial<PersonalReminderSettings[K]>,
+  ) {
+    setPersonalSettings((current) => ({
+      ...current,
+      [key]: { ...current[key], ...patch },
+    }));
+  }
 
   function saveReadKeys(next: Set<string>) {
     setReadKeys(next);
@@ -356,6 +485,96 @@ export function NotificationsCenter({
     }
   }
 
+  useEffect(() => {
+    if (!personalSettingsReady) return;
+
+    const checkPersonalSchedule = () => {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: ZONE,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).formatToParts(now);
+      const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+      const today = get("year") + "-" + get("month") + "-" + get("day");
+      const time = get("hour") + ":" + get("minute");
+      const minuteOfDay = parseTime(time);
+      const weekdayText = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, weekday: "short" }).format(now);
+      const weekdayMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      const weekday = weekdayMap[weekdayText] ?? now.getDay();
+      const seed = dayNumber(today) + minuteOfDay;
+      const due: PersonalAlert[] = [];
+
+      const start = parseTime(personalSettings.water.start);
+      const end = parseTime(personalSettings.water.end);
+      const waterElapsed = minuteOfDay - start;
+      if (
+        personalSettings.water.enabled &&
+        minuteOfDay >= start &&
+        minuteOfDay <= end &&
+        personalSettings.water.intervalMinutes > 0 &&
+        waterElapsed % personalSettings.water.intervalMinutes === 0
+      ) {
+        due.push(personalCopy("water", seed / personalSettings.water.intervalMinutes));
+      }
+      if (personalSettings.dayReview.enabled && time === personalSettings.dayReview.time) {
+        due.push(personalCopy("dayReview", dayNumber(today)));
+      }
+      if (
+        personalSettings.workout.enabled &&
+        personalSettings.workout.days.includes(weekday) &&
+        time === personalSettings.workout.time
+      ) {
+        due.push(personalCopy("workout", dayNumber(today)));
+      }
+
+      if (!due.length) return;
+
+      let sent: Record<string, number> = {};
+      try {
+        sent = JSON.parse(window.localStorage.getItem(PERSONAL_HISTORY_KEY) || "{}");
+      } catch {}
+      for (const alert of due) {
+        const historyKey = alert.kind + ":" + today + ":" + time;
+        if (sent[historyKey]) continue;
+        sent[historyKey] = now.getTime();
+        setLivePersonalAlert(alert);
+        window.setTimeout(() => setLivePersonalAlert((current) => current?.kind === alert.kind ? null : current), 12000);
+
+        if (notificationsEnabled && "Notification" in window && Notification.permission === "granted") {
+          try {
+            const notification = new Notification(alert.title, {
+              body: alert.body,
+              icon: "/icon.svg",
+              tag: historyKey,
+            });
+            notification.onclick = () => {
+              window.focus();
+              onNavigate(alert.destination);
+              setIsOpen(false);
+              notification.close();
+            };
+          } catch {
+            setFeedback("Não consegui mostrar a notificação do sistema. O lembrete apareceu dentro do app.");
+          }
+        }
+      }
+      try {
+        const cutoff = Date.now() - 30 * DAY_MS;
+        const recent = Object.fromEntries(Object.entries(sent).filter(([, timestamp]) => Number(timestamp) >= cutoff));
+        window.localStorage.setItem(PERSONAL_HISTORY_KEY, JSON.stringify(recent));
+      } catch {}
+    };
+
+    checkPersonalSchedule();
+    const interval = window.setInterval(checkPersonalSchedule, 15000);
+    return () => window.clearInterval(interval);
+  }, [personalSettings, personalSettingsReady, notificationsEnabled, onNavigate]);
+
   const urgentCount = reminders.filter((item) => item.urgency !== "upcoming").length;
   const unreadCount = reminders.filter((item) => !readKeys.has(item.key)).length;
   const supported = permission !== "unsupported";
@@ -408,6 +627,89 @@ export function NotificationsCenter({
             </button>
           </div>
           {feedback && <p className={styles.feedback} role="status">{feedback}</p>}
+
+          {livePersonalAlert && (
+            <div className={styles.liveToast} role="status">
+              <div className={styles.liveToastIcon}>
+                {livePersonalAlert.kind === "water" ? <Droplets size={17} /> : livePersonalAlert.kind === "workout" ? <Dumbbell size={17} /> : <Moon size={17} />}
+              </div>
+              <div className={styles.liveToastCopy}>
+                <strong>{livePersonalAlert.title}</strong>
+                <span>{livePersonalAlert.body}</span>
+              </div>
+              <button type="button" onClick={() => setLivePersonalAlert(null)} aria-label="Dispensar lembrete"><X size={14} /></button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className={styles.customizeButton}
+            onClick={() => setPersonalSettingsOpen((open) => !open)}
+            aria-expanded={personalSettingsOpen}
+          >
+            <span><BellRing size={15} /><strong>Meus lembretes pessoais</strong></span>
+            <ChevronDown size={15} className={personalSettingsOpen ? styles.chevronOpen : ""} />
+          </button>
+
+          {personalSettingsOpen && (
+            <div className={styles.preferences}>
+              <section className={styles.preferenceCard}>
+                <div className={styles.preferenceHeading}>
+                  <span className={styles.preferenceIcon}><Droplets size={16} /></span>
+                  <span className={styles.preferenceTitle}><strong>Pausa pra água</strong><small>Uma lembrada sem virar uma metralhadora de alertas.</small></span>
+                  <input aria-label="Ativar lembretes de água" type="checkbox" checked={personalSettings.water.enabled} onChange={(event) => updatePersonalSettings("water", { enabled: event.target.checked })} />
+                </div>
+                <div className={styles.preferenceFields}>
+                  <label>Começar <input type="time" value={personalSettings.water.start} onChange={(event) => updatePersonalSettings("water", { start: event.target.value })} /></label>
+                  <label>Parar <input type="time" value={personalSettings.water.end} onChange={(event) => updatePersonalSettings("water", { end: event.target.value })} /></label>
+                  <label className={styles.intervalField}>Intervalo
+                    <select value={personalSettings.water.intervalMinutes} onChange={(event) => updatePersonalSettings("water", { intervalMinutes: Number(event.target.value) as 60 | 90 | 120 })}>
+                      <option value={60}>A cada 1h</option>
+                      <option value={90}>A cada 1h30</option>
+                      <option value={120}>A cada 2h</option>
+                    </select>
+                  </label>
+                </div>
+              </section>
+
+              <section className={styles.preferenceCard}>
+                <div className={styles.preferenceHeading}>
+                  <span className={styles.preferenceIcon}><Moon size={16} /></span>
+                  <span className={styles.preferenceTitle}><strong>Fechamento do dia</strong><small>Pra registrar como foi, sem deixar tudo na cabeça.</small></span>
+                  <input aria-label="Ativar lembrete de fechamento do dia" type="checkbox" checked={personalSettings.dayReview.enabled} onChange={(event) => updatePersonalSettings("dayReview", { enabled: event.target.checked })} />
+                </div>
+                <div className={styles.singleTimeField}><label>Me lembrar às <input type="time" value={personalSettings.dayReview.time} onChange={(event) => updatePersonalSettings("dayReview", { time: event.target.value })} /></label></div>
+              </section>
+
+              <section className={styles.preferenceCard}>
+                <div className={styles.preferenceHeading}>
+                  <span className={styles.preferenceIcon}><Dumbbell size={16} /></span>
+                  <span className={styles.preferenceTitle}><strong>Lembrete de treino</strong><small>Escolha os dias em que faz sentido te cutucar.</small></span>
+                  <input aria-label="Ativar lembretes de treino" type="checkbox" checked={personalSettings.workout.enabled} onChange={(event) => updatePersonalSettings("workout", { enabled: event.target.checked })} />
+                </div>
+                <div className={styles.singleTimeField}><label>Me lembrar às <input type="time" value={personalSettings.workout.time} onChange={(event) => updatePersonalSettings("workout", { time: event.target.value })} /></label></div>
+                <div className={styles.daysPicker} aria-label="Dias do lembrete de treino">
+                  {WEEK_DAYS.map((day) => (
+                    <label key={day.value} title={day.long} className={personalSettings.workout.days.includes(day.value) ? styles.daySelected : ""}>
+                      <input
+                        type="checkbox"
+                        checked={personalSettings.workout.days.includes(day.value)}
+                        onChange={(event) => {
+                          const days = event.target.checked
+                            ? [...personalSettings.workout.days, day.value].sort((a, b) => a - b)
+                            : personalSettings.workout.days.filter((value) => value !== day.value);
+                          updatePersonalSettings("workout", { days });
+                        }}
+                        aria-label={day.long}
+                      />
+                      <span>{day.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </section>
+              <p className={styles.preferencesNote}>Os horários ficam salvos neste navegador. Com os alertas do navegador ativados, a Mente te notifica no horário; se a permissão estiver desligada, o aviso aparece dentro do app.</p>
+            </div>
+          )}
 
           <div className={styles.listHeading}>
             <div className={styles.listHeadingCopy}>
@@ -481,7 +783,7 @@ export function NotificationsCenter({
 
           <footer className={styles.footer}>
             {urgentCount > 0 ? urgentCount + (urgentCount === 1 ? " item exige atenção." : " itens exigem atenção.") : "Tudo tranquilo por enquanto."}
-            <span>Concluir uma tarefa ou projeto remove o prazo desta lista. Alertas do navegador funcionam enquanto a Mente do Reolo estiver aberta.</span>
+            <span>Concluir uma tarefa ou projeto remove o prazo desta lista. Lembretes pessoais disparam enquanto a Mente está aberta; com permissão, aparecem como notificações do sistema.</span>
           </footer>
         </section>
       )}
