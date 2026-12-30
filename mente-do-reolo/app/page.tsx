@@ -2170,7 +2170,7 @@ export default function Page() {
         </> : active==="Rotinas" ? (
           <RoutineTemplates onCreateTask={createPlannerTask} />
         ) : active==="Agenda" ? (
-          <AgendaView localEvents={events} googleEvents={homeAgenda ?? []} googleConnected={homeAgenda !== null} selectedDate={selectedDate} onSelectDate={setSelectedDate} onCreateEvent={createPlannerEvent} />
+          <AgendaView localEvents={events} googleEvents={homeAgenda ?? []} tasks={tasks} onToggleTask={(taskId) => { const task = tasks.find((item) => String(item.id) === String(taskId)); if (task) return toggleTask(task); }} googleConnected={homeAgenda !== null} selectedDate={selectedDate} onSelectDate={setSelectedDate} onCreateEvent={createPlannerEvent} />
         ) : active==="Metas" ? (
           <GoalsView goals={goals} loading={loadingData} onCreate={createGoal} onUpdate={updateGoal} onDelete={deleteGoal} onCreateTask={createPlannerTask} />
         ) : ["Tarefas","Saúde","Fitness","Nutrição","Finanças","Casa","Diário","Estudos","Projetos","Entretenimento","Ajustes"].includes(active) ? (
