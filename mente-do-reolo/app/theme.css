@@ -7437,3 +7437,14 @@ html[data-theme="dark"] .dashboard-home .this-month-card {
   align-items: flex-start !important;
   padding: 28px 0 22px !important;
 }
+
+
+/* Dark-mode stress level badge: keep the label readable on its own pill. */
+html[data-theme="dark"] .workspace-stress-value > span {
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--accent-ink) !important;
+}
+html[data-theme="dark"] .workspace-stress-value > strong small {
+  color: #a0a5ae !important;
+}
